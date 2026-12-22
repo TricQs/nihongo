@@ -618,21 +618,21 @@ export const PracticePage: React.FC = () => {
                   >
                     <div
                       onClick={() => isHiddenUserTurn && handleRevealUserLine(line, idx)}
-                      className={`max-w-[92%] sm:max-w-[80%] rounded-2xl p-4 border space-y-1.5 transition-all ${
+                      className={`max-w-[92%] sm:max-w-[80%] rounded-2xl p-4 border space-y-1.5 transition-[border-color,background-color,box-shadow] ${
                         isUser
                           ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40'
                           : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
-                      } ${isSpeaking ? 'ring-2 ring-[var(--accent)] shadow-lg' : ''} ${
+                      } ${isSpeaking ? 'ring-2 ring-[var(--accent)]' : ''} ${
                         isHiddenUserTurn ? 'cursor-pointer hover:border-[var(--accent)]' : ''
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                             {line.speakerName.replace(/\s*\((Wanita|Pria)\)/, '')}
                           </span>
                           <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 ${
                               gender === 'female'
                                 ? 'bg-pink-500/15 text-pink-700 dark:text-pink-400'
                                 : 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
@@ -641,8 +641,8 @@ export const PracticePage: React.FC = () => {
                             {gender === 'female' ? 'Suara Wanita' : 'Suara Pria'}
                           </span>
                           {isSpeaking && (
-                            <span className="text-[10px] font-bold text-[var(--accent)] animate-pulse">
-                              Berbicara...
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] whitespace-nowrap shrink-0">
+                              Berbicara
                             </span>
                           )}
                         </div>
@@ -677,13 +677,13 @@ export const PracticePage: React.FC = () => {
                         </div>
                       ) : (
                         <>
-                          <div className="font-jp text-base font-bold text-[var(--text-primary)] leading-relaxed">
+                          <div lang="ja" className="font-jp text-base font-bold text-[var(--text-primary)] leading-relaxed [overflow-wrap:anywhere]">
                             {line.jp}
                           </div>
                           {settings.showRomajiInLpk && (
-                            <div className="text-xs text-[var(--accent)] font-medium">{line.romaji}</div>
+                            <div className="text-xs text-[var(--accent)] font-medium [overflow-wrap:anywhere]">{line.romaji}</div>
                           )}
-                          <div className="text-xs text-[var(--text-secondary)]">{line.id}</div>
+                          <div className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">{line.id}</div>
                         </>
                       )}
                     </div>
@@ -757,7 +757,7 @@ export const PracticePage: React.FC = () => {
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">Tulis Catatan Harian (日記 · Nikki)</h2>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Ketik huruf romaji biasa — otomatis berubah jadi Hiragana/Katakana!
+                  Ketik huruf romaji biasa — otomatis berubah menjadi Hiragana atau Katakana.
                 </p>
               </div>
 
@@ -779,12 +779,13 @@ export const PracticePage: React.FC = () => {
 
             {nikkiSavedMsg && (
               <div className="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-semibold text-emerald-800 dark:text-emerald-400">
-                ✓ Catatan harian (Nikki) tersimpan!
+                ✓ Catatan harian (Nikki) tersimpan.
               </div>
             )}
 
             <input
               type="text"
+              maxLength={100}
               value={nikkiTitle}
               onChange={(e) => setNikkiTitle(e.target.value)}
               placeholder="Judul catatan hari ini (misal: Belajar Bab 4 di rumah)"
@@ -794,6 +795,7 @@ export const PracticePage: React.FC = () => {
             <div className="space-y-2">
               <textarea
                 rows={4}
+                maxLength={1500}
                 value={nikkiJp}
                 onChange={(e) => handleNikkiJpChange(e.target.value)}
                 placeholder="Coba ketik: kyou nihongo wo benkyoushimashita. totemo tanoshikatta desu."
@@ -818,6 +820,7 @@ export const PracticePage: React.FC = () => {
 
             <input
               type="text"
+              maxLength={500}
               value={nikkiTranslation}
               onChange={(e) => setNikkiTranslation(e.target.value)}
               placeholder="Arti bahasa Indonesia (opsional, untuk review nanti)"
@@ -854,26 +857,30 @@ export const PracticePage: React.FC = () => {
 
           {/* Saved Nikki Archive */}
           <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
-            <h3 className="text-base font-bold text-[var(--text-primary)]">
-              Arsip Nikki ({progress.lpk.nikkiEntries.length})
+            <h3 className="text-base font-bold tabular-nums text-[var(--text-primary)]">
+              Arsip Nikki ({progress.lpk.nikkiEntries.length.toLocaleString('id-ID')})
             </h3>
             {progress.lpk.nikkiEntries.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
-                Belum ada catatan harian tersimpan. Mulai tulis 2–3 kalimat pertamamu hari ini!
+                Belum ada catatan harian tersimpan. Mulai tulis 2–3 kalimat pertamamu hari ini.
               </p>
             ) : (
               <div className="space-y-3">
                 {progress.lpk.nikkiEntries.map((entry) => (
                   <div
                     key={entry.id}
-                    className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 space-y-1.5"
+                    className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 space-y-1.5 min-w-0"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-sm font-bold text-[var(--text-primary)]">{entry.title}</span>
-                        <span className="ml-2 text-xs text-[var(--text-muted)]">{entry.date}</span>
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="text-sm font-bold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          {entry.title}
+                        </span>
+                        <span className="text-xs tabular-nums text-[var(--text-muted)] whitespace-nowrap shrink-0">
+                          {entry.date}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() =>
@@ -885,6 +892,7 @@ export const PracticePage: React.FC = () => {
                           }
                           className="p-1.5 rounded-lg text-[var(--accent)] hover:bg-[var(--bg-hover)] cursor-pointer"
                           title="Bacakan catatan"
+                          aria-label="Bacakan catatan"
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
@@ -893,16 +901,17 @@ export const PracticePage: React.FC = () => {
                           onClick={() => deleteNikkiEntry(entry.id)}
                           className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[var(--bg-hover)] cursor-pointer"
                           title="Hapus catatan"
+                          aria-label="Hapus catatan"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                    <p className="font-jp text-base text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
+                    <p lang="ja" className="font-jp text-base text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                       {entry.japanese}
                     </p>
                     {entry.translation && (
-                      <p className="text-xs text-[var(--text-secondary)]">{entry.translation}</p>
+                      <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">{entry.translation}</p>
                     )}
                   </div>
                 ))}

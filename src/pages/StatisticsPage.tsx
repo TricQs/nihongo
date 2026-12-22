@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Award, Flame, Play, Target, TrendingUp } from 'lucide-react';
+import { BadgeEmblem } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import { BADGE_CATEGORY_LABELS, BADGES } from '../data/badgesData';
 import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KANA_BY_ID, KATAKANA_ITEMS } from '../data/kanaData';
@@ -122,11 +123,11 @@ export const StatisticsPage: React.FC = () => {
                 <Flame className="w-3.5 h-3.5" />
                 Login harian
               </div>
-              <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
-                Total {openStreak.total}
+              <div className="text-sm font-bold tabular-nums text-[var(--text-primary)] mt-0.5">
+                Total {openStreak.total.toLocaleString('id-ID')}
               </div>
-              <div className="text-xs text-[var(--text-muted)]">
-                Beruntun {openStreak.current} · terbaik {openStreak.best}
+              <div className="text-xs tabular-nums text-[var(--text-muted)]">
+                Beruntun {openStreak.current.toLocaleString('id-ID')} · terbaik {openStreak.best.toLocaleString('id-ID')}
               </div>
             </div>
 
@@ -135,64 +136,66 @@ export const StatisticsPage: React.FC = () => {
                 <Target className="w-3.5 h-3.5" />
                 Target tercapai
               </div>
-              <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
-                Total {targetStreak.total}
+              <div className="text-sm font-bold tabular-nums text-[var(--text-primary)] mt-0.5">
+                Total {targetStreak.total.toLocaleString('id-ID')}
               </div>
-              <div className="text-xs text-[var(--text-muted)]">
-                Beruntun {targetStreak.current} · terbaik {targetStreak.best}
+              <div className="text-xs tabular-nums text-[var(--text-muted)]">
+                Beruntun {targetStreak.current.toLocaleString('id-ID')} · terbaik {targetStreak.best.toLocaleString('id-ID')}
               </div>
             </div>
           </div>
 
-          <div className="flex-1 overflow-x-auto pb-1">
-            <div className="min-w-[600px]">
-              <div className="relative h-4 mb-1 ml-7 text-[10px] text-[var(--text-muted)]">
-                {heatmap.monthLabels.map((m, i) => (
-                  <span key={`${m.label}-${i}`} className="absolute top-0" style={{ left: `${(m.col / 52) * 100}%` }}>
-                    {m.label}
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-1.5">
-                <div className="flex flex-col justify-between text-[10px] text-[var(--text-muted)] py-0.5 w-6 shrink-0">
-                  <span>Sen</span>
-                  <span>Rab</span>
-                  <span>Jum</span>
-                </div>
-                <div className="grid grid-flow-col auto-cols-fr gap-[3px] flex-1">
-                  {heatmap.cols.map((col, cIdx) => (
-                    <div key={cIdx} className="grid grid-rows-7 gap-[3px]">
-                      {col.map((cell) => (
-                        <div
-                          key={cell.dateKey}
-                          title={`${cell.dateKey}: ${cell.correct} jawaban benar`}
-                          className={`aspect-square rounded-[2px] transition-colors ${
-                            cell.state === 'target'
-                              ? 'bg-emerald-500'
-                              : cell.state === 'opened'
-                              ? 'bg-amber-500'
-                              : 'bg-[var(--bg-elevated)]'
-                          }`}
-                        />
-                      ))}
-                    </div>
+          <div className="flex-1 min-w-0 space-y-2.5">
+            <div className="overflow-x-auto pb-1">
+              <div className="min-w-[520px] lg:min-w-0">
+                <div className="relative h-4 mb-1 ml-7 text-[10px] text-[var(--text-muted)]">
+                  {heatmap.monthLabels.map((m, i) => (
+                    <span key={`${m.label}-${i}`} className="absolute top-0" style={{ left: `${(m.col / 52) * 100}%` }}>
+                      {m.label}
+                    </span>
                   ))}
                 </div>
+                <div className="flex gap-1.5">
+                  <div className="flex flex-col justify-between text-[10px] text-[var(--text-muted)] py-0.5 w-6 shrink-0">
+                    <span>Sen</span>
+                    <span>Rab</span>
+                    <span>Jum</span>
+                  </div>
+                  <div className="grid grid-flow-col auto-cols-fr gap-[2px] flex-1">
+                    {heatmap.cols.map((col, cIdx) => (
+                      <div key={cIdx} className="grid grid-rows-7 gap-[2px]">
+                        {col.map((cell) => (
+                          <div
+                            key={cell.dateKey}
+                            title={`${cell.dateKey}: ${cell.correct} jawaban benar`}
+                            className={`aspect-square rounded-[2px] transition-colors ${
+                              cell.state === 'target'
+                                ? 'bg-emerald-500'
+                                : cell.state === 'opened'
+                                ? 'bg-amber-500'
+                                : 'bg-[var(--bg-elevated)]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="mt-3 flex items-center justify-end gap-4 text-[11px] text-[var(--text-muted)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
-                  Tidak dibuka
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-amber-500" />
-                  Dibuka
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500" />
-                  Target
-                </span>
-              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                Tidak dibuka
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-[2px] bg-amber-500" />
+                Dibuka
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500" />
+                Target
+              </span>
             </div>
           </div>
         </div>
@@ -233,11 +236,11 @@ export const StatisticsPage: React.FC = () => {
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-[var(--text-secondary)]">
             <span>
               <strong className="text-[var(--text-primary)]">{totalMastered}</strong> dari {ALL_KANA_ITEMS.length} karakter sudah kamu kuasai
             </span>
-            <span className="font-bold text-[var(--text-primary)]">{overallPct}%</span>
+            <span className="font-bold text-[var(--text-primary)] shrink-0">{overallPct}%</span>
           </div>
           <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
             <div
@@ -252,8 +255,8 @@ export const StatisticsPage: React.FC = () => {
             {progress.progressHistory.length < 2 ? (
               <div className="text-center text-xs text-[var(--text-muted)]">
                 Data tren harian muncul otomatis setelah kamu berlatih di beberapa hari.
-                <div className="mt-1 text-[var(--text-secondary)]">
-                  Total benar: <strong>{progress.totalCorrectAllTime}</strong> · Combo terbaik: <strong>{progress.bestCombo}x</strong>
+                <div className="mt-1 tabular-nums text-[var(--text-secondary)]">
+                  Total benar: <strong>{progress.totalCorrectAllTime.toLocaleString('id-ID')}</strong> · Combo terbaik: <strong>{progress.bestCombo.toLocaleString('id-ID')}x</strong>
                 </div>
               </div>
             ) : (
@@ -303,9 +306,22 @@ export const StatisticsPage: React.FC = () => {
           </div>
         )}
 
-        <div className="text-xs text-[var(--text-muted)]">
-          <strong className="text-[var(--text-primary)]">{masteredThisWeek}</strong> dikuasai minggu ini ·{' '}
-          <strong className="text-[var(--text-primary)]">{progress.totalStagesCompleted}</strong> tahap diselesaikan
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-[var(--text-muted)]">
+          <span>
+            <strong className="text-[var(--text-primary)]">{masteredThisWeek.toLocaleString('id-ID')}</strong> dikuasai minggu ini
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <strong className="text-[var(--text-primary)]">{progress.totalStagesCompleted.toLocaleString('id-ID')}</strong> tahap selesai
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <strong className="text-[var(--text-primary)]">{progress.totalCorrectAllTime.toLocaleString('id-ID')}</strong> total benar
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Combo terbaik <strong className="text-[var(--text-primary)]">{progress.bestCombo.toLocaleString('id-ID')}x</strong>
+          </span>
         </div>
       </section>
 
@@ -372,6 +388,7 @@ export const StatisticsPage: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
+                lang="ja"
                 onClick={() => openKanaModal(item.id)}
                 title={`${item.kana} (${item.romaji}): ${status}, kemajuan ${pct}%`}
                 className={`tactile-tile py-2 rounded-lg border font-jp text-sm font-semibold cursor-pointer ${tileClass}`}
@@ -414,7 +431,7 @@ export const StatisticsPage: React.FC = () => {
 
         {mostMistaken.length === 0 ? (
           <div className="p-5 rounded-xl bg-[var(--bg-canvas)]/50 border border-[var(--border-subtle)] text-center text-sm text-[var(--text-muted)]">
-            Belum ada karakter dengan kesalahan. Terus berlatih untuk melihat analisis titik lemahmu!
+            Belum ada karakter dengan kesalahan. Terus berlatih untuk melihat analisis titik lemahmu.
           </div>
         ) : (
           <>
@@ -422,40 +439,44 @@ export const StatisticsPage: React.FC = () => {
               {mostMistaken.map(({ id, item, stat, recentWrongs }) => (
                 <div
                   key={id}
-                  className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-canvas)]/45 border border-[var(--border-subtle)]"
+                  className="flex items-center gap-2.5 sm:gap-3 p-2.5 rounded-xl bg-[var(--bg-canvas)]/45 border border-[var(--border-subtle)] min-w-0"
                 >
                   <button
                     type="button"
                     onClick={() => openKanaModal(id)}
-                    className="w-9 sm:w-11 text-center shrink-0 hover:text-[var(--accent)] transition cursor-pointer"
+                    className="min-w-[40px] sm:w-11 text-center shrink-0 hover:text-[var(--accent)] transition-colors cursor-pointer"
                   >
-                    <div className="font-jp text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-tight">
+                    <div lang="ja" className="font-jp text-base sm:text-xl font-bold text-[var(--text-primary)] leading-tight">
                       {item.kana}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)]">{item.romaji}</div>
+                    <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)] truncate">{item.romaji}</div>
                   </button>
 
-                  <div className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0">
-                    {Array.from({ length: 10 }).map((_, idx) => {
-                      const entry = stat.history[idx];
-                      return (
-                        <span
-                          key={idx}
-                          className={`w-3 h-3 sm:w-4 sm:h-4 rounded-[3px] sm:rounded-[4px] flex items-center justify-center text-[8px] sm:text-[10px] font-bold shrink-0 ${
-                            entry === true
-                              ? 'bg-emerald-500 text-white'
-                              : entry === false
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-[var(--bg-elevated)] text-transparent'
-                          }`}
-                        >
-                          {entry === true ? '✓' : entry === false ? '×' : '·'}
-                        </span>
-                      );
-                    })}
-                  </div>
+                  <div className="flex-1 min-w-0 flex flex-col min-[420px]:flex-row min-[420px]:items-center gap-1.5 min-[420px]:gap-2.5">
+                    <div className="grid grid-cols-10 gap-[3px] sm:gap-1 flex-1 min-w-0 max-w-[200px]">
+                      {Array.from({ length: 10 }).map((_, idx) => {
+                        const entry = stat.history[idx];
+                        return (
+                          <span
+                            key={idx}
+                            className={`aspect-square w-full max-w-[16px] rounded-[3px] sm:rounded-[4px] flex items-center justify-center text-[8px] sm:text-[10px] font-bold leading-none ${
+                              entry === true
+                                ? 'bg-emerald-500 text-white'
+                                : entry === false
+                                ? 'bg-rose-500 text-white'
+                                : 'bg-[var(--bg-elevated)] text-transparent'
+                            }`}
+                          >
+                            {entry === true ? '✓' : entry === false ? '×' : '·'}
+                          </span>
+                        );
+                      })}
+                    </div>
 
-                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 shrink-0">{recentWrongs} salah</span>
+                    <span className="text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap text-rose-700 dark:text-rose-400 shrink-0">
+                      {recentWrongs} salah
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -488,7 +509,7 @@ export const StatisticsPage: React.FC = () => {
             <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             <h2 className="text-lg font-bold text-[var(--text-primary)]">Lencana</h2>
           </div>
-          <span className="text-xs font-semibold text-[var(--text-secondary)]">
+          <span className="text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
             {Object.keys(progress.unlockedBadges).length} / {BADGES.length} terbuka
           </span>
         </div>
@@ -507,21 +528,25 @@ export const StatisticsPage: React.FC = () => {
                     return (
                       <div
                         key={b.id}
-                        className={`flex items-center gap-3 p-3 rounded-xl border transition ${
+                        className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
                           unlocked
                             ? 'bg-amber-500/12 dark:bg-amber-500/10 border-amber-500/40 dark:border-amber-500/35'
                             : 'bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] opacity-75 dark:opacity-55'
                         }`}
                       >
                         <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${
-                            unlocked ? 'bg-amber-500/20' : 'bg-[var(--bg-elevated)] grayscale'
+                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                            unlocked
+                              ? 'bg-amber-500/18 border-amber-500/35 text-amber-700 dark:text-amber-300'
+                              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)]'
                           }`}
                         >
-                          {b.icon}
+                          <BadgeEmblem badgeId={b.id} size={20} />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-[var(--text-primary)] truncate">{b.name}</div>
+                          <div className="text-sm font-bold text-[var(--text-primary)] truncate" title={b.name}>
+                            {b.name}
+                          </div>
                           <div className="text-[11px] text-[var(--text-muted)] leading-snug">{b.description}</div>
                         </div>
                       </div>

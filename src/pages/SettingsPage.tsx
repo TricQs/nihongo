@@ -11,6 +11,7 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
+import { PengaturanIcon } from '../components/icons/NihongoIcons';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { useApp } from '../context/AppContext';
 import { AccentColor, JapaneseFont } from '../types';
@@ -66,7 +67,7 @@ export const SettingsPage: React.FC = () => {
     const reader = new FileReader();
     reader.onload = () => {
       const ok = importBackupJson(String(reader.result ?? ''));
-      setStatusMsg(ok ? 'Data kemajuan berhasil dipulihkan!' : 'File cadangan tidak valid.');
+      setStatusMsg(ok ? 'Data kemajuan berhasil dipulihkan.' : 'File cadangan tidak valid.');
     };
     reader.readAsText(file);
   };
@@ -91,12 +92,13 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
-          Preferensi
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mt-1">
-          Pengaturan
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+          <PengaturanIcon size={22} className="text-[var(--accent)] shrink-0" />
+          <span>Pengaturan</span>
         </h1>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+          Sesuaikan tampilan, suara pelafalan Jepang, gaya huruf, dan target latihan harian.
+        </p>
       </div>
 
       {statusMsg && (
@@ -146,10 +148,10 @@ export const SettingsPage: React.FC = () => {
               key={mode}
               type="button"
               onClick={() => updateSettings({ theme: mode })}
-              className={`px-4 py-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 settings.theme === mode
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {label}
@@ -163,13 +165,13 @@ export const SettingsPage: React.FC = () => {
               key={a.id}
               type="button"
               onClick={() => updateSettings({ accent: a.id })}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                 settings.accent === a.id
                   ? 'border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
               }`}
             >
-              <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: a.swatch }} />
+              <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: a.swatch }} />
               {a.label}
             </button>
           ))}
@@ -355,6 +357,7 @@ export const SettingsPage: React.FC = () => {
               >
                 <div className="text-xs font-semibold text-[var(--text-secondary)]">{f.label}</div>
                 <div
+                  lang="ja"
                   className="text-xl font-bold text-[var(--text-primary)] mt-1.5"
                   style={{ fontFamily: f.sampleFont }}
                 >
@@ -412,39 +415,51 @@ export const SettingsPage: React.FC = () => {
 
         <div className="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">Target harian</span>
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">Target harian (10–500)</span>
             <input
               type="number"
               min={10}
-              max={300}
+              max={500}
               step={10}
               value={settings.dailyTarget}
-              onChange={(e) => updateSettings({ dailyTarget: Math.max(10, Number(e.target.value) || 50) })}
-              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)]"
+              onChange={(e) =>
+                updateSettings({
+                  dailyTarget: Math.min(500, Math.max(10, Math.round(Number(e.target.value)) || 50)),
+                })
+              }
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm tabular-nums text-[var(--text-primary)] focus:border-[var(--accent)]"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">Soal per tahap</span>
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">Soal per tahap (5–30)</span>
             <input
               type="number"
               min={5}
               max={30}
               value={settings.stageLength}
-              onChange={(e) => updateSettings({ stageLength: Math.min(30, Math.max(5, Number(e.target.value) || 10)) })}
-              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)]"
+              onChange={(e) =>
+                updateSettings({
+                  stageLength: Math.min(30, Math.max(5, Math.round(Number(e.target.value)) || 10)),
+                })
+              }
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm tabular-nums text-[var(--text-primary)] focus:border-[var(--accent)]"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">Durasi timer (detik)</span>
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">Durasi timer (3–30 detik)</span>
             <input
               type="number"
               min={3}
               max={30}
               value={settings.timerSeconds}
-              onChange={(e) => updateSettings({ timerSeconds: Math.min(30, Math.max(3, Number(e.target.value) || 10)) })}
-              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)]"
+              onChange={(e) =>
+                updateSettings({
+                  timerSeconds: Math.min(30, Math.max(3, Math.round(Number(e.target.value)) || 10)),
+                })
+              }
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm tabular-nums text-[var(--text-primary)] focus:border-[var(--accent)]"
             />
           </label>
         </div>
@@ -461,7 +476,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
             Ekspor JSON
@@ -470,7 +485,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5 text-[var(--accent)]" />
             Impor JSON
@@ -483,7 +498,7 @@ export const SettingsPage: React.FC = () => {
               resetSettings();
               setStatusMsg('Pengaturan dikembalikan ke bawaan.');
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset pengaturan
@@ -493,7 +508,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Reset kemajuan
@@ -507,14 +522,14 @@ export const SettingsPage: React.FC = () => {
                   setConfirmReset(false);
                   setStatusMsg('Seluruh kemajuan berhasil direset.');
                 }}
-                className="px-4 py-2 rounded-full text-xs font-bold bg-rose-600 text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white cursor-pointer"
               >
                 Yakin hapus semua?
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-3.5 py-2 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
               >
                 Batal
               </button>

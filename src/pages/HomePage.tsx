@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
-  Compass,
   Flame,
   Play,
   Plus,
@@ -12,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { CustomGroupModal } from '../components/CustomGroupModal';
+import { JalurBelajarIcon } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import {
   HIRAGANA_ITEMS,
@@ -162,15 +162,15 @@ export const HomePage: React.FC = () => {
             }`}
           >
             <div className="min-w-0">
-              <div className="font-jp text-sm font-semibold text-[var(--text-primary)] tracking-wider truncate">
+              <div lang="ja" className="font-jp text-sm font-semibold text-[var(--text-primary)] tracking-wider truncate">
                 {g.label}
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="text-[11px] tabular-nums text-[var(--text-muted)]">
                 {g.romajiPreview} · {mastered}/{g.chars.length} dikuasai
               </div>
             </div>
             <div
-              className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ml-2 border transition-all ${
+              className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ml-2 border transition-[transform,background-color,border-color] ${
                 checked
                   ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-105'
                   : 'border-[var(--border-strong)] bg-transparent'
@@ -215,18 +215,18 @@ export const HomePage: React.FC = () => {
             <span className="text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
               {selectedCount}/{groups.length} aktif
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setSectionGroups(groups, true)}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-canvas)]/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-canvas)]/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium whitespace-nowrap transition-colors cursor-pointer"
               >
                 Semua
               </button>
               <button
                 type="button"
                 onClick={() => setSectionGroups(groups, false)}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-canvas)]/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-canvas)]/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium whitespace-nowrap transition-colors cursor-pointer"
               >
                 Tidak ada
               </button>
@@ -248,10 +248,6 @@ export const HomePage: React.FC = () => {
       {/* Compact Welcome Banner */}
       {!progress.welcomeDismissed && (
         <div className="nd-card relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 overflow-hidden">
-          <div
-            className="absolute inset-x-0 top-0 h-[2px]"
-            style={{ background: 'linear-gradient(90deg, var(--accent), transparent)' }}
-          />
           <button
             type="button"
             onClick={dismissWelcome}
@@ -273,7 +269,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => navigate('lpk-roadmap')}
                 className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] cursor-pointer"
               >
-                <Compass className="w-3.5 h-3.5 shrink-0" />
+                <JalurBelajarIcon size={15} className="shrink-0" />
                 <span>Buka Jalur Belajar</span>
               </button>
               <button
@@ -295,10 +291,10 @@ export const HomePage: React.FC = () => {
             <Flame className="w-5 h-5 text-[var(--accent)]" />
             <h2 className="text-base font-bold text-[var(--text-primary)]">Login Harian</h2>
           </div>
-          <div className="text-xs font-semibold text-[var(--text-secondary)]">
+          <div className="text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
             Target hari ini:{' '}
             <span className="text-[var(--text-primary)]">
-              {todayCorrect} / {settings.dailyTarget}
+              {todayCorrect.toLocaleString('id-ID')} / {settings.dailyTarget.toLocaleString('id-ID')}
             </span>{' '}
             jawaban benar
           </div>
@@ -426,20 +422,20 @@ export const HomePage: React.FC = () => {
         {settings.selectionMode === 'auto' ? (
           <div className="p-4 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/50 space-y-3 animate-pop-in">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+              <div className="min-w-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-card)] border border-[var(--accent-border)]/60 text-[var(--accent)]">
                   {autoSummary.phaseTitle}
-                </div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
-                  Fokus baris aktif: <span className="font-jp">{autoSummary.activeGroupLabel}</span>
+                </span>
+                <div className="text-sm font-bold text-[var(--text-primary)] mt-1.5">
+                  Fokus baris aktif: <span lang="ja" className="font-jp">{autoSummary.activeGroupLabel}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold">
-                <span className="px-2 py-0.5 rounded-full bg-[var(--bg-card)] text-[var(--text-secondary)]">
+              <div className="flex items-center gap-2 text-[11px] font-semibold tabular-nums shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--bg-card)] text-[var(--text-secondary)] whitespace-nowrap">
                   {autoSummary.newCount} huruf baru
                 </span>
                 {autoSummary.dueReviewCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/18 text-amber-800 dark:text-amber-400">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/18 text-amber-800 dark:text-amber-400 whitespace-nowrap">
                     +{autoSummary.dueReviewCount} review SRS
                   </span>
                 )}
@@ -449,6 +445,7 @@ export const HomePage: React.FC = () => {
               {selectedChars.map((ch) => (
                 <span
                   key={ch}
+                  lang="ja"
                   className="font-jp px-3 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-base font-semibold text-[var(--text-primary)]"
                 >
                   {ch}
@@ -456,7 +453,7 @@ export const HomePage: React.FC = () => {
               ))}
             </div>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Sistem SRS otomatis memulai dari 5 huruf saja agar tidak bikin pusing. Begitu rata-rata baris aktif mulai hafal, baris baru otomatis terbuka sambil menyelipkan pengulangan huruf lama sebelum lupa!
+              Sistem SRS otomatis memulai dari 5 huruf saja agar mudah dihafal. Begitu baris aktif mulai dikuasai, baris berikutnya otomatis terbuka sambil menyelipkan pengulangan huruf lama sebelum terlupa.
             </p>
           </div>
         ) : (
@@ -576,7 +573,7 @@ export const HomePage: React.FC = () => {
                     return (
                       <div
                         key={cg.id}
-                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border transition ${
+                        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border transition-colors min-w-0 ${
                           checked
                             ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60'
@@ -587,17 +584,25 @@ export const HomePage: React.FC = () => {
                           onClick={() => toggleCustomGroup(cg.id)}
                           className="flex-1 text-left min-w-0 cursor-pointer"
                         >
-                          <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{cg.name}</div>
-                          <div className="font-jp text-xs text-[var(--text-muted)] truncate">
-                            {cg.chars.slice(0, 10).join(' ')}
-                            {cg.chars.length > 10 ? ` +${cg.chars.length - 10}` : ''}
+                          <div className="text-sm font-semibold text-[var(--text-primary)] truncate" title={cg.name}>
+                            {cg.name}
+                          </div>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span lang="ja" className="font-jp text-xs text-[var(--text-muted)] truncate">
+                              {cg.chars.slice(0, 8).join(' ')}
+                            </span>
+                            {cg.chars.length > 8 && (
+                              <span className="text-[11px] font-semibold tabular-nums text-[var(--accent)] whitespace-nowrap shrink-0">
+                                +{cg.chars.length - 8}
+                              </span>
+                            )}
                           </div>
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteCustomGroup(cg.id)}
                           aria-label={`Hapus grup ${cg.name}`}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[var(--bg-hover)] ml-2 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -645,18 +650,18 @@ export const HomePage: React.FC = () => {
             <span className="text-xs font-bold tabular-nums text-[var(--text-primary)]">
               {settings.enabledStages.length} dipilih
             </span>
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-1.5 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => updateSettings({ enabledStages: [1, 2, 3, 4, 5, 6, 7, 8, 9] })}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium whitespace-nowrap transition-colors cursor-pointer"
               >
                 Semua
               </button>
               <button
                 type="button"
                 onClick={() => updateSettings({ enabledStages: [] })}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium whitespace-nowrap transition-colors cursor-pointer"
               >
                 Tidak ada
               </button>
@@ -714,25 +719,21 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Sticky Mulai CTA — clean rounded-2xl Nihongo Desu bar */}
+      {/* Sticky Mulai CTA — crisp solid surface without colored glow halo */}
       <div className="sticky bottom-[76px] md:bottom-6 z-20">
         <button
           type="button"
           disabled={!canStart}
           onClick={handleStart}
-          className="tactile-tile w-full py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base text-white flex items-center justify-between gap-3 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-          style={{
-            background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))',
-            boxShadow: canStart ? '0 12px 28px -10px var(--accent-glow)' : undefined,
-          }}
+          className="tactile-tile w-full py-3 min-[360px]:py-3.5 px-3 min-[360px]:px-4 sm:px-5 rounded-2xl font-bold text-[13px] min-[360px]:text-sm sm:text-base text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] border border-white/10 shadow-sm flex items-center justify-between gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
         >
-          <span className="inline-flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-white/18 flex items-center justify-center">
-              <Play className="w-4 h-4 fill-current" />
+          <span className="inline-flex items-center gap-2 min-[360px]:gap-2.5 min-w-0">
+            <span className="w-6 h-6 min-[360px]:w-7 min-[360px]:h-7 rounded-lg bg-white/18 flex items-center justify-center shrink-0">
+              <Play className="w-3.5 h-3.5 min-[360px]:w-4 min-[360px]:h-4 fill-current" />
             </span>
-            <span>Mulai Latihan</span>
+            <span className="whitespace-nowrap">Mulai Latihan</span>
           </span>
-          <span className="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-black/20">
+          <span className="text-[11px] min-[360px]:text-xs font-semibold tabular-nums px-2 min-[360px]:px-2.5 py-1 rounded-lg bg-black/20 whitespace-nowrap shrink-0">
             {canStart ? `${selectedChars.length} huruf · Tahap ${settings.enabledStages[0]}` : 'Pilih karakter & tahap'}
           </span>
         </button>

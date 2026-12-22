@@ -51,6 +51,7 @@ const KanaBox = memo<KanaBoxProps>(({ charId, stacked, compact, status, onSelect
 
       {stacked && chars.length === 2 ? (
         <span
+          lang="ja"
           className={`font-jp flex flex-col items-center leading-[1.02] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors ${
             compact ? 'text-[12px] sm:text-[17px]' : 'text-[16px] sm:text-[17px]'
           }`}
@@ -60,6 +61,7 @@ const KanaBox = memo<KanaBoxProps>(({ charId, stacked, compact, status, onSelect
         </span>
       ) : (
         <span
+          lang="ja"
           className={`font-jp font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors leading-tight ${
             compact
               ? chars.length > 1

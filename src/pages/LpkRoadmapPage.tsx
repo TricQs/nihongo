@@ -1,17 +1,20 @@
 import React, { useMemo } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   CheckCircle2,
-  Compass,
-  GraduationCap,
-  Grid3X3,
-  Languages,
-  MessageSquareText,
   PlayCircle,
   Sparkles,
-  Type,
 } from 'lucide-react';
+import {
+  JalurBelajarIcon,
+  KaiwaIcon,
+  KanjiIcon,
+  KosakataIcon,
+  LatihanKanaIcon,
+  PolaKalimatIcon,
+  TabelKanaIcon,
+  TerjemahanIcon,
+} from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KATAKANA_ITEMS } from '../data/kanaData';
 import { KANJI_N5_LIST } from '../data/kanjiData';
@@ -90,7 +93,7 @@ export const LpkRoadmapPage: React.FC = () => {
       return {
         badge: 'Langkah Terbaik Sekarang · Tahap 2',
         title: 'Lanjutkan ke 46 Katakana Dasar',
-        desc: 'Hiragana dasarmu sudah kuat! Sekarang kuasai Katakana agar bisa membaca nama, kata serapan, menu, dan kosakata modern Jepang.',
+        desc: 'Hiragana dasarmu sudah kuat. Sekarang kuasai Katakana agar bisa membaca nama, kata serapan, menu, dan kosakata modern Jepang.',
         ctaLabel: 'Pilih & Latih Katakana',
         action: () => navigate('home'),
       };
@@ -139,7 +142,7 @@ export const LpkRoadmapPage: React.FC = () => {
       desc: 'Huruf utama bahasa Jepang. Pelajari 1 baris (5 huruf) setiap sesi menggunakan jembatan keledai dan animasi urutan goresan, lalu kunci lewat kuis.',
       stat: `${metrics.hiraBasicDone} / 46 Hiragana dasar dikuasai`,
       pct: metrics.hiraPct,
-      icon: <Grid3X3 className="w-5 h-5" />,
+      icon: <TabelKanaIcon size={20} />,
       actions: [
         { label: 'Buka Tabel Kana', onClick: () => navigate('kana-table'), primary: false },
         { label: 'Latihan Kana', onClick: () => navigate('home'), primary: true },
@@ -152,7 +155,7 @@ export const LpkRoadmapPage: React.FC = () => {
       desc: 'Katakana digunakan untuk kata serapan asing, nama negara, dan menu. Dilanjut bunyi bersuara (が・ざ・だ・ば・ぱ) dan gabungan (きゃ・しゃ・ちゃ).',
       stat: `${metrics.kataBasicDone}/46 Katakana dasar · ${metrics.allKanaDone}/${ALL_KANA_ITEMS.length} total Kana`,
       pct: metrics.kataPct,
-      icon: <Sparkles className="w-5 h-5" />,
+      icon: <LatihanKanaIcon size={20} />,
       actions: [{ label: 'Latih Katakana & Lanjutan', onClick: () => navigate('home'), primary: true }],
     },
     {
@@ -162,7 +165,7 @@ export const LpkRoadmapPage: React.FC = () => {
       desc: 'Hafalkan kosakata per bab sebelum masuk pola kalimat. Tersedia audio penutur Jepang, Flashcard 3D bolak-balik, dan Kuis per bab.',
       stat: `${metrics.vocabMastered} / ${ALL_VOCAB_ITEMS.length} kosakata hafal`,
       pct: metrics.vocabPct,
-      icon: <BookOpen className="w-5 h-5" />,
+      icon: <KosakataIcon size={20} />,
       actions: [{ label: 'Buka Kosakata Bab', onClick: () => navigate('vocab'), primary: true }],
     },
     {
@@ -172,7 +175,7 @@ export const LpkRoadmapPage: React.FC = () => {
       desc: 'Pahami cara kerja partikel (は, が, を, に, で, へ, と, の, から, まで), perubahan kata kerja sopan (ます), dan kata sifat い/な dengan latihan langsung.',
       stat: `${metrics.grammarDone} / ${GRAMMAR_CHAPTERS.length} bab tata bahasa selesai`,
       pct: metrics.grammarPct,
-      icon: <GraduationCap className="w-5 h-5" />,
+      icon: <PolaKalimatIcon size={20} />,
       actions: [{ label: 'Pelajari Pola Kalimat', onClick: () => navigate('grammar'), primary: true }],
     },
     {
@@ -182,7 +185,7 @@ export const LpkRoadmapPage: React.FC = () => {
       desc: 'Susun kata acak jadi kalimat utuh, berlatih dialog 2 suara (Wanita & Pria) dengan mode Roleplay interaktif, dan tulis catatan harian (Nikki).',
       stat: `${progress.lpk.sentenceSolved.length}/${SENTENCE_BUILDERS.length} kalimat · ${progress.lpk.kaiwaCompleted.length}/${KAIWA_SCENARIOS.length} dialog · ${progress.lpk.nikkiEntries.length} nikki`,
       pct: metrics.practicePct,
-      icon: <MessageSquareText className="w-5 h-5" />,
+      icon: <KaiwaIcon size={20} />,
       actions: [
         { label: 'Buka Terjemahan', onClick: () => navigate('translate'), primary: false },
         { label: 'Mulai Latihan & Dialog', onClick: () => navigate('practice'), primary: true },
@@ -195,7 +198,7 @@ export const LpkRoadmapPage: React.FC = () => {
       desc: 'Pelajari 50 Kanji paling sering dipakai (angka, hari, waktu, arah, alam, kata kerja inti) lengkap animasi urutan goresan, cara ingat, & kuis Kanji.',
       stat: `${metrics.kanjiDone} / ${KANJI_N5_LIST.length} Kanji dasar hafal`,
       pct: metrics.kanjiPct,
-      icon: <Type className="w-5 h-5" />,
+      icon: <KanjiIcon size={20} />,
       actions: [{ label: 'Pelajari 50 Kanji Dasar', onClick: () => navigate('kanji'), primary: true }],
     },
   ];
@@ -205,34 +208,31 @@ export const LpkRoadmapPage: React.FC = () => {
       {/* Overall Mastery Header */}
       <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-              <Compass className="w-4 h-4" />
-              Panduan Terstruktur · Dari Nol Sampai Jago
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
-              Jalur Belajar Bahasa Jepang
+          <div className="space-y-1.5 min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+              <JalurBelajarIcon size={22} className="text-[var(--accent)] shrink-0" />
+              <span>Jalur Belajar Bahasa Jepang</span>
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-              Ikuti 6 langkah berurutan dari nol tanpa bingung mau mulai dari mana. Tidak perlu buru-buru — fokus pelan tapi konsisten setiap hari agar benar-benar hafal.
+              Ikuti 6 langkah berurutan dari nol sampai mahir tanpa bingung mulai dari mana. Fokus pelan tapi konsisten setiap hari agar benar-benar hafal.
             </p>
-            <div className="pt-1.5">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={openOnboarding}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)]/60 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)]/60 transition-colors cursor-pointer"
               >
-                <PlayCircle className="w-3.5 h-3.5 text-[var(--accent)]" />
-                Tonton Pengenalan 4 Jenis Huruf Jepang
+                <PlayCircle className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                <span>Tonton Pengenalan 4 Jenis Huruf Jepang</span>
               </button>
             </div>
           </div>
 
           <div className="shrink-0 flex flex-row sm:flex-col items-center justify-between sm:justify-center px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              Total Progres
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
+              Total progres
             </span>
-            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--accent)] sm:mt-0.5">
+            <span className="text-2xl sm:text-3xl font-bold tabular-nums text-[var(--accent)] sm:mt-0.5">
               {metrics.overall}%
             </span>
           </div>
@@ -247,11 +247,11 @@ export const LpkRoadmapPage: React.FC = () => {
       </div>
 
       {/* Smart Next-Step Recommendation Card */}
-      <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/55 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+      <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/55 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-card)] border border-[var(--accent-border)]/60 text-[var(--accent)]">
             {nextRecommendation.badge}
-          </div>
+          </span>
           <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
             {nextRecommendation.title}
           </h2>
@@ -291,8 +291,8 @@ export const LpkRoadmapPage: React.FC = () => {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-                    <span className="text-xs font-bold text-[var(--accent)]">LANGKAH {s.num}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] truncate">
+                    <span className="text-xs font-bold tabular-nums text-[var(--accent)] whitespace-nowrap">Langkah {s.num}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] truncate max-w-full">
                       {s.tag}
                     </span>
                   </div>
@@ -316,7 +316,7 @@ export const LpkRoadmapPage: React.FC = () => {
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-xs text-[var(--text-muted)]">{s.stat}</span>
+                <span className="text-xs tabular-nums text-[var(--text-muted)]">{s.stat}</span>
                 <div className="flex flex-wrap gap-2">
                   {s.actions.map((act) => (
                     <button
@@ -352,7 +352,7 @@ export const LpkRoadmapPage: React.FC = () => {
             onClick={() => navigate('translate')}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
           >
-            <Languages className="w-3.5 h-3.5" /> Buka Terjemahan ID ⇄ JP
+            <TerjemahanIcon size={15} /> Buka Terjemahan ID ⇄ JP
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[var(--text-secondary)]">

@@ -239,9 +239,8 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
   return (
     <div
       translate="no"
-      className={`notranslate relative shrink-0 ${sizeClass} ${
-        angular ? 'rounded-xl' : 'rounded-2xl'
-      } border border-white/20 bg-[#0d1016]/85 flex items-center justify-center overflow-hidden shadow-lg`}
+      className={`notranslate relative shrink-0 ${sizeClass} ${angular ? 'rounded-xl' : 'rounded-2xl'
+        } border border-white/20 bg-[#0d1016]/85 flex items-center justify-center overflow-hidden shadow-lg`}
     >
       {angular && (
         <>
@@ -359,9 +358,8 @@ const OverlayReasons: React.FC<{ playing: boolean }> = ({ playing }) => {
             type="button"
             onClick={() => setIdx(i)}
             aria-label={r.title}
-            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-              i === idx ? 'w-5 bg-[var(--accent)]' : 'w-1.5 bg-white/35 hover:bg-white/60'
-            }`}
+            className={`h-1.5 rounded-full transition-[width,background-color] duration-300 cursor-pointer ${i === idx ? 'w-5 bg-[var(--accent)]' : 'w-1.5 bg-white/35 hover:bg-white/60'
+              }`}
           />
         ))}
       </div>
@@ -406,14 +404,12 @@ const OverlayFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
           return (
             <div
               key={i}
-              className={`flex flex-col items-center transition-all duration-300 ${
-                isFocus ? 'opacity-100 -translate-y-0.5' : isRomajiMode ? 'opacity-50' : 'opacity-30'
-              }`}
+              className={`flex flex-col items-center transition-[opacity,transform] duration-300 ${isFocus ? 'opacity-100 -translate-y-0.5' : isRomajiMode ? 'opacity-50' : 'opacity-30'
+                }`}
             >
               <span
-                className={`text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
-                  isFocus ? 'text-[var(--accent)]' : 'text-white/60'
-                }`}
+                className={`text-[9px] font-bold uppercase tracking-wider mb-0.5 ${isFocus ? 'text-[var(--accent)]' : 'text-white/60'
+                  }`}
               >
                 {tok.badge}
               </span>
@@ -421,9 +417,8 @@ const OverlayFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
                 {tok.text}
               </span>
               <span
-                className={`mt-1 h-[2px] rounded-full transition-all duration-300 ${
-                  isFocus ? 'w-full bg-[var(--accent)]' : 'w-0'
-                }`}
+                className={`mt-1 h-[2px] rounded-full transition-[width,background-color] duration-300 ${isFocus ? 'w-full bg-[var(--accent)]' : 'w-0'
+                  }`}
               />
             </div>
           );
@@ -432,9 +427,8 @@ const OverlayFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
         <span
-          className={`text-[11px] sm:text-xs font-semibold transition-colors ${
-            active.id === 'romaji' ? 'text-[var(--accent)]' : 'text-white/75'
-          }`}
+          className={`text-[11px] sm:text-xs font-semibold transition-colors ${active.id === 'romaji' ? 'text-[var(--accent)]' : 'text-white/75'
+            }`}
         >
           Watashi wa anime ga suki <span className="text-white/45 font-normal">· Saya suka anime</span>
         </span>
@@ -445,9 +439,8 @@ const OverlayFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
               key={st.id}
               type="button"
               onClick={() => setStepIdx(i)}
-              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
-                i === stepIdx ? 'bg-[var(--accent)] text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'
-              }`}
+              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${i === stepIdx ? 'bg-[var(--accent)] text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'
+                }`}
             >
               {st.label}
             </button>
@@ -500,11 +493,10 @@ const OverlayHiragana: React.FC<{ playing: boolean }> = ({ playing }) => {
               key={d.char}
               type="button"
               onClick={() => setIdx(i)}
-              className={`w-7 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${
-                i === idx
+              className={`w-7 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${i === idx
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                   : 'border-white/15 bg-[#0d1016]/75 text-white/75 hover:text-white'
-              }`}
+                }`}
             >
               {d.char}
             </button>
@@ -560,11 +552,10 @@ const OverlayKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
               key={d.char}
               type="button"
               onClick={() => setIdx(i)}
-              className={`w-7 h-7 rounded-md font-jp text-xs font-bold border transition cursor-pointer ${
-                i === idx
+              className={`w-7 h-7 rounded-md font-jp text-xs font-bold border transition cursor-pointer ${i === idx
                   ? 'border-sky-400 bg-sky-500 text-white'
                   : 'border-white/15 bg-[#0d1016]/75 text-white/75 hover:text-white'
-              }`}
+                }`}
             >
               {d.char}
             </button>
@@ -619,11 +610,10 @@ const OverlayKanjiRomaji: React.FC<{ playing: boolean }> = ({ playing }) => {
               key={d.char}
               type="button"
               onClick={() => setIdx(i)}
-              className={`px-2.5 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${
-                i === idx
+              className={`px-2.5 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${i === idx
                   ? 'border-amber-400 bg-amber-500 text-zinc-950'
                   : 'border-white/15 bg-[#0d1016]/75 text-white/80 hover:text-white'
-              }`}
+                }`}
             >
               {d.char}
             </button>
@@ -683,13 +673,12 @@ const OverlayRoadmap: React.FC<{ playing: boolean }> = ({ playing }) => {
               className="relative z-10 flex flex-col items-center gap-1 cursor-pointer"
             >
               <span
-                className={`w-6 h-6 rounded-full text-[10px] font-bold tabular-nums flex items-center justify-center border transition-all duration-300 ${
-                  active
+                className={`w-6 h-6 rounded-full text-[10px] font-bold tabular-nums flex items-center justify-center border transition-[transform,background-color,border-color,color] duration-300 ${active
                     ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-110'
                     : reached
-                    ? 'bg-[#0d1016] border-[var(--accent)] text-[var(--accent)]'
-                    : 'bg-[#0d1016] border-white/25 text-white/60'
-                }`}
+                      ? 'bg-[#0d1016] border-[var(--accent)] text-[var(--accent)]'
+                      : 'bg-[#0d1016] border-white/25 text-white/60'
+                  }`}
               >
                 {i + 1}
               </span>
@@ -809,7 +798,7 @@ export const OnboardingGuideModal: React.FC = () => {
                 className="h-1 rounded-full overflow-hidden bg-[var(--bg-elevated)] cursor-pointer"
               >
                 <span
-                  className="block h-full rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="block h-full rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   style={{
                     width: idx <= slideIdx ? '100%' : '0%',
                     backgroundColor: 'var(--accent)',
@@ -834,9 +823,8 @@ export const OnboardingGuideModal: React.FC = () => {
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {/* Full-Bleed Cinema Visual Frame with Smooth GPU Ken Burns Motion */}
           <div
-            className={`relative w-full h-[248px] sm:h-[304px] bg-[#0d1016] border-b border-[var(--border-subtle)] overflow-hidden ${
-              playing ? '' : 'nd-paused'
-            }`}
+            className={`relative w-full h-[248px] sm:h-[304px] bg-[#0d1016] border-b border-[var(--border-subtle)] overflow-hidden ${playing ? '' : 'nd-paused'
+              }`}
           >
             {/* Animated Editorial Artwork Layer */}
             <img
@@ -844,9 +832,8 @@ export const OnboardingGuideModal: React.FC = () => {
               src={slide.artwork}
               alt={slide.artworkAlt}
               decoding="async"
-              className={`absolute inset-0 w-full h-full object-cover select-none pointer-events-none ${
-                slide.motionVariant === 'a' ? 'nd-ken-burns-a' : 'nd-ken-burns-b'
-              }`}
+              className={`absolute inset-0 w-full h-full object-cover select-none pointer-events-none ${slide.motionVariant === 'a' ? 'nd-ken-burns-a' : 'nd-ken-burns-b'
+                }`}
             />
 
             {/* Balanced Cinema Scrim — lets top artwork breathe while keeping bottom overlay razor-sharp */}

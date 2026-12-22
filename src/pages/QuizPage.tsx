@@ -744,20 +744,20 @@ export const QuizPage: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 tabular-nums">
             {combo >= 3 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-800 dark:text-amber-400">
-                <Flame className="w-3.5 h-3.5" />
-                {combo}x
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-800 dark:text-amber-400 whitespace-nowrap">
+                <Flame className="w-3.5 h-3.5 shrink-0" />
+                {combo.toLocaleString('id-ID')}x
               </span>
             )}
             {settings.timerEnabled && stageId !== 3 && stageId !== 8 && stageId !== 9 && (
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap ${
                   timerLeft <= 3 ? 'bg-rose-500/20 text-rose-700 dark:text-rose-400' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                 }`}
               >
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5 shrink-0" />
                 {timerLeft}d
               </span>
             )}
@@ -781,7 +781,7 @@ export const QuizPage: React.FC = () => {
                         isSingleKana: mcQ.target.kana.length === 1,
                       })
                     }
-                    className="tactile-tile w-24 h-24 rounded-full bg-[var(--accent-soft)] border-2 border-[var(--accent)] text-[var(--accent)] flex items-center justify-center shadow-lg cursor-pointer"
+                    className="tactile-tile w-24 h-24 rounded-full bg-[var(--accent-soft)] border-2 border-[var(--accent)] text-[var(--accent)] flex items-center justify-center cursor-pointer"
                     aria-label="Putar audio soal"
                   >
                     <Volume2 className="w-10 h-10" />
@@ -814,11 +814,12 @@ export const QuizPage: React.FC = () => {
                       });
                     }
                   }}
+                  lang={stageId === 1 ? 'ja' : undefined}
                   className={`${
                     stageId === 1
                       ? 'font-jp text-7xl sm:text-8xl cursor-pointer hover:text-[var(--accent)] hover:scale-105 active:scale-95'
                       : 'text-5xl sm:text-6xl'
-                  } font-bold text-[var(--text-primary)] tracking-tight transition-all select-none`}
+                  } font-bold text-[var(--text-primary)] tracking-tight transition-[transform,color] select-none`}
                   title={stageId === 1 ? 'Klik untuk dengar pelafalan' : undefined}
                 >
                   {stageId === 1 ? mcQ.target.kana : mcQ.target.romaji}
@@ -860,7 +861,7 @@ export const QuizPage: React.FC = () => {
                     onClick={() => handleSelectOption(opt)}
                     className={`tactile-tile relative flex items-center justify-center min-h-[84px] sm:min-h-[94px] rounded-2xl border cursor-pointer ${
                       highlightNew
-                        ? 'bg-emerald-500/16 dark:bg-emerald-500/20 border-emerald-600/60 dark:border-emerald-400/70 text-emerald-900 dark:text-emerald-200 shadow-lg shadow-emerald-500/15'
+                        ? 'bg-emerald-500/16 dark:bg-emerald-500/20 border-emerald-600/60 dark:border-emerald-400/70 text-emerald-900 dark:text-emerald-200'
                         : isWrongFlash
                         ? 'bg-rose-500/15 border-rose-500/60 text-rose-800 dark:text-rose-300 animate-shake'
                         : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
@@ -870,6 +871,7 @@ export const QuizPage: React.FC = () => {
                       {idx + 1}
                     </span>
                     <span
+                      lang={stageId === 1 ? undefined : 'ja'}
                       className={
                         stageId === 1 ? 'text-2xl sm:text-3xl font-bold' : 'font-jp text-3xl sm:text-4xl font-bold'
                       }
@@ -927,7 +929,7 @@ export const QuizPage: React.FC = () => {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[var(--text-primary)]">
-                      <strong className="text-amber-800 dark:text-amber-400">Huruf baru!</strong> Ketuk kartu hijau untuk mulai menghafalnya.
+                      <strong className="text-amber-800 dark:text-amber-400">Huruf baru:</strong> Ketuk kartu hijau untuk mulai menghafalnya.
                     </span>
                     <button
                       type="button"
@@ -975,7 +977,7 @@ export const QuizPage: React.FC = () => {
                       setSelectedTopId(item.id);
                       if (selectedBottomId) tryMatchPair(item.id, selectedBottomId);
                     }}
-                    className={`tactile-tile px-1 py-3 sm:py-4 rounded-xl border text-sm sm:text-xl font-bold cursor-pointer ${
+                    className={`tactile-tile min-w-0 px-1 py-3 sm:py-4 rounded-xl border text-xs min-[390px]:text-sm sm:text-xl font-bold truncate cursor-pointer ${
                       matched
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-400 opacity-55 cursor-default'
                         : selected
@@ -1000,12 +1002,13 @@ export const QuizPage: React.FC = () => {
                   <button
                     key={`bot-${item.id}`}
                     type="button"
+                    lang="ja"
                     disabled={matched}
                     onClick={() => {
                       setSelectedBottomId(item.id);
                       if (selectedTopId) tryMatchPair(selectedTopId, item.id);
                     }}
-                    className={`tactile-tile px-1 py-3 sm:py-4 rounded-xl border font-jp text-xl sm:text-3xl font-bold cursor-pointer ${
+                    className={`tactile-tile min-w-0 px-0.5 sm:px-1 py-3 sm:py-4 rounded-xl border font-jp text-base min-[390px]:text-xl sm:text-3xl font-bold truncate cursor-pointer ${
                       matched
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-400 opacity-55 cursor-default'
                         : selected
@@ -1186,7 +1189,7 @@ export const QuizPage: React.FC = () => {
               className="absolute inset-y-0 left-0 transition-[width] duration-400 ease-out"
               style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)', opacity: 0.28 }}
             />
-            <span className="relative z-10 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+            <span className="relative z-10 text-xs sm:text-sm font-bold tabular-nums text-[var(--text-primary)] truncate">
               Tahap {stageId} · {currentStageDef?.shortName} ({stageDoneCount}/{stageLength})
             </span>
           </div>

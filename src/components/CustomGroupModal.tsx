@@ -59,11 +59,17 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
 
         <div className="p-5 space-y-4 overflow-y-auto overscroll-contain flex-1">
           <div>
-            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-              Nama grup
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Nama grup
+              </label>
+              <span className="text-[11px] tabular-nums text-[var(--text-muted)]">
+                {name.length}/60
+              </span>
+            </div>
             <input
               type="text"
+              maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Misal: Huruf Sulit, Katakana Mirip, Persiapan Tes..."
@@ -71,7 +77,7 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
             />
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-xl p-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
               <button
                 type="button"
@@ -125,7 +131,7 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                   }`}
                 >
-                  <span className="font-jp text-base font-semibold leading-tight">{item.kana}</span>
+                  <span lang="ja" className="font-jp text-base font-semibold leading-tight">{item.kana}</span>
                   <span className="text-[10px] text-[var(--text-muted)]">{item.romaji}</span>
                 </button>
               );
@@ -133,11 +139,11 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 rounded-b-2xl">
-          <span className="text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 rounded-b-2xl">
+          <span className="text-xs tabular-nums text-[var(--text-muted)] min-w-0">
             {canCreate ? `${selected.length} karakter siap dibuat.` : 'Pilih setidaknya 3 karakter untuk grup ini.'}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}

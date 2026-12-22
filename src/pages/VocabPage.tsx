@@ -10,6 +10,7 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
+import { CompletionCrestIcon } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import { VOCAB_CHAPTERS, VocabItem } from '../data/lpkData';
 import { playSfx, speakJapanese } from '../utils/audio';
@@ -95,7 +96,7 @@ export const VocabPage: React.FC = () => {
       setQuizScore((s) => s + 1);
       setVocabStatus(currentQuizWord.id, 'mastered');
       playSfx('correct', settings.sfxEnabled);
-      setQuizFeedback({ ok: true, text: `✓ Benar! ${currentQuizWord.kana} = ${currentQuizWord.meaning}` });
+      setQuizFeedback({ ok: true, text: `✓ Benar · ${currentQuizWord.kana} = ${currentQuizWord.meaning}` });
     } else {
       setVocabStatus(currentQuizWord.id, 'learning');
       playSfx('wrong', settings.sfxEnabled);
@@ -212,7 +213,7 @@ export const VocabPage: React.FC = () => {
           </div>
           <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all"
+              className="h-full rounded-full bg-emerald-500 transition-[width] duration-400"
               style={{ width: `${Math.round((masteredInChapter / chapter.words.length) * 100)}%` }}
             />
           </div>
@@ -235,7 +236,7 @@ export const VocabPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-jp text-lg font-bold text-[var(--text-primary)]">{w.kana}</span>
+                        <span lang="ja" className="font-jp text-lg font-bold text-[var(--text-primary)]">{w.kana}</span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)]">
                           {w.pos}
                         </span>
@@ -312,7 +313,7 @@ export const VocabPage: React.FC = () => {
                 }`}
               >
                 {/* Front */}
-                <div className="absolute inset-0 backface-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] flex flex-col items-center justify-between p-6 text-center shadow-xl">
+                <div className="nd-card absolute inset-0 backface-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] flex flex-col items-center justify-between p-6 text-center">
                   <div className="w-full flex items-center justify-between">
                     <span className="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)]">
                       {activeCard.pos}
@@ -328,7 +329,7 @@ export const VocabPage: React.FC = () => {
                       <Volume2 className="w-3.5 h-3.5" /> Audio
                     </button>
                   </div>
-                  <div className="font-jp text-4xl sm:text-5xl font-bold text-[var(--text-primary)] my-auto">
+                  <div lang="ja" className="font-jp text-4xl sm:text-5xl font-bold text-[var(--text-primary)] my-auto">
                     {activeCard.kana}
                   </div>
                   <span className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-1">
@@ -337,8 +338,8 @@ export const VocabPage: React.FC = () => {
                 </div>
 
                 {/* Back */}
-                <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-card)] flex flex-col items-center justify-center p-6 text-center shadow-xl">
-                  <div className="font-jp text-2xl font-bold text-[var(--text-secondary)]">
+                <div className="nd-card absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border border-[var(--accent-border)] bg-[var(--bg-card)] flex flex-col items-center justify-center p-6 text-center">
+                  <div lang="ja" className="font-jp text-2xl font-bold text-[var(--text-secondary)]">
                     {activeCard.kana}
                   </div>
                   <div className="text-sm font-semibold text-[var(--accent)] mt-1">
@@ -480,9 +481,11 @@ export const VocabPage: React.FC = () => {
               </div>
             ) : (
               <div className="p-8 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] text-center space-y-3">
-                <div className="text-3xl">🎉</div>
-                <h3 className="text-lg font-bold text-[var(--text-primary)]">Kuis Bab {chapter.chapterNum} Selesai!</h3>
-                <p className="text-sm text-[var(--text-secondary)]">
+                <div className="flex justify-center text-[var(--accent)]">
+                  <CompletionCrestIcon size={44} />
+                </div>
+                <h3 className="text-lg font-bold text-[var(--text-primary)]">Kuis Bab {chapter.chapterNum} Selesai</h3>
+                <p className="text-sm tabular-nums text-[var(--text-secondary)]">
                   Kamu menjawab benar <strong className="text-emerald-700 dark:text-emerald-400">{quizScore}</strong> dari {quizOrder.length} kosakata.
                 </p>
                 <button

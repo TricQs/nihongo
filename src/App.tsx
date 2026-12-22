@@ -1,24 +1,26 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import {
-  BarChart3,
-  BookOpen,
   ChevronLeft,
-  Compass,
-  GraduationCap,
-  Grid3X3,
-  Home,
   Instagram,
-  Languages,
-  MessageSquareText,
   Moon,
   PlayCircle,
-  Settings,
   Sun,
-  Type,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import {
+  JalurBelajarIcon,
+  KaiwaIcon,
+  KanjiIcon,
+  KosakataIcon,
+  LatihanKanaIcon,
+  PengaturanIcon,
+  PolaKalimatIcon,
+  StatistikIcon,
+  TabelKanaIcon,
+  TerjemahanIcon,
+} from './components/icons/NihongoIcons';
 import { BadgeToast } from './components/BadgeToast';
 import { Sidebar } from './components/Sidebar';
 import { AppProvider, useApp } from './context/AppContext';
@@ -146,10 +148,13 @@ const AppShell: React.FC = () => {
 
     return (
       <div className="flex items-center gap-1.5 sm:gap-2 md:hidden min-w-0">
-        <span className="w-6 h-6 min-[390px]:w-7 min-[390px]:h-7 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-xs min-[390px]:text-sm font-extrabold text-[var(--accent)] leading-none shrink-0">
+        <span
+          lang="ja"
+          className="w-6 h-6 min-[390px]:w-7 min-[390px]:h-7 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-xs min-[390px]:text-sm font-bold text-[var(--accent)] leading-none shrink-0"
+        >
           あ
         </span>
-        <span className="font-bold text-[12px] min-[390px]:text-sm text-[var(--text-primary)] whitespace-nowrap">
+        <span className="font-bold text-[11px] min-[360px]:text-[12px] min-[390px]:text-sm text-[var(--text-primary)] truncate">
           Nihongo Desu
         </span>
       </div>
@@ -193,8 +198,8 @@ const AppShell: React.FC = () => {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean Sticky Top Bar (no heavy backdrop-blur for 60–120fps scroll on low-end devices) */}
-        <header className="no-print sticky top-0 z-30 h-14 px-3 min-[390px]:px-4 sm:px-6 flex items-center justify-between gap-2 bg-[var(--bg-sidebar)]/[0.97] border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2 min-w-0">{renderTopLeft()}</div>
+        <header className="no-print sticky top-0 z-30 h-14 px-2.5 min-[360px]:px-3 min-[390px]:px-4 sm:px-6 flex items-center justify-between gap-1.5 min-[360px]:gap-2 bg-[var(--bg-sidebar)]/[0.97] border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">{renderTopLeft()}</div>
 
           <div className="flex items-center gap-1 min-[390px]:gap-1.5 sm:gap-2 shrink-0">
             {/* Persistent Creator Instagram Credit */}
@@ -203,11 +208,11 @@ const AppShell: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               title="Instagram @ferndaryzt"
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 min-[390px]:px-2 sm:px-2.5 h-[30px] min-[390px]:h-[32px] sm:h-auto sm:py-1.5 rounded-xl text-[10px] min-[390px]:text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 min-[390px]:px-2 sm:px-2.5 h-[28px] min-[360px]:h-[30px] min-[390px]:h-[32px] sm:h-auto sm:py-1.5 rounded-xl text-[10px] min-[390px]:text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition-colors whitespace-nowrap"
             >
               <Instagram className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 text-[var(--accent)] shrink-0" />
               <span>
-                <span className="hidden min-[430px]:inline">By </span>
+                <span className="hidden min-[440px]:inline">By </span>
                 <span className="text-[var(--text-primary)]">@ferndaryzt</span>
               </span>
             </a>
@@ -218,7 +223,7 @@ const AppShell: React.FC = () => {
               onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
               title={settings.soundEnabled ? 'Nonaktifkan suara otomatis' : 'Aktifkan suara otomatis'}
               aria-label={settings.soundEnabled ? 'Nonaktifkan suara' : 'Aktifkan suara'}
-              className={`inline-flex items-center justify-center gap-1.5 w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 w-[28px] h-[28px] min-[360px]:w-[30px] min-[360px]:h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold border transition-colors active:scale-95 cursor-pointer ${
                 settings.soundEnabled
                   ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-400'
@@ -232,7 +237,7 @@ const AppShell: React.FC = () => {
               type="button"
               onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
               aria-label="Ubah tema"
-              className="md:hidden inline-flex items-center justify-center w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] active:scale-95 cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-[28px] h-[28px] min-[360px]:w-[30px] min-[360px]:h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] active:scale-95 cursor-pointer"
             >
               {settings.theme === 'dark' ? <Moon className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4 text-[var(--accent)]" /> : <Sun className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4 text-amber-500" />}
             </button>
@@ -242,7 +247,7 @@ const AppShell: React.FC = () => {
               onClick={() => setMobileMenuOpen((o) => !o)}
               aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
               aria-expanded={mobileMenuOpen}
-              className="md:hidden inline-flex flex-col items-center justify-center gap-[3.5px] w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95 transition cursor-pointer"
+              className="md:hidden inline-flex flex-col items-center justify-center gap-[3.5px] w-[28px] h-[28px] min-[360px]:w-[30px] min-[360px]:h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95 transition-colors cursor-pointer"
             >
               <span
                 className={`block w-4 h-[1.75px] rounded-full bg-current transition-transform duration-200 ${
@@ -283,11 +288,11 @@ const AppShell: React.FC = () => {
       <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 pb-safe bg-[var(--bg-sidebar)]/[0.98] border-t border-[var(--border-subtle)]">
         <div className="h-16 px-1.5 grid grid-cols-5 items-center">
           {([
-            { id: 'lpk-roadmap', label: 'Jalur', icon: Compass },
-            { id: 'home', label: 'Kuis', icon: Home },
-            { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
-            { id: 'translate', label: 'Translate', icon: Languages },
-            { id: 'statistics', label: 'Statistik', icon: BarChart3 },
+            { id: 'lpk-roadmap', label: 'Jalur', icon: JalurBelajarIcon },
+            { id: 'home', label: 'Kuis', icon: LatihanKanaIcon },
+            { id: 'kana-table', label: 'Tabel', icon: TabelKanaIcon },
+            { id: 'translate', label: 'Translate', icon: TerjemahanIcon },
+            { id: 'statistics', label: 'Statistik', icon: StatistikIcon },
           ] as const).map((item) => {
             const Icon = item.icon;
             const active = route === item.id || (item.id === 'home' && route === 'quiz');
@@ -296,11 +301,11 @@ const AppShell: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => navigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[46px] rounded-xl transition active:scale-95 cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[46px] rounded-xl transition-colors active:scale-95 cursor-pointer ${
                   active ? 'text-[var(--accent)] bg-[var(--accent-soft)]/70' : 'text-[var(--text-muted)]'
                 }`}
               >
-                <Icon className="w-[19px] h-[19px]" />
+                <Icon size={19} />
                 <span className="text-[10px] font-semibold leading-none">{item.label}</span>
               </button>
             );
@@ -333,7 +338,10 @@ const AppShell: React.FC = () => {
           {/* Fixed Drawer Header */}
           <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-subtle)] shrink-0">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-lg font-extrabold text-[var(--accent)]">
+              <span
+                lang="ja"
+                className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-lg font-bold text-[var(--accent)]"
+              >
                 あ
               </span>
               <div>
@@ -357,10 +365,10 @@ const AppShell: React.FC = () => {
               Utama
             </div>
             {([
-              ['lpk-roadmap', 'Jalur Belajar (Nol → Master)', Compass],
-              ['home', 'Latihan Kana', Home],
-              ['kana-table', 'Tabel Kana', Grid3X3],
-              ['statistics', 'Statistik', BarChart3],
+              ['lpk-roadmap', 'Jalur Belajar (Nol → Master)', JalurBelajarIcon],
+              ['home', 'Latihan Kana', LatihanKanaIcon],
+              ['kana-table', 'Tabel Kana', TabelKanaIcon],
+              ['statistics', 'Statistik', StatistikIcon],
             ] as const).map(([id, label, Icon]) => {
               const active = route === id || (route === 'quiz' && id === 'home');
               return (
@@ -368,16 +376,13 @@ const AppShell: React.FC = () => {
                   key={id}
                   type="button"
                   onClick={() => handleMobileNav(id)}
-                  className={`relative shrink-0 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                  className={`relative shrink-0 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[var(--accent-soft)]/55 text-[var(--text-primary)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/55'
+                      ? 'bg-[var(--accent-soft)]/70 border-[var(--accent-border)]/70 text-[var(--text-primary)] font-semibold'
+                      : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/55'
                   }`}
                 >
-                  {active && (
-                    <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent)]" />
-                  )}
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`} />
+                  <Icon size={17} className={`shrink-0 ${active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`} />
                   <span className="truncate">{label}</span>
                 </button>
               );
@@ -387,12 +392,12 @@ const AppShell: React.FC = () => {
               Materi &amp; Praktik (N5)
             </div>
             {([
-              ['vocab', 'Kosakata Bab', BookOpen],
-              ['grammar', 'Pola Kalimat', GraduationCap],
-              ['kanji', 'Kanji Dasar (50)', Type],
-              ['practice', 'Kalimat, Kaiwa & Nikki', MessageSquareText],
-              ['translate', 'Terjemahan ID ⇄ JP', Languages],
-              ['settings', 'Pengaturan', Settings],
+              ['vocab', 'Kosakata Bab', KosakataIcon],
+              ['grammar', 'Pola Kalimat', PolaKalimatIcon],
+              ['kanji', 'Kanji Dasar (50)', KanjiIcon],
+              ['practice', 'Kalimat, Kaiwa & Nikki', KaiwaIcon],
+              ['translate', 'Terjemahan ID ⇄ JP', TerjemahanIcon],
+              ['settings', 'Pengaturan', PengaturanIcon],
             ] as const).map(([id, label, Icon]) => {
               const active = route === id;
               return (
@@ -400,16 +405,13 @@ const AppShell: React.FC = () => {
                   key={id}
                   type="button"
                   onClick={() => handleMobileNav(id)}
-                  className={`relative shrink-0 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                  className={`relative shrink-0 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[var(--accent-soft)]/55 text-[var(--text-primary)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/55'
+                      ? 'bg-[var(--accent-soft)]/70 border-[var(--accent-border)]/70 text-[var(--text-primary)] font-semibold'
+                      : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/55'
                   }`}
                 >
-                  {active && (
-                    <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent)]" />
-                  )}
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`} />
+                  <Icon size={17} className={`shrink-0 ${active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`} />
                   <span className="truncate">{label}</span>
                 </button>
               );

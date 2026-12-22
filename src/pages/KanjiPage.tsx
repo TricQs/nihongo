@@ -9,6 +9,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { CompletionCrestIcon } from '../components/icons/NihongoIcons';
 import { StrokeAnimator } from '../components/StrokeAnimator';
 import { StrokeCanvas } from '../components/StrokeCanvas';
 import { useApp } from '../context/AppContext';
@@ -73,7 +74,7 @@ export const KanjiPage: React.FC = () => {
         toggleKanjiMastered(currentQuiz.kanji);
       }
       playSfx('correct', settings.sfxEnabled);
-      setQuizFeedback({ ok: true, text: `✓ Benar! ${currentQuiz.kanji} = ${currentQuiz.meaning} (${currentQuiz.kunyomi})` });
+      setQuizFeedback({ ok: true, text: `✓ Benar · ${currentQuiz.kanji} = ${currentQuiz.meaning} (${currentQuiz.kunyomi})` });
     } else {
       playSfx('wrong', settings.sfxEnabled);
       setQuizFeedback({ ok: false, text: `× Jawaban benar: ${currentQuiz.kanji} = ${currentQuiz.meaning}` });
@@ -116,7 +117,7 @@ export const KanjiPage: React.FC = () => {
       <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-[var(--text-secondary)]">Progres Kanji Dasar</span>
-          <span className="font-bold text-[var(--text-primary)]">
+          <span className="font-bold tabular-nums text-[var(--text-primary)]">
             {masteredSet.size} / {KANJI_N5_LIST.length} hafal ({Math.round((masteredSet.size / KANJI_N5_LIST.length) * 100)}%)
           </span>
         </div>
@@ -180,7 +181,7 @@ export const KanjiPage: React.FC = () => {
               )}
 
               <div translate="no" className="flex flex-col items-center py-6 rounded-2xl bg-[var(--bg-canvas)]/55 border border-[var(--border-subtle)]">
-                <div className="font-jp text-7xl font-bold text-[var(--text-primary)]">{currentQuiz.kanji}</div>
+                <div lang="ja" className="font-jp text-7xl font-bold text-[var(--text-primary)]">{currentQuiz.kanji}</div>
                 <div className="text-xs text-[var(--text-muted)] mt-2">
                   Kunyomi: {currentQuiz.kunyomi} · Onyomi: {currentQuiz.onyomi}
                 </div>
@@ -201,9 +202,11 @@ export const KanjiPage: React.FC = () => {
             </>
           ) : (
             <div className="p-8 text-center space-y-3">
-              <div className="text-4xl">🎉</div>
-              <h2 className="text-lg font-bold text-[var(--text-primary)]">Kuis Kanji Selesai!</h2>
-              <p className="text-sm text-[var(--text-secondary)]">
+              <div className="flex justify-center text-[var(--accent)]">
+                <CompletionCrestIcon size={44} />
+              </div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Kuis Kanji Selesai</h2>
+              <p className="text-sm tabular-nums text-[var(--text-secondary)]">
                 Benar <strong className="text-emerald-700 dark:text-emerald-400">{quizScore}</strong> dari {quizList.length} Kanji.
               </p>
               <button
@@ -241,7 +244,7 @@ export const KanjiPage: React.FC = () => {
                 }`}
               >
                 {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 absolute top-2 right-2" />}
-                <span className="font-jp text-3xl sm:text-4xl font-bold text-[var(--text-primary)] leading-tight">
+                <span lang="ja" className="font-jp text-3xl sm:text-4xl font-bold text-[var(--text-primary)] leading-tight">
                   {item.kanji}
                 </span>
                 <span className="text-xs font-semibold text-[var(--text-secondary)] mt-1 text-center truncate w-full">
@@ -266,20 +269,20 @@ export const KanjiPage: React.FC = () => {
             className="w-full max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 space-y-4 animate-modal-spring"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Kanji Dasar N5
-                </div>
-                <h2 className="text-2xl font-bold text-[var(--text-primary)] mt-0.5">
-                  <span className="font-jp mr-2">{selectedKanji.kanji}</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] truncate">
+                  <span lang="ja" className="font-jp mr-2">{selectedKanji.kanji}</span>
                   {selectedKanji.meaning}
                 </h2>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] whitespace-nowrap shrink-0">
+                  N5
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedKanji(null)}
                 aria-label="Tutup"
-                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -298,7 +301,7 @@ export const KanjiPage: React.FC = () => {
                 <StrokeAnimator kana={selectedKanji.kanji} playKey={playKey} size={210} />
               )}
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => {

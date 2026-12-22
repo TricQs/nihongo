@@ -85,7 +85,7 @@ export const GrammarPage: React.FC = () => {
               key={p.id}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-4 space-y-3"
             >
-              <div className="inline-block px-3 py-1.5 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 font-jp text-sm sm:text-base font-bold text-[var(--accent)]">
+              <div lang="ja" className="inline-block max-w-full px-3 py-1.5 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 font-jp text-sm sm:text-base font-bold text-[var(--accent)] [overflow-wrap:anywhere]">
                 {p.formula}
               </div>
 
@@ -110,7 +110,7 @@ export const GrammarPage: React.FC = () => {
                     className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)]"
                   >
                     <div className="min-w-0">
-                      <div className="font-jp text-base font-semibold text-[var(--text-primary)]">{ex.jp}</div>
+                      <div lang="ja" className="font-jp text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{ex.jp}</div>
                       {settings.showRomajiInLpk && (
                         <div className="text-xs text-[var(--accent)] mt-0.5">{ex.romaji}</div>
                       )}
@@ -148,7 +148,7 @@ export const GrammarPage: React.FC = () => {
                   className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 space-y-3"
                 >
                   <div>
-                    <div className="font-jp text-base font-bold text-[var(--text-primary)]">
+                    <div lang="ja" className="font-jp text-base font-bold text-[var(--text-primary)]">
                       {d.promptBefore}
                       <span className="inline-block mx-1 px-2.5 py-0.5 rounded-md border border-dashed border-[var(--accent)] text-[var(--accent)]">
                         {picked ?? '？'}
@@ -195,7 +195,7 @@ export const GrammarPage: React.FC = () => {
                           : 'bg-rose-500/12 text-rose-700 dark:text-rose-400'
                       }`}
                     >
-                      <strong>{isCorrect ? 'Tepat!' : `Jawaban benar: ${d.answer}.`}</strong> {d.explain}
+                      <strong>{isCorrect ? 'Tepat.' : `Jawaban benar: ${d.answer}.`}</strong> {d.explain}
                     </div>
                   )}
                 </div>

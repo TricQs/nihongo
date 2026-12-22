@@ -4,12 +4,12 @@ import {
   Check,
   Clock,
   Copy,
-  Languages,
   Loader2,
   Trash2,
   Volume2,
   X,
 } from 'lucide-react';
+import { TerjemahanIcon } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import { speakJapanese } from '../utils/audio';
 import { convertRomajiToKana } from '../utils/romajiToKana';
@@ -176,9 +176,9 @@ export const TranslatePage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-            <Languages className="w-6 h-6 text-[var(--accent)]" />
-            Terjemahan Indonesia ⇄ Jepang
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+            <TerjemahanIcon size={22} className="text-[var(--accent)] shrink-0" />
+            <span>Terjemahan Indonesia ⇄ Jepang</span>
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
             Terjemahan langsung dua arah lengkap dengan tulisan Jepang, cara baca Hiragana, Romaji, dan audio aksen Jepang.
@@ -240,6 +240,8 @@ export const TranslatePage: React.FC = () => {
             <div className="relative">
               <textarea
                 rows={5}
+                maxLength={2000}
+                lang={direction === 'ja-id' ? 'ja' : 'id'}
                 value={sourceText}
                 onChange={(e) => handleSourceChange(e.target.value)}
                 placeholder={
@@ -249,7 +251,7 @@ export const TranslatePage: React.FC = () => {
                     ? 'Tempel atau ketik teks Jepang (Kanji / Hiragana / Katakana)...'
                     : 'Ketik romaji biasa, otomatis jadi Kana...'
                 }
-                className={`w-full pr-8 bg-transparent text-base sm:text-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none resize-none leading-relaxed ${
+                className={`w-full pr-8 bg-transparent text-base sm:text-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none resize-none leading-relaxed [overflow-wrap:anywhere] ${
                   direction === 'ja-id' ? 'font-jp' : ''
                 }`}
               />
@@ -269,7 +271,7 @@ export const TranslatePage: React.FC = () => {
               )}
             </div>
 
-            <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+            <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 {direction === 'ja-id' && sourceText.trim() && (
                   <button
@@ -280,7 +282,9 @@ export const TranslatePage: React.FC = () => {
                     <Volume2 className="w-3.5 h-3.5" /> Dengar
                   </button>
                 )}
-                <span className="text-[11px] text-[var(--text-muted)]">{sourceText.length} karakter</span>
+                <span className="text-[11px] tabular-nums text-[var(--text-muted)]">
+                  {sourceText.length.toLocaleString('id-ID')} / 2.000
+                </span>
               </div>
 
               <button
@@ -308,9 +312,10 @@ export const TranslatePage: React.FC = () => {
                 {errorMsg}
               </div>
             ) : result?.translatedText ? (
-              <div className="space-y-3 animate-pop-in flex-1 flex flex-col">
+              <div className="space-y-3 animate-pop-in flex-1 flex flex-col min-w-0">
                 <div
-                  className={`text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-relaxed break-words ${
+                  lang={direction === 'id-ja' ? 'ja' : 'id'}
+                  className={`text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-relaxed [overflow-wrap:anywhere] ${
                     direction === 'id-ja' ? 'font-jp' : ''
                   }`}
                 >
@@ -319,13 +324,13 @@ export const TranslatePage: React.FC = () => {
 
                 {/* Beginner-friendly Hiragana & Romaji Breakdown */}
                 {(result.hiraganaReading || result.romaji) && (
-                  <div className="space-y-1.5 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+                  <div className="space-y-1.5 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] min-w-0">
                     {direction === 'id-ja' && result.hiraganaReading && (
                       <div>
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                           Bacaan Hiragana
                         </div>
-                        <div className="font-jp text-sm font-semibold text-[var(--text-primary)] mt-0.5">
+                        <div lang="ja" className="font-jp text-sm font-semibold text-[var(--text-primary)] mt-0.5 [overflow-wrap:anywhere]">
                           {result.hiraganaReading}
                         </div>
                       </div>
@@ -335,7 +340,7 @@ export const TranslatePage: React.FC = () => {
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                           Romaji
                         </div>
-                        <div className="text-xs sm:text-sm font-medium text-[var(--accent)] mt-0.5">
+                        <div className="text-xs sm:text-sm font-medium text-[var(--accent)] mt-0.5 [overflow-wrap:anywhere]">
                           {result.romaji}
                         </div>
                       </div>
@@ -429,7 +434,7 @@ export const TranslatePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setHistory([])}
-              className="text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+              className="text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Hapus semua
             </button>
@@ -451,11 +456,22 @@ export const TranslatePage: React.FC = () => {
                     }}
                     className="flex-1 text-left min-w-0 cursor-pointer"
                   >
-                    <div className="text-xs text-[var(--text-muted)] truncate">{item.source}</div>
-                    <div className={`text-sm font-bold text-[var(--text-primary)] mt-0.5 ${item.direction === 'id-ja' ? 'font-jp' : ''}`}>
+                    <div className="text-xs text-[var(--text-muted)] truncate" title={item.source}>
+                      {item.source}
+                    </div>
+                    <div
+                      lang={item.direction === 'id-ja' ? 'ja' : 'id'}
+                      className={`text-sm font-bold text-[var(--text-primary)] mt-0.5 line-clamp-2 [overflow-wrap:anywhere] ${
+                        item.direction === 'id-ja' ? 'font-jp' : ''
+                      }`}
+                    >
                       {item.translated}
                     </div>
-                    {item.romaji && <div className="text-xs text-[var(--accent)] mt-0.5">{item.romaji}</div>}
+                    {item.romaji && (
+                      <div className="text-xs text-[var(--accent)] mt-0.5 line-clamp-2 [overflow-wrap:anywhere]">
+                        {item.romaji}
+                      </div>
+                    )}
                   </button>
 
                   <div className="flex items-center gap-1 shrink-0">

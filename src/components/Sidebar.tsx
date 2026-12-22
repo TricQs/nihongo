@@ -1,21 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BarChart3,
-  BookOpen,
-  Compass,
-  GraduationCap,
-  Grid3X3,
-  Home,
-  Languages,
   Lightbulb,
-  MessageSquareText,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Sun,
-  Type,
 } from 'lucide-react';
+import {
+  JalurBelajarIcon,
+  KaiwaIcon,
+  KanjiIcon,
+  KosakataIcon,
+  LatihanKanaIcon,
+  PengaturanIcon,
+  PolaKalimatIcon,
+  StatistikIcon,
+  TabelKanaIcon,
+  TerjemahanIcon,
+} from './icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import { AccentColor, AppRoute } from '../types';
 
@@ -81,22 +83,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
 
   const mainNav: { id: AppRoute; label: string; icon: React.ReactNode; badge?: string }[] = useMemo(
     () => [
-      { id: 'lpk-roadmap', label: 'Jalur Belajar', icon: <Compass className="w-[18px] h-[18px]" />, badge: 'Mulai' },
-      { id: 'home', label: 'Latihan Kana', icon: <Home className="w-[18px] h-[18px]" /> },
-      { id: 'kana-table', label: 'Tabel Kana', icon: <Grid3X3 className="w-[18px] h-[18px]" /> },
-      { id: 'statistics', label: 'Statistik', icon: <BarChart3 className="w-[18px] h-[18px]" /> },
+      { id: 'lpk-roadmap', label: 'Jalur Belajar', icon: <JalurBelajarIcon size={18} />, badge: 'Mulai' },
+      { id: 'home', label: 'Latihan Kana', icon: <LatihanKanaIcon size={18} /> },
+      { id: 'kana-table', label: 'Tabel Kana', icon: <TabelKanaIcon size={18} /> },
+      { id: 'statistics', label: 'Statistik', icon: <StatistikIcon size={18} /> },
     ],
     []
   );
 
   const curriculumNav: { id: AppRoute; label: string; icon: React.ReactNode; badge?: string }[] = useMemo(
     () => [
-      { id: 'vocab', label: 'Kosakata Bab', icon: <BookOpen className="w-[18px] h-[18px]" /> },
-      { id: 'grammar', label: 'Pola Kalimat', icon: <GraduationCap className="w-[18px] h-[18px]" /> },
-      { id: 'kanji', label: 'Kanji Dasar', icon: <Type className="w-[18px] h-[18px]" />, badge: '50' },
-      { id: 'practice', label: 'Kalimat & Kaiwa', icon: <MessageSquareText className="w-[18px] h-[18px]" /> },
-      { id: 'translate', label: 'Terjemahan', icon: <Languages className="w-[18px] h-[18px]" /> },
-      { id: 'settings', label: 'Pengaturan', icon: <Settings className="w-[18px] h-[18px]" /> },
+      { id: 'vocab', label: 'Kosakata Bab', icon: <KosakataIcon size={18} /> },
+      { id: 'grammar', label: 'Pola Kalimat', icon: <PolaKalimatIcon size={18} /> },
+      { id: 'kanji', label: 'Kanji Dasar', icon: <KanjiIcon size={18} />, badge: '50' },
+      { id: 'practice', label: 'Kalimat & Kaiwa', icon: <KaiwaIcon size={18} /> },
+      { id: 'translate', label: 'Terjemahan', icon: <TerjemahanIcon size={18} /> },
+      { id: 'settings', label: 'Pengaturan', icon: <PengaturanIcon size={18} /> },
     ],
     []
   );
@@ -109,29 +111,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
         type="button"
         onClick={() => navigate(item.id)}
         title={collapsed ? item.label : undefined}
-        className={`relative w-full h-10 flex items-center px-[15px] rounded-xl text-sm font-medium transition-colors duration-200 overflow-hidden cursor-pointer ${
+        className={`relative w-full h-10 flex items-center px-[14px] rounded-xl text-sm font-medium border transition-colors duration-200 overflow-hidden cursor-pointer ${
           active
-            ? 'bg-[var(--accent-soft)]/55 text-[var(--text-primary)] font-semibold'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/55'
+            ? 'bg-[var(--accent-soft)]/70 border-[var(--accent-border)]/70 text-[var(--text-primary)] font-semibold'
+            : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/55'
         }`}
       >
-        {active && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent)]"
-          />
-        )}
         <span className={`shrink-0 ${active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`}>
           {item.icon}
         </span>
         <span
-          className={`flex items-center flex-1 min-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`flex items-center flex-1 min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             collapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[180px] opacity-100 ml-3'
           }`}
         >
           <span className="truncate flex-1 text-left">{item.label}</span>
           {item.badge && (
-            <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] shrink-0">
+            <span className="ml-2 text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] shrink-0">
               {item.badge}
             </span>
           )}
@@ -156,11 +152,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
               title={collapsed ? 'Nihongo Desu' : undefined}
               className="flex items-center p-1.5 rounded-xl hover:bg-[var(--bg-hover)]/45 transition-colors cursor-pointer min-w-0 flex-1 overflow-hidden"
             >
-              <span className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-lg font-extrabold text-[var(--accent)] leading-none shrink-0">
+              <span
+                lang="ja"
+                className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-lg font-bold text-[var(--accent)] leading-none shrink-0"
+              >
                 あ
               </span>
               <div
-                className={`text-left min-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`text-left min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   collapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[140px] opacity-100 ml-2.5'
                 }`}
               >
@@ -177,7 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
               aria-label="Tutup sidebar"
               title="Tutup sidebar"
               tabIndex={collapsed ? -1 : 0}
-              className={`h-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center justify-center shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+              className={`h-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center justify-center shrink-0 overflow-hidden transition-[width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
                 collapsed ? 'w-0 opacity-0 pointer-events-none' : 'w-8 opacity-100 ml-1'
               }`}
             >
@@ -255,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
                 )}
               </span>
               <span
-                className={`whitespace-nowrap overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`whitespace-nowrap overflow-hidden transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   collapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[130px] opacity-100 ml-3'
                 }`}
               >
@@ -269,7 +268,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
               title={`Ubah warna aksen (${settings.accent})`}
               aria-label="Ubah warna utama tema"
               tabIndex={collapsed ? -1 : 0}
-              className={`h-9 rounded-xl hover:bg-[var(--bg-hover)] active:scale-90 flex items-center justify-center shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+              className={`h-9 rounded-xl hover:bg-[var(--bg-hover)] active:scale-90 flex items-center justify-center shrink-0 overflow-hidden transition-[width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
                 collapsed ? 'w-0 opacity-0 pointer-events-none' : 'w-9 opacity-100 ml-1'
               }`}
             >

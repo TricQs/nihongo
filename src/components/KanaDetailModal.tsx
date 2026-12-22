@@ -168,9 +168,9 @@ export const KanaDetailModal: React.FC = () => {
           onPointerUp={onDragEnd}
           onPointerCancel={onDragEnd}
         >
-          <div className="flex items-center gap-2">
-            <span className="text-base font-bold text-[var(--text-primary)]">{info.romaji}</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-base font-bold text-[var(--text-primary)] truncate">{info.romaji}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-muted)] shrink-0">
               {info.script}
             </span>
           </div>
@@ -223,7 +223,7 @@ export const KanaDetailModal: React.FC = () => {
                 />
                 {traceSuccess && (
                   <span className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 animate-pop-in">
-                    Mantap! Urutan goresan tepat.
+                    Urutan goresan tepat.
                   </span>
                 )}
               </div>
