@@ -110,7 +110,7 @@ export const StatisticsPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5 pb-12">
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* 1. Aktivitas */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
         <h1 className="text-xl font-bold text-[var(--text-primary)]">Aktivitas</h1>

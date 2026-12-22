@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceRate: 1.0,
   playAnswerAudio: true,
   showFirstAppearanceHint: true,
+  firstAppearancePromptAnswered: false,
   autoSubmitTyping: false,
   threeOptionMc: false,
   allowNewInListeningDrawing: true,

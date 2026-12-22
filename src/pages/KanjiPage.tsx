@@ -89,7 +89,7 @@ export const KanjiPage: React.FC = () => {
   };
 
   return (
-    <div translate="no" className="notranslate max-w-4xl mx-auto space-y-5 pb-12">
+    <div translate="no" className="notranslate max-w-4xl mx-auto space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

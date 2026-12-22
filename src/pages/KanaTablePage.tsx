@@ -100,7 +100,7 @@ export const KanaTablePage: React.FC = () => {
   const twoCols = showHira && showKata;
 
   return (
-    <div className="print-full max-w-5xl mx-auto space-y-5 pb-8">
+    <div className="print-full max-w-5xl mx-auto space-y-5">
       <div className="kana-table-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 sm:p-6">
         {/* Header & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3.5 mb-4 sm:mb-5">

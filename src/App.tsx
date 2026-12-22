@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -58,6 +58,10 @@ const AppShell: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [route]);
+
   const handleMobileNav = (next: AppRoute) => {
     navigate(next);
     setMobileMenuOpen(false);
@@ -104,8 +108,10 @@ const AppShell: React.FC = () => {
     }
 
     return (
-      <div className="flex items-center gap-1.5 md:hidden min-w-0">
-        <span className="font-jp text-lg font-extrabold text-[var(--accent)] leading-none shrink-0">あ</span>
+      <div className="flex items-center gap-2 md:hidden min-w-0">
+        <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-sm font-extrabold text-[var(--accent)] leading-none shrink-0">
+          あ
+        </span>
         <span className="font-bold text-[13px] sm:text-sm text-[var(--text-primary)] truncate">Nihongo Desu</span>
       </div>
     );
@@ -148,7 +154,7 @@ const AppShell: React.FC = () => {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean Sticky Top Bar */}
-        <header className="no-print sticky top-0 z-30 h-14 px-3 sm:px-6 flex items-center justify-between gap-2 bg-[var(--bg-sidebar)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
+        <header className="no-print sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-2 bg-[var(--bg-sidebar)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2 min-w-0">{renderTopLeft()}</div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -203,8 +209,8 @@ const AppShell: React.FC = () => {
           </div>
         </header>
 
-        {/* Smooth Page Transition Container */}
-        <main className="flex-1 px-3 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-10">
+        {/* Smooth Page Transition Container — uniform top/bottom & left/right padding across all pages */}
+        <main className="flex-1 px-4 sm:px-6 pt-5 sm:pt-6 pb-[84px] md:pb-6">
           <div key={route} className="animate-page-enter">
             <Suspense
               fallback={
@@ -259,8 +265,10 @@ const AppShell: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2">
-                <span className="font-jp text-2xl font-extrabold text-[var(--accent)]">あ</span>
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-lg font-extrabold text-[var(--accent)]">
+                  あ
+                </span>
                 <span className="font-bold text-base">Nihongo Desu</span>
               </div>
               <button

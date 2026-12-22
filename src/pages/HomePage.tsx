@@ -243,10 +243,10 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 pb-28">
+    <div className="max-w-3xl mx-auto space-y-5">
       {/* Compact Welcome Banner */}
       {!progress.welcomeDismissed && (
-        <div className="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 overflow-hidden">
+        <div className="nd-card relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 overflow-hidden">
           <div
             className="absolute inset-x-0 top-0 h-[2px]"
             style={{ background: 'linear-gradient(90deg, var(--accent), transparent)' }}
@@ -260,11 +260,11 @@ export const HomePage: React.FC = () => {
             <X className="w-4 h-4" />
           </button>
           <div className="pr-8">
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">
+            <h1 className="text-xl font-bold tracking-[-0.015em] text-[var(--text-primary)]">
               Belajar Bahasa Jepang dari Nol Sampai Jago
             </h1>
             <p className="text-sm text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-              Mulai dari hafalan Hiragana &amp; Katakana lengkap jembatan keledai dan animasi goresan, lalu lanjut ke Kosakata, Pola Kalimat N5, 50 Kanji Dasar, Percakapan, dan Terjemahan — 100% gratis.
+              Mulai dari hafalan Hiragana &amp; Katakana lengkap jembatan keledai dan animasi goresan, lalu lanjut ke Kosakata, Pola Kalimat N5, 50 Kanji Dasar, Percakapan, dan Terjemahan.
             </p>
             <div className="mt-3.5 flex flex-wrap gap-2">
               <button
@@ -288,7 +288,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* Login Harian (Senin -> Minggu) & Target Harian */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Flame className="w-5 h-5 text-[var(--accent)]" />
@@ -384,7 +384,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* Pilih Karakter */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-[var(--text-primary)]">Pilih karakter</h2>
@@ -557,10 +557,18 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Custom Groups */}
-            {progress.customGroups.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-[var(--text-secondary)] px-1">Grup Kustom</div>
+            {/* Grup Kustom — lengkap penjelasan singkat & cara pakai */}
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 p-3.5 space-y-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-[var(--text-primary)]">Grup Kustom</div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Buat kumpulan huruf pilihanmu sendiri — cocok untuk mengulang huruf yang masih sering tertukar (misalnya{' '}
+                  <span className="font-jp text-[var(--text-secondary)]">シ ツ ソ ン</span>). Caranya: klik{' '}
+                  <strong className="text-[var(--text-secondary)]">Tambah Grup Kustom</strong>, beri nama, ketuk minimal 3 huruf, lalu centang grupnya sebelum mulai latihan.
+                </p>
+              </div>
+
+              {progress.customGroups.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {progress.customGroups.map((cg) => {
                     const checked = settings.selectedCustomGroupIds.includes(cg.id);
@@ -596,23 +604,23 @@ export const HomePage: React.FC = () => {
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
 
-            <button
-              type="button"
-              onClick={() => setCustomModalOpen(true)}
-              className="tactile-tile w-full py-2.5 px-4 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]/40 hover:bg-[var(--bg-hover)]/60 text-sm font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 text-[var(--accent)]" />
-              Tambah Grup Kustom
-            </button>
+              <button
+                type="button"
+                onClick={() => setCustomModalOpen(true)}
+                className="tactile-tile w-full py-2.5 px-4 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-card)]/60 hover:bg-[var(--bg-hover)]/60 text-xs sm:text-sm font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 text-[var(--accent)]" />
+                Tambah Grup Kustom
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Pilih Tahap (All 9 Free) */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-2">
+      {/* Pilih Tahap */}
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -627,13 +635,13 @@ export const HomePage: React.FC = () => {
             <div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">Pilih tahap</h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Semua 9 tahap terbuka gratis — pilihan ganda, ketik, audio, hingga menggambar goresan.
+                Pilih 1 atau lebih tahap — pilihan ganda, ketik, audio, hingga menggambar goresan.
               </p>
             </div>
           </button>
 
           <div className="text-right shrink-0">
-            <div className="text-xs font-bold text-[var(--text-primary)]">
+            <div className="text-xs font-bold tabular-nums text-[var(--text-primary)]">
               {settings.enabledStages.length} dipilih
             </div>
             <div className="text-xs text-[var(--text-secondary)] space-x-1.5">
@@ -658,7 +666,7 @@ export const HomePage: React.FC = () => {
 
         <div className="accordion-content" data-open={!!openSection.stages}>
           <div className="accordion-inner">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3">
               {QUIZ_STAGES.map((st) => {
                 const active = settings.enabledStages.includes(st.id);
                 return (
@@ -666,28 +674,37 @@ export const HomePage: React.FC = () => {
                     key={st.id}
                     type="button"
                     onClick={() => toggleStage(st.id)}
-                    className={`tactile-tile flex items-start gap-3 p-3 rounded-xl border text-left cursor-pointer ${
+                    className={`tactile-tile flex flex-col gap-1.5 p-3.5 rounded-xl border text-left cursor-pointer ${
                       active
-                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 hover:bg-[var(--bg-hover)]/60'
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]/70'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 hover:bg-[var(--bg-hover)]/55'
                     }`}
                   >
-                    <span
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
-                        active
-                          ? 'bg-[var(--accent)] text-white'
-                          : 'bg-[var(--bg-canvas)] text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {st.id}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-[var(--text-primary)]">
-                        Tahap {st.id}: {st.name}
-                      </div>
-                      <div className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
-                        {st.description}
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider tabular-nums px-2 py-0.5 rounded-md ${
+                          active
+                            ? 'bg-[var(--accent)] text-white'
+                            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        Tahap 0{st.id}
+                      </span>
+                      <span
+                        className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
+                          active
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                            : 'border-[var(--border-strong)] bg-transparent'
+                        }`}
+                      >
+                        {active && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </span>
+                    </div>
+                    <div className="text-sm font-bold text-[var(--text-primary)] leading-snug">
+                      {st.name}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] leading-snug">
+                      {st.description}
                     </div>
                   </button>
                 );
@@ -697,20 +714,27 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Sticky Mulai CTA */}
-      <div className="sticky bottom-[76px] md:bottom-5 z-20 pt-1">
+      {/* Sticky Mulai CTA — clean rounded-2xl Nihongo Desu bar */}
+      <div className="sticky bottom-[76px] md:bottom-6 z-20">
         <button
           type="button"
           disabled={!canStart}
           onClick={handleStart}
-          className="tactile-tile w-full py-3.5 px-5 rounded-full font-bold text-sm sm:text-base text-white shadow-xl flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          className="tactile-tile w-full py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base text-white flex items-center justify-between gap-3 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           style={{
-            backgroundColor: 'var(--accent)',
-            boxShadow: canStart ? '0 10px 28px -8px var(--accent-glow)' : undefined,
+            background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))',
+            boxShadow: canStart ? '0 12px 28px -10px var(--accent-glow)' : undefined,
           }}
         >
-          <Play className="w-5 h-5 fill-current" />
-          Mulai {canStart ? `(${selectedChars.length} huruf · Tahap ${settings.enabledStages[0]})` : '— Pilih karakter & tahap'}
+          <span className="inline-flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-white/18 flex items-center justify-center">
+              <Play className="w-4 h-4 fill-current" />
+            </span>
+            <span>Mulai Latihan</span>
+          </span>
+          <span className="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-black/20">
+            {canStart ? `${selectedChars.length} huruf · Tahap ${settings.enabledStages[0]}` : 'Pilih karakter & tahap'}
+          </span>
         </button>
       </div>
 

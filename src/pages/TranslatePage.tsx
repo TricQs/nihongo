@@ -172,7 +172,7 @@ export const TranslatePage: React.FC = () => {
   const japaneseOutput = direction === 'id-ja' ? result?.translatedText ?? '' : sourceText.trim();
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5 pb-12">
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>

@@ -10,6 +10,7 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 import { useApp } from '../context/AppContext';
 import { AccentColor, JapaneseFont } from '../types';
 import { getJapaneseVoices, getVoiceCapabilities, speakJapanese } from '../utils/audio';
@@ -69,18 +70,20 @@ export const SettingsPage: React.FC = () => {
   };
 
   const toggleRow = (label: string, desc: string, checked: boolean, onChange: (v: boolean) => void) => (
-    <label className="flex items-start justify-between gap-4 py-3 cursor-pointer">
-      <div>
-        <div className="text-sm font-semibold text-[var(--text-primary)]">{label}</div>
-        <div className="text-xs text-[var(--text-muted)] mt-0.5">{desc}</div>
+    <div
+      onClick={() => onChange(!checked)}
+      className="flex items-center justify-between gap-4 py-3.5 cursor-pointer select-none group"
+    >
+      <div className="min-w-0">
+        <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+          {label}
+        </div>
+        <div className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">{desc}</div>
       </div>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="w-4 h-4 mt-1 accent-[var(--accent)] shrink-0 cursor-pointer"
-      />
-    </label>
+      <div onClick={(e) => e.stopPropagation()}>
+        <ToggleSwitch checked={checked} onChange={onChange} ariaLabel={label} />
+      </div>
+    </div>
   );
 
   return (

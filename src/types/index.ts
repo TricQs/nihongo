@@ -79,6 +79,7 @@ export interface AppSettings {
   voiceRate: number;
   playAnswerAudio: boolean;
   showFirstAppearanceHint: boolean;
+  firstAppearancePromptAnswered: boolean;
   autoSubmitTyping: boolean;
   threeOptionMc: boolean;
   allowNewInListeningDrawing: boolean;

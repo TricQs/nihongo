@@ -115,7 +115,7 @@ export const VocabPage: React.FC = () => {
   const activeCard = chapter.words[cardIdx] ?? chapter.words[0];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5 pb-12">
+    <div className="max-w-4xl mx-auto space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

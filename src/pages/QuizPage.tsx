@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { StrokeCanvas } from '../components/StrokeCanvas';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 import { useApp } from '../context/AppContext';
 import {
   ALL_KANA_ITEMS,
@@ -24,7 +25,7 @@ import {
 } from '../data/kanaData';
 import { KANA_MNEMONICS } from '../data/kanaMnemonics';
 import { KanaItem, QuizStageId } from '../types';
-import { playSfx, speakJapanese } from '../utils/audio';
+import { playSfx, speakJapanese, stopSpeaking } from '../utils/audio';
 import { getMasteryStatus } from '../utils/storage';
 
 function shuffle<T>(arr: T[]): T[] {
@@ -703,9 +704,19 @@ export const QuizPage: React.FC = () => {
   const currentStageDef = QUIZ_STAGES.find((s) => s.id === stageId);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4 pb-12">
+    <div className="max-w-3xl mx-auto space-y-4">
       {/* Main Quiz Card */}
-      <div translate="no" className="notranslate rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-6 space-y-6">
+      <div
+        translate="no"
+        className="nd-card notranslate relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-6 space-y-6"
+      >
+        {/* Subtle integrated top progress hairline */}
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--bg-elevated)]">
+          <div
+            className="h-full transition-[width] duration-300 ease-out"
+            style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)' }}
+          />
+        </div>
         {/* Top Feedback Banner — PERMANENT single DOM node (never stacks!) */}
         <div
           ref={bannerRef}
@@ -855,7 +866,7 @@ export const QuizPage: React.FC = () => {
                         : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
                     }`}
                   >
-                    <span className="absolute top-2.5 left-3 text-xs font-semibold text-[var(--text-muted)]">
+                    <span className="nd-keycap absolute top-2.5 left-2.5">
                       {idx + 1}
                     </span>
                     <span
@@ -871,20 +882,69 @@ export const QuizPage: React.FC = () => {
             </div>
 
             {isFirstAppearance && (
-              <div className="space-y-2 px-4 py-3 rounded-xl bg-amber-100 text-amber-950 text-xs font-medium">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Karakter ini baru! Ketuk kartu hijau untuk mulai menghafalnya.</span>
-                  <button
-                    type="button"
-                    onClick={() => updateSettings({ showFirstAppearanceHint: false })}
-                    className="px-2.5 py-1 rounded-lg bg-amber-900/15 hover:bg-amber-900/25 font-semibold cursor-pointer"
-                  >
-                    Matikan petunjuk baru
-                  </button>
-                </div>
+              <div className="space-y-2.5 px-4 py-3.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-xs">
+                {!settings.firstAppearancePromptAnswered ? (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-[var(--text-primary)] leading-relaxed">
+                      <strong className="text-amber-400">Huruf baru pertama muncul:</strong> jawaban benar disorot hijau &amp; suara pelafalan otomatis aktif. Sudah cocok?
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateSettings({
+                            showFirstAppearanceHint: true,
+                            soundEnabled: true,
+                            firstAppearancePromptAnswered: true,
+                          });
+                          speakJapanese(mcQ.target.kana, {
+                            gender: settings.voiceGender,
+                            rate: settings.voiceRate,
+                            force: true,
+                            isSingleKana: mcQ.target.kana.length === 1,
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold transition active:scale-95 cursor-pointer"
+                      >
+                        OK, aktifkan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopSpeaking();
+                          updateSettings({
+                            showFirstAppearanceHint: false,
+                            soundEnabled: false,
+                            firstAppearancePromptAnswered: true,
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-semibold transition active:scale-95 cursor-pointer"
+                      >
+                        Tidak, matikan
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[var(--text-primary)]">
+                      <strong className="text-amber-400">Huruf baru!</strong> Ketuk kartu hijau untuk mulai menghafalnya.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ showFirstAppearanceHint: false })}
+                      className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-semibold cursor-pointer"
+                    >
+                      Matikan petunjuk baru
+                    </button>
+                  </div>
+                )}
+
                 {KANA_MNEMONICS[mcQ.target.id] && (
-                  <div className="pt-1.5 border-t border-amber-900/15 text-amber-900">
-                    <strong>Tips hafal {mcQ.target.kana} ({mcQ.target.romaji}):</strong> {KANA_MNEMONICS[mcQ.target.id]}
+                  <div className="pt-2 border-t border-amber-500/20 text-[var(--text-secondary)] leading-relaxed">
+                    <strong className="text-[var(--text-primary)]">
+                      Tips hafal {mcQ.target.kana} ({mcQ.target.romaji}):
+                    </strong>{' '}
+                    {KANA_MNEMONICS[mcQ.target.id]}
                   </div>
                 )}
               </div>
@@ -1220,39 +1280,54 @@ export const QuizPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)] pt-1">
                 {(stageId === 1 || stageId === 2 || stageId === 7) && (
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settings.threeOptionMc}
-                      onChange={(e) => updateSettings({ threeOptionMc: e.target.checked })}
-                      className="accent-[var(--accent)] rounded"
-                    />
-                    Tampilkan 3 opsi pada tahap pilihan ganda
-                  </label>
+                  <div
+                    onClick={() => updateSettings({ threeOptionMc: !settings.threeOptionMc })}
+                    className="inline-flex items-center gap-2.5 cursor-pointer select-none"
+                  >
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <ToggleSwitch
+                        size="sm"
+                        checked={settings.threeOptionMc}
+                        onChange={(v) => updateSettings({ threeOptionMc: v })}
+                        ariaLabel="Tampilkan 3 opsi pada tahap pilihan ganda"
+                      />
+                    </div>
+                    <span>Tampilkan 3 opsi pada pilihan ganda</span>
+                  </div>
                 )}
 
                 {(stageId === 4 || stageId === 5 || stageId === 6) && (
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settings.autoSubmitTyping}
-                      onChange={(e) => updateSettings({ autoSubmitTyping: e.target.checked })}
-                      className="accent-[var(--accent)] rounded"
-                    />
-                    Kirim jawaban tulis tanpa menekan Enter
-                  </label>
+                  <div
+                    onClick={() => updateSettings({ autoSubmitTyping: !settings.autoSubmitTyping })}
+                    className="inline-flex items-center gap-2.5 cursor-pointer select-none"
+                  >
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <ToggleSwitch
+                        size="sm"
+                        checked={settings.autoSubmitTyping}
+                        onChange={(v) => updateSettings({ autoSubmitTyping: v })}
+                        ariaLabel="Kirim jawaban tulis tanpa menekan Enter"
+                      />
+                    </div>
+                    <span>Kirim jawaban tanpa Enter</span>
+                  </div>
                 )}
 
                 {stageId === 5 && (
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settings.hideKatakanaWordMeaning}
-                      onChange={(e) => updateSettings({ hideKatakanaWordMeaning: e.target.checked })}
-                      className="accent-[var(--accent)] rounded"
-                    />
-                    Sembunyikan arti untuk kata katakana
-                  </label>
+                  <div
+                    onClick={() => updateSettings({ hideKatakanaWordMeaning: !settings.hideKatakanaWordMeaning })}
+                    className="inline-flex items-center gap-2.5 cursor-pointer select-none"
+                  >
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <ToggleSwitch
+                        size="sm"
+                        checked={settings.hideKatakanaWordMeaning}
+                        onChange={(v) => updateSettings({ hideKatakanaWordMeaning: v })}
+                        ariaLabel="Sembunyikan arti untuk kata katakana"
+                      />
+                    </div>
+                    <span>Sembunyikan arti kata katakana</span>
+                  </div>
                 )}
 
                 <button

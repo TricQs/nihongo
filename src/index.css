@@ -11,19 +11,20 @@
   --accent-border: rgba(16, 185, 129, 0.36);
   --accent-glow: rgba(16, 185, 129, 0.28);
 
-  /* Crisp Neutral Dark (zero purple AI tint) */
-  --bg-canvas: #0a0b0d;
-  --bg-sidebar: #111215;
-  --bg-card: #15161a;
-  --bg-elevated: #1c1e24;
-  --bg-input: #0e1014;
-  --bg-hover: #23262e;
+  /* Crisp Sumi-Charcoal Dark (subtle Nihongo Desu identity, zero purple AI tint) */
+  --bg-canvas: #0b0c0f;
+  --bg-sidebar: #101216;
+  --bg-card: #15181e;
+  --bg-elevated: #1c2028;
+  --bg-input: #0e1015;
+  --bg-hover: #242934;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
-  --text-primary: #f4f4f6;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --stroke-canvas-bg: #0b0c0f;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --text-primary: #f4f5f7;
+  --text-secondary: #a1a6b3;
+  --text-muted: #717786;
+  --stroke-canvas-bg: #0c0e12;
   --stroke-ghost: rgba(148, 163, 184, 0.30);
   --stroke-active: #10b981;
   --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.8);
@@ -38,6 +39,7 @@ html.light {
   --bg-hover: #e5e8ee;
   --border-subtle: rgba(15, 23, 42, 0.09);
   --border-strong: rgba(15, 23, 42, 0.17);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   --text-primary: #111827;
   --text-secondary: #4b5563;
   --text-muted: #6b7280;
@@ -135,6 +137,27 @@ body {
 
 .font-jp {
   font-family: var(--font-jp);
+}
+
+/* Subtle surface bevel & tactile keycap for Nihongo Desu identity */
+.nd-card {
+  box-shadow: var(--surface-highlight);
+}
+
+.nd-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
 }
 
 /* Sleek scrollbars */
