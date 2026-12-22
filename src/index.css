@@ -300,6 +300,75 @@ body {
   animation: audioRing 0.85s ease-out;
 }
 
+/* Editorial minimalist onboarding motion choreography (120Hz GPU-composited) */
+@keyframes ndEditorialReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ndRippleSlow {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.68);
+  }
+}
+
+@keyframes ndPulseLine {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.nd-editorial-reveal {
+  animation: ndEditorialReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.nd-ripple-1 {
+  animation: ndRippleSlow 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.nd-ripple-2 {
+  animation: ndRippleSlow 3.6s cubic-bezier(0.16, 1, 0.3, 1) 1.8s infinite;
+}
+
+.nd-pulse-line {
+  animation: ndPulseLine 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.nd-paused,
+.nd-paused * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nd-ripple-1,
+  .nd-ripple-2,
+  .nd-pulse-line {
+    animation: none !important;
+  }
+}
+
 /* Smooth animated accordion container */
 .accordion-content {
   display: grid;

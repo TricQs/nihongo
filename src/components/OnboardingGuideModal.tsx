@@ -1,14 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Compass,
   Pause,
   Play,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { getKanaRenderStrokes } from '../utils/strokeMath';
 
 interface OnboardingSlide {
   id: string;
@@ -16,665 +17,825 @@ interface OnboardingSlide {
   title: string;
   body: string;
   highlights: { label: string; value: string }[];
-  accent: string;
 }
 
 const SLIDES: OnboardingSlide[] = [
   {
     id: 'why-japanese',
-    tag: 'Pengenalan 01 · Motivasi',
+    tag: '01 · Motivasi',
     title: 'Alasan Belajar Bahasa Jepang',
-    body: 'Bahasa Jepang semakin populer di Indonesia karena berbagai alasan — mulai dari menyukai bahasa dan budayanya, pop culture seperti anime dan manga, sekadar menambah soft skill baru, melanjutkan sekolah atau studi, hingga berkarier di Jepang dengan penghasilan yen.',
+    body: 'Bahasa Jepang semakin populer di Indonesia karena berbagai alasan — mulai dari menyukai bahasa dan budayanya, pop culture seperti anime dan manga, sekadar menambah soft skill baru, melanjutkan sekolah atau studi, hingga ingin bekerja di Jepang bergaji yen.',
     highlights: [
-      { label: 'Budaya & Pop Culture', value: 'Anime, manga, musik & kuliner' },
-      { label: 'Studi & Karier', value: 'Beasiswa, soft skill, kerja bergaji yen' },
+      { label: 'Budaya & Pop Culture', value: 'Anime, manga, tradisi & kuliner' },
+      { label: 'Studi & Karier', value: 'Soft skill, beasiswa & kerja bergaji yen' },
     ],
-    accent: '#10b981',
   },
   {
     id: 'four-scripts',
-    tag: 'Pengenalan 02 · Sistem Tulisan',
+    tag: '02 · Sistem Tulisan',
     title: 'Keunikan & Empat Jenis Huruf Jepang',
-    body: 'Keunikan bahasa Jepang yang paling mencolok terlihat dari sistem tulisannya yang menggabungkan empat jenis huruf sekaligus: Hiragana, Katakana, Kanji, dan Romaji. Masing-masing punya peran berbeda — mari kenali satu per satu!',
+    body: 'Keunikan bahasa Jepang yang paling mencolok terlihat dari sistem tulisannya yang memadukan empat jenis huruf sekaligus: Hiragana, Katakana, Kanji, dan Romaji. Masing-masing punya peran berbeda dalam satu kalimat — mari bahas satu per satu.',
     highlights: [
-      { label: 'Hiragana & Katakana', value: 'Huruf bunyi (Kana) — fondasi wajib' },
+      { label: 'Hiragana & Katakana', value: 'Huruf bunyi (Kana) — fondasi utama' },
       { label: 'Kanji & Romaji', value: 'Simbol makna & jembatan baca pemula' },
     ],
-    accent: '#0ea5e9',
   },
   {
     id: 'hiragana',
-    tag: 'Huruf 1 dari 4 · Fondasi Utama',
-    title: 'Hiragana (ひらがな) — Langkah Pertama',
-    body: 'Ciri khas Hiragana adalah garisnya yang bulat dan melengkung lembut. Dipakai untuk kosakata asli Jepang, partikel tata bahasa (は・を・に), serta akhiran kata kerja. Kuasai 46 huruf dasarnya terlebih dahulu sebelum masuk ke materi lain.',
+    tag: '03 · Huruf 1 dari 4',
+    title: 'Hiragana (ひらがな) — Fondasi Utama',
+    body: 'Ciri khas Hiragana adalah garisnya yang bulat dan melengkung lembut. Dipakai untuk kosakata asli Jepang, partikel tata bahasa (は・を・に), dan akhiran kata kerja. Kuasai 46 huruf dasarnya terlebih dahulu sebelum melangkah ke materi lain.',
     highlights: [
-      { label: 'Bentuk Garis', value: 'Melengkung lembut (あ い う え お)' },
-      { label: 'Fungsi Utama', value: 'Kata asli Jepang & struktur kalimat' },
+      { label: 'Karakter Bentuk', value: 'Melengkung halus (あ い う え お)' },
+      { label: 'Peran Utama', value: 'Kosakata asli Jepang & tata bahasa' },
     ],
-    accent: '#10b981',
   },
   {
     id: 'katakana',
-    tag: 'Huruf 2 dari 4 · Kata Serapan',
-    title: 'Katakana (カタカナ) — Kata Asing & Modern',
-    body: 'Berbeda dengan Hiragana, Katakana bergaris lurus, tegas, dan bersudut. Dipakai untuk kata serapan dari bahasa asing (misalnya コーヒー kopi, アニメ anime, カメラ kamera), nama negara seperti インドネシア (Indonesia), hingga efek suara di manga.',
+    tag: '04 · Huruf 2 dari 4',
+    title: 'Katakana (カタカナ) — Kata Serapan',
+    body: 'Berbeda dari Hiragana, Katakana bergaris lurus, tegas, dan bersudut. Dipakai untuk kata serapan bahasa asing (seperti コーヒー kopi, カメラ kamera, アニメ anime), nama negara seperti インドネシア, hingga efek suara di komik.',
     highlights: [
-      { label: 'Bentuk Garis', value: 'Lurus & bersudut (ア イ ウ エ オ)' },
-      { label: 'Fungsi Utama', value: 'Kata serapan asing & nama luar Jepang' },
+      { label: 'Karakter Bentuk', value: 'Lurus & bersudut (ア イ ウ エ オ)' },
+      { label: 'Peran Utama', value: 'Kata serapan asing & nama luar Jepang' },
     ],
-    accent: '#38bdf8',
   },
   {
     id: 'kanji-romaji',
-    tag: 'Huruf 3 & 4 · Makna & Jembatan',
+    tag: '05 · Huruf 3 & 4',
     title: 'Kanji (漢字) & Romaji (ローマ字)',
-    body: 'Kanji berasal dari gambar benda nyata — satu karakter langsung membawa arti (山 gunung, 日 matahari, 木 pohon, 川 sungai) sehingga kalimat cepat dipahami. Sementara Romaji adalah ejaan alfabet (a, i, u) yang cukup dipakai sebagai jembatan sementara di awal; begitu hafal Kana, biasakan membaca tanpa Romaji.',
+    body: 'Kanji berasal dari bentuk benda nyata sehingga satu huruf langsung membawa makna (山 gunung, 日 matahari, 木 pohon, 川 sungai). Sementara Romaji adalah ejaan alfabet latin yang berguna sebagai jembatan sementara di awal — setelah lancar Kana, biasakan membaca tanpa Romaji.',
     highlights: [
-      { label: 'Kanji (漢字)', value: '1 huruf = 1 makna (hemat & cepat dibaca)' },
-      { label: 'Romaji (A-Z)', value: 'Bantu baca di awal, lepas setelah lancar Kana' },
+      { label: 'Kanji (漢字)', value: '1 huruf = 1 makna, kalimat jadi ringkas' },
+      { label: 'Romaji (A–Z)', value: 'Penuntun baca awal, lepas setelah hafal Kana' },
     ],
-    accent: '#f59e0b',
   },
   {
     id: 'roadmap',
-    tag: 'Mulai Sekarang · Dari Nol → Master',
+    tag: '06 · Mulai dari Nol',
     title: 'Alur Belajar Santai tapi Konsisten',
-    body: 'Tidak perlu bingung harus mulai dari mana. Buka menu Jalur Belajar, pakai Mode Otomatis (SRS) yang memulai dari 5 huruf saja, lalu lanjut bertahap ke Kosakata per Bab, Pola Kalimat N5, Percakapan 2 suara, hingga 50 Kanji Dasar.',
+    body: 'Tidak perlu bingung mulai dari mana. Buka Jalur Belajar, latih 5 huruf dulu lewat Mode Otomatis (SRS), hafalkan Kosakata per Bab, pahami Pola Kalimat N5, praktik Percakapan 2 suara & Nikki, lalu kenali 50 Kanji Dasar.',
     highlights: [
-      { label: 'Tips Pemula', value: '10–15 menit/hari jauh lebih efektif' },
-      { label: 'Tonton Ulang', value: 'Bisa diputar lagi kapan saja di Pengaturan' },
+      { label: 'Ritme Ideal', value: '10–15 menit rutin setiap hari' },
+      { label: 'Tonton Ulang', value: 'Tersedia kapan saja di menu Pengaturan' },
     ],
-    accent: '#10b981',
   },
 ];
 
-function easeInOutSine(x: number): number {
-  return -(Math.cos(Math.PI * x) - 1) / 2;
-}
-
-function easeOutCubic(x: number): number {
-  return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
-}
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
+function easeOutQuart(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - c, 4);
 }
 
 /**
- * Pure 2D-canvas kinetic motion graphic engine.
- * - Uses native requestAnimationFrame (automatically silky at 60/90/120/144Hz)
- * - Zero ctx.filter blur / zero DOM mutations per frame -> ultra-light on low-end phones & PCs
+ * Authentic KanjiVG SVG Stroke-by-Stroke Calligraphic Renderer.
+ * Runs at native display refresh rate (60–144Hz) via requestAnimationFrame
+ * with zero layout thrashing and crisp vector fidelity on every DPI.
  */
-function renderScene(
-  ctx: CanvasRenderingContext2D,
-  sceneIdx: number,
-  t: number,
-  W: number,
-  H: number
-) {
-  // Subtle dark cinema backdrop
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#0d1016');
-  bg.addColorStop(1, '#141923');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Fine architectural dot grid (very cheap & clean)
-  ctx.fillStyle = 'rgba(255,255,255,0.035)';
-  const step = 36;
-  const gridShift = (t * 8) % step;
-  for (let gx = -step + gridShift; gx < W + step; gx += step) {
-    for (let gy = 24; gy < H; gy += step) {
-      ctx.fillRect(gx, gy, 1.5, 1.5);
-    }
-  }
-
-  // Soft ambient radial glow (single lightweight draw)
-  const accentColors = ['#10b981', '#0ea5e9', '#10b981', '#38bdf8', '#f59e0b', '#10b981'];
-  const col = accentColors[sceneIdx] ?? '#10b981';
-  const glowX = W * (0.5 + Math.sin(t * 0.6) * 0.12);
-  const glowY = H * (0.48 + Math.cos(t * 0.5) * 0.08);
-  const rad = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, 210);
-  rad.addColorStop(0, `${col}2e`);
-  rad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = rad;
-  ctx.fillRect(0, 0, W, H);
-
-  if (sceneIdx === 0) {
-    // SCENE 0: Alasan Belajar Bahasa Jepang — Torii silhouette + floating sakura + orbiting goals
-    // Drifting sakura petals (12 lightweight bezier petals)
-    for (let i = 0; i < 12; i++) {
-      const speed = 0.22 + (i % 4) * 0.06;
-      const px = ((i * 67 + t * 48 * speed) % (W + 40)) - 20;
-      const py = ((i * 41 + t * 24 * speed + Math.sin(t * 1.4 + i) * 18) % (H + 30)) - 15;
-      const rot = t * (0.8 + (i % 3) * 0.3) + i;
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(rot);
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(244,114,182,0.42)' : 'rgba(251,191,36,0.28)';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 6.5, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Center minimalist rising sun & torii gate
-    const cx = W / 2;
-    const cy = H / 2 + 6;
-    const pulse = 1 + Math.sin(t * 2.1) * 0.025;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(pulse, pulse);
-
-    // Sun halo
-    ctx.beginPath();
-    ctx.arc(0, -10, 62, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Crisp Torii gate vector
-    ctx.fillStyle = '#f4f5f7';
-    drawRoundedRect(ctx, -56, -42, 112, 9, 4);
-    ctx.fill();
-    drawRoundedRect(ctx, -44, -22, 88, 6, 3);
-    ctx.fill();
-    ctx.fillRect(-34, -36, 9, 76);
-    ctx.fillRect(25, -36, 9, 76);
-    ctx.fillStyle = '#10b981';
-    ctx.fillRect(-4, -34, 8, 13);
-    ctx.restore();
-
-    // 4 smooth orbiting reason pills
-    const reasons = [
-      { jp: '文化', sub: 'Budaya', angle: 0 },
-      { jp: 'アニメ', sub: 'Anime & Manga', angle: Math.PI / 2 },
-      { jp: '留学', sub: 'Studi & Skill', angle: Math.PI },
-      { jp: '¥ Yen', sub: 'Karier Jepang', angle: (Math.PI * 3) / 2 },
-    ];
-    reasons.forEach((r, idx) => {
-      const a = r.angle + t * 0.45;
-      const rx = cx + Math.cos(a) * 195;
-      const ry = cy + Math.sin(a) * 86;
-      const bob = Math.sin(t * 2.2 + idx) * 3.5;
-
-      drawRoundedRect(ctx, rx - 58, ry - 22 + bob, 116, 44, 12);
-      ctx.fillStyle = 'rgba(21, 24, 30, 0.92)';
-      ctx.fill();
-      ctx.strokeStyle = idx === 3 ? 'rgba(245, 158, 11, 0.55)' : 'rgba(16, 185, 129, 0.45)';
-      ctx.lineWidth = 1.25;
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '700 14px "Noto Sans JP", sans-serif';
-      ctx.fillStyle = '#f4f5f7';
-      ctx.fillText(r.jp, rx, ry - 6 + bob);
-      ctx.font = '600 10px Inter, sans-serif';
-      ctx.fillStyle = '#a1a6b3';
-      ctx.fillText(r.sub, rx, ry + 11 + bob);
-    });
-  } else if (sceneIdx === 1) {
-    // SCENE 1: 4 Jenis Huruf Jepang — Synchronized glowing 4-card showcase + live sentence breakdown
-    const scripts = [
-      { name: 'Hiragana', sample: 'にほんご', tag: 'Melengkung', color: '#10b981' },
-      { name: 'Katakana', sample: 'アニメ', tag: 'Tegas', color: '#38bdf8' },
-      { name: 'Kanji', sample: '日本', tag: 'Makna', color: '#f59e0b' },
-      { name: 'Romaji', sample: 'Nihongo', tag: 'Latin', color: '#a78bfa' },
-    ];
-
-    const phase = (t * 0.65) % 4;
-    const activeIdx = Math.floor(phase);
-    const localP = phase - activeIdx;
-
-    // Top sentence banner showing all 4 scripts harmoniously
-    drawRoundedRect(ctx, 74, 36, W - 148, 56, 14);
-    ctx.fillStyle = 'rgba(21, 24, 30, 0.9)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 22px "Noto Sans JP", sans-serif';
-    ctx.fillStyle = activeIdx === 2 ? '#f59e0b' : '#e5e7eb';
-    ctx.fillText('私', 180, 64);
-    ctx.fillStyle = activeIdx === 0 ? '#10b981' : '#e5e7eb';
-    ctx.fillText('は', 216, 64);
-    ctx.fillStyle = activeIdx === 1 ? '#38bdf8' : '#e5e7eb';
-    ctx.fillText('アニメ', 284, 64);
-    ctx.fillStyle = activeIdx === 0 ? '#10b981' : '#e5e7eb';
-    ctx.fillText('がすき', 376, 64);
-    ctx.font = '600 13px Inter, sans-serif';
-    ctx.fillStyle = activeIdx === 3 ? '#a78bfa' : '#717786';
-    ctx.fillText('(Watashi wa anime ga suki)', 480, 65);
-
-    // 4 script cards with silky spring lift on the active script
-    const cardW = 128;
-    const cardH = 148;
-    const gap = 16;
-    const startX = (W - (cardW * 4 + gap * 3)) / 2;
-    const baseY = 132;
-
-    scripts.forEach((sc, i) => {
-      const isAct = i === activeIdx;
-      const lift = isAct ? Math.sin(Math.min(1, localP * 1.6) * Math.PI) * 8 + 6 : 0;
-      const x = startX + i * (cardW + gap);
-      const y = baseY - lift;
-
-      drawRoundedRect(ctx, x, y, cardW, cardH, 16);
-      ctx.fillStyle = isAct ? `${sc.color}22` : 'rgba(21, 24, 30, 0.85)';
-      ctx.fill();
-      ctx.strokeStyle = isAct ? sc.color : 'rgba(255,255,255,0.09)';
-      ctx.lineWidth = isAct ? 2 : 1;
-      ctx.stroke();
-
-      // Number tag
-      ctx.font = '700 10px Inter, sans-serif';
-      ctx.fillStyle = isAct ? sc.color : '#717786';
-      ctx.fillText(`0${i + 1} · ${sc.tag.toUpperCase()}`, x + cardW / 2, y + 24);
-
-      // Sample glyph
-      ctx.font = i === 3 ? '700 20px Inter, sans-serif' : '700 24px "Noto Sans JP", sans-serif';
-      ctx.fillStyle = '#f4f5f7';
-      ctx.fillText(sc.sample, x + cardW / 2, y + 76);
-
-      // Name
-      ctx.font = '700 13px Inter, sans-serif';
-      ctx.fillStyle = isAct ? '#ffffff' : '#a1a6b3';
-      ctx.fillText(sc.name, x + cardW / 2, y + 122);
-    });
-  } else if (sceneIdx === 2) {
-    // SCENE 2: Hiragana — Smooth flowing calligraphy ribbon & vowel loop (あ い う え お)
-    const chars = [
-      { k: 'あ', r: 'a', note: 'bulat lembut' },
-      { k: 'い', r: 'i', note: 'dua lengkung' },
-      { k: 'う', r: 'u', note: 'telinga miring' },
-      { k: 'え', r: 'e', note: 'enerjik' },
-      { k: 'お', r: 'o', note: 'lingkar bawah' },
-    ];
-    const phase = (t * 0.55) % chars.length;
-    const idx = Math.floor(phase);
-    const frac = phase - idx;
-    const fade = frac < 0.15 ? easeOutCubic(frac / 0.15) : frac > 0.85 ? easeOutCubic((1 - frac) / 0.15) : 1;
-
-    // Flowing organic sine ribbon across background (evoking curved Hiragana brush motion)
-    for (let layer = 0; layer < 2; layer++) {
-      ctx.beginPath();
-      for (let x = 0; x <= W; x += 12) {
-        const y =
-          H * 0.52 +
-          Math.sin(x * 0.012 + t * (1.8 + layer * 0.5) + layer * 2) * (28 + layer * 14) +
-          Math.cos(x * 0.006 - t * 1.1) * 14;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = layer === 0 ? 'rgba(16, 185, 129, 0.35)' : 'rgba(52, 211, 153, 0.16)';
-      ctx.lineWidth = layer === 0 ? 3 : 1.5;
-      ctx.stroke();
-    }
-
-    // Center calligraphy tile
-    const cx = W / 2;
-    const cy = H / 2 - 8;
-    drawRoundedRect(ctx, cx - 86, cy - 86, 172, 172, 26);
-    ctx.fillStyle = 'rgba(21, 24, 30, 0.94)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Animated circular stroke ring
-    ctx.beginPath();
-    ctx.arc(cx, cy, 74, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * easeInOutSine(frac));
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // Active Hiragana character
-    ctx.save();
-    ctx.globalAlpha = fade;
-    const sc = 0.92 + fade * 0.08;
-    ctx.translate(cx, cy - 6);
-    ctx.scale(sc, sc);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 84px "Noto Sans JP", sans-serif';
-    ctx.fillStyle = '#f4f5f7';
-    ctx.fillText(chars[idx].k, 0, 0);
-    ctx.restore();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 15px Inter, sans-serif';
-    ctx.fillStyle = '#10b981';
-    ctx.fillText(`${chars[idx].r}  ·  ${chars[idx].note}`, cx, cy + 56);
-
-    // Bottom 5 vowel pills
-    chars.forEach((c, i) => {
-      const px = W / 2 - 120 + i * 60;
-      const py = H - 36;
-      const act = i === idx;
-      drawRoundedRect(ctx, px - 22, py - 15, 44, 30, 9);
-      ctx.fillStyle = act ? '#10b981' : 'rgba(28, 32, 40, 0.9)';
-      ctx.fill();
-      ctx.font = '700 14px "Noto Sans JP", sans-serif';
-      ctx.fillStyle = act ? '#ffffff' : '#a1a6b3';
-      ctx.fillText(c.k, px, py);
-    });
-  } else if (sceneIdx === 3) {
-    // SCENE 3: Katakana — Crisp geometric lines + gliding everyday loanword stream
-    // Sharp angular animated background strokes
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 6; i++) {
-      const shift = ((t * 55 + i * 120) % (W + 180)) - 90;
-      ctx.beginPath();
-      ctx.moveTo(shift, 20);
-      ctx.lineTo(shift + 54, H - 20);
-      ctx.stroke();
-    }
-
-    const loanwords = [
-      { jp: 'コーヒー', romaji: 'kōhī', id: 'Kopi' },
-      { jp: 'アニメ', romaji: 'anime', id: 'Anime' },
-      { jp: 'カメラ', romaji: 'kamera', id: 'Kamera' },
-      { jp: 'インドネシア', romaji: 'Indoneshia', id: 'Indonesia' },
-      { jp: 'ラーメン', romaji: 'rāmen', id: 'Ramen' },
-    ];
-
-    // Smooth horizontal marquee lane 1 (top) & active showcase card center
-    const phase = (t * 0.5) % loanwords.length;
-    const idx = Math.floor(phase);
-    const frac = phase - idx;
-    const fade = frac < 0.14 ? easeOutCubic(frac / 0.14) : frac > 0.86 ? easeOutCubic((1 - frac) / 0.14) : 1;
-
-    // Top geometric katakana row
-    const katas = ['ア', 'イ', 'ウ', 'エ', 'オ'];
-    katas.forEach((k, i) => {
-      const px = W / 2 - 140 + i * 70;
-      const py = 58 + Math.sin(t * 2.5 + i * 0.9) * 4;
-      drawRoundedRect(ctx, px - 24, py - 24, 48, 48, 10);
-      ctx.fillStyle = i === idx ? 'rgba(56, 189, 248, 0.22)' : 'rgba(21, 24, 30, 0.88)';
-      ctx.fill();
-      ctx.strokeStyle = i === idx ? '#38bdf8' : 'rgba(255,255,255,0.09)';
-      ctx.lineWidth = i === idx ? 1.8 : 1;
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '700 22px "Noto Sans JP", sans-serif';
-      ctx.fillStyle = i === idx ? '#38bdf8' : '#e5e7eb';
-      ctx.fillText(k, px, py);
-    });
-
-    // Featured loanword card
-    const cx = W / 2;
-    const cy = 204;
-    const slideX = (0.5 - easeInOutSine(Math.min(1, frac * 1.2))) * -14;
-    ctx.save();
-    ctx.globalAlpha = fade;
-    drawRoundedRect(ctx, cx - 175 + slideX, cy - 66, 350, 132, 18);
-    ctx.fillStyle = 'rgba(21, 24, 30, 0.94)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 10px Inter, sans-serif';
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText('CONTOH KATA SERAPAN KATAKANA', cx + slideX, cy - 40);
-
-    ctx.font = '700 34px "Noto Sans JP", sans-serif';
-    ctx.fillStyle = '#f4f5f7';
-    ctx.fillText(loanwords[idx].jp, cx + slideX, cy + 2);
-
-    ctx.font = '600 13px Inter, sans-serif';
-    ctx.fillStyle = '#a1a6b3';
-    ctx.fillText(`${loanwords[idx].romaji}  =  ${loanwords[idx].id}`, cx + slideX, cy + 40);
-    ctx.restore();
-  } else if (sceneIdx === 4) {
-    // SCENE 4: Kanji pictograph-to-character morph + Romaji bridge
-    const items = [
-      { kanji: '山', romaji: 'yama', meaning: 'Gunung', type: 'mountain' as const },
-      { kanji: '日', romaji: 'hi / nichi', meaning: 'Matahari / Hari', type: 'sun' as const },
-      { kanji: '木', romaji: 'ki', meaning: 'Pohon', type: 'tree' as const },
-      { kanji: '川', romaji: 'kawa', meaning: 'Sungai', type: 'river' as const },
-    ];
-    const phase = (t * 0.48) % items.length;
-    const idx = Math.floor(phase);
-    const frac = phase - idx;
-    const fade = frac < 0.14 ? easeOutCubic(frac / 0.14) : frac > 0.86 ? easeOutCubic((1 - frac) / 0.14) : 1;
-    const item = items[idx];
-
-    ctx.save();
-    ctx.globalAlpha = fade;
-
-    // Left box: Pictograph illustration
-    const leftX = 186;
-    const rightX = W - 186;
-    const midY = 152;
-
-    drawRoundedRect(ctx, leftX - 78, midY - 78, 156, 156, 20);
-    ctx.fillStyle = 'rgba(21, 24, 30, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.4)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    if (item.type === 'mountain') {
-      ctx.moveTo(leftX - 46, midY + 26);
-      ctx.lineTo(leftX - 24, midY - 12);
-      ctx.lineTo(leftX - 10, midY + 8);
-      ctx.lineTo(leftX, midY - 36);
-      ctx.lineTo(leftX + 14, midY + 6);
-      ctx.lineTo(leftX + 28, midY - 14);
-      ctx.lineTo(leftX + 46, midY + 26);
-      ctx.moveTo(leftX - 48, midY + 26);
-      ctx.lineTo(leftX + 48, midY + 26);
-    } else if (item.type === 'sun') {
-      ctx.arc(leftX, midY, 26, 0, Math.PI * 2);
-      for (let r = 0; r < 8; r++) {
-        const ang = (r * Math.PI) / 4 + t * 0.6;
-        ctx.moveTo(leftX + Math.cos(ang) * 34, midY + Math.sin(ang) * 34);
-        ctx.lineTo(leftX + Math.cos(ang) * 44, midY + Math.sin(ang) * 44);
-      }
-    } else if (item.type === 'tree') {
-      ctx.moveTo(leftX, midY - 40);
-      ctx.lineTo(leftX, midY + 38);
-      ctx.moveTo(leftX - 36, midY - 8);
-      ctx.lineTo(leftX + 36, midY - 8);
-      ctx.moveTo(leftX, midY - 8);
-      ctx.lineTo(leftX - 32, midY + 28);
-      ctx.moveTo(leftX, midY - 8);
-      ctx.lineTo(leftX + 32, midY + 28);
-    } else {
-      for (let s = -1; s <= 1; s++) {
-        const sx = leftX + s * 24;
-        const wave = Math.sin(t * 3 + s) * 4;
-        ctx.moveTo(sx, midY - 34);
-        ctx.quadraticCurveTo(sx + wave, midY, sx - 6, midY + 36);
-      }
-    }
-    ctx.stroke();
-
-    // Animated transformation arrow in center
-    const arrowProgress = easeInOutSine((t * 1.4) % 1);
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(leftX + 94, midY);
-    ctx.lineTo(rightX - 94, midY);
-    ctx.stroke();
-
-    const dotX = leftX + 94 + (rightX - leftX - 188) * arrowProgress;
-    ctx.beginPath();
-    ctx.arc(dotX, midY, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fill();
-
-    // Right box: Real Kanji
-    drawRoundedRect(ctx, rightX - 78, midY - 78, 156, 156, 20);
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-    ctx.fill();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 84px "Noto Sans JP", sans-serif';
-    ctx.fillStyle = '#f4f5f7';
-    ctx.fillText(item.kanji, rightX, midY + 2);
-
-    // Bottom Romaji phonetic bridge pill
-    drawRoundedRect(ctx, W / 2 - 170, H - 68, 340, 40, 12);
-    ctx.fillStyle = 'rgba(21, 24, 30, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.font = '700 13px Inter, sans-serif';
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText(`Romaji: ${item.romaji}  ·  Arti: ${item.meaning}`, W / 2, H - 48);
-
-    ctx.restore();
-  } else {
-    // SCENE 5: 6-step Zero -> Master luminous journey
-    const nodes = [
-      { label: 'Hiragana', sub: 'あ–ん' },
-      { label: 'Katakana', sub: 'ア–ン' },
-      { label: 'Kosakata', sub: 'Bab 0–10' },
-      { label: 'Pola N5', sub: 'は・を・に' },
-      { label: 'Kaiwa', sub: '2 Suara' },
-      { label: 'Kanji', sub: '50 N5' },
-    ];
-    const startX = 68;
-    const endX = W - 68;
-    const stepX = (endX - startX) / (nodes.length - 1);
-    const cy = H / 2;
-
-    // Curved connecting track
-    ctx.beginPath();
-    for (let x = startX; x <= endX; x += 8) {
-      const p = (x - startX) / (endX - startX);
-      const y = cy + Math.sin(p * Math.PI * 2) * 32;
-      if (x === startX) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Smooth traveling comet along the 6-step path
-    const travel = (t * 0.24) % 1;
-    const cometX = startX + (endX - startX) * travel;
-    ctx.beginPath();
-    for (let x = startX; x <= cometX; x += 6) {
-      const p = (x - startX) / (endX - startX);
-      const y = cy + Math.sin(p * Math.PI * 2) * 32;
-      if (x === startX) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 3.5;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    const cometY = cy + Math.sin(travel * Math.PI * 2) * 32;
-    ctx.beginPath();
-    ctx.arc(cometX, cometY, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#34d399';
-    ctx.fill();
-
-    // Draw 6 milestone nodes
-    nodes.forEach((n, i) => {
-      const p = i / (nodes.length - 1);
-      const nx = startX + i * stepX;
-      const ny = cy + Math.sin(p * Math.PI * 2) * 32;
-      const reached = travel >= p - 0.03;
-
-      ctx.beginPath();
-      ctx.arc(nx, ny, reached ? 19 : 16, 0, Math.PI * 2);
-      ctx.fillStyle = reached ? '#10b981' : '#1c2028';
-      ctx.fill();
-      ctx.strokeStyle = reached ? '#6ee7b7' : 'rgba(255,255,255,0.18)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '700 12px Inter, sans-serif';
-      ctx.fillStyle = reached ? '#ffffff' : '#a1a6b3';
-      ctx.fillText(String(i + 1), nx, ny);
-
-      const textBelow = i % 2 === 0;
-      const ty = textBelow ? ny + 38 : ny - 38;
-      ctx.font = '700 12px Inter, sans-serif';
-      ctx.fillStyle = reached ? '#f4f5f7' : '#a1a6b3';
-      ctx.fillText(n.label, nx, ty);
-      ctx.font = '600 10px "Noto Sans JP", Inter, sans-serif';
-      ctx.fillStyle = reached ? '#34d399' : '#717786';
-      ctx.fillText(n.sub, nx, ty + 15);
-    });
-  }
+interface StrokeFilmProps {
+  char: string;
+  playing: boolean;
+  angular?: boolean;
+  onLoopDone?: () => void;
+  sizeClass?: string;
 }
 
+const StrokeFilm: React.FC<StrokeFilmProps> = ({
+  char,
+  playing,
+  angular = false,
+  onLoopDone,
+  sizeClass = 'w-28 h-28 sm:w-32 sm:h-32',
+}) => {
+  const strokes = useMemo(() => getKanaRenderStrokes(char), [char]);
+  const pathRefs = useRef<(SVGPathElement | null)[]>([]);
+  const nibRef = useRef<SVGCircleElement | null>(null);
+  const doneCallbackRef = useRef(onLoopDone);
+  doneCallbackRef.current = onLoopDone;
+
+  useEffect(() => {
+    const count = strokes.length;
+    if (count === 0) return;
+
+    // Reset all strokes to hidden immediately on character change
+    for (let i = 0; i < count; i++) {
+      const el = pathRefs.current[i];
+      if (el) {
+        el.style.strokeDashoffset = '100';
+        el.style.opacity = '0';
+      }
+    }
+    if (nibRef.current) nibRef.current.style.opacity = '0';
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      for (let i = 0; i < count; i++) {
+        const el = pathRefs.current[i];
+        if (el) {
+          el.style.strokeDashoffset = '0';
+          el.style.opacity = '1';
+        }
+      }
+      const timer = playing ? window.setTimeout(() => doneCallbackRef.current?.(), 2200) : 0;
+      return () => {
+        if (timer) window.clearTimeout(timer);
+      };
+    }
+
+    const strokeSec = angular ? 0.38 : 0.48;
+    const gapSec = angular ? 0.08 : 0.11;
+    const holdSec = 1.05; // Deliberate Japanese "Ma" (pause) after completion
+    const totalDrawSec = count * (strokeSec + gapSec);
+    const totalCycleSec = totalDrawSec + holdSec;
+
+    let elapsed = 0;
+    let lastTs = performance.now();
+    let rafId = 0;
+    let signaled = false;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (playing && !document.hidden) {
+        elapsed += dt;
+      }
+
+      let activeNibSet = false;
+
+      for (let i = 0; i < count; i++) {
+        const el = pathRefs.current[i];
+        if (!el) continue;
+        const start = i * (strokeSec + gapSec);
+        const local = (elapsed - start) / strokeSec;
+
+        if (local <= 0) {
+          el.style.strokeDashoffset = '100';
+          el.style.opacity = '0';
+        } else if (local >= 1) {
+          el.style.strokeDashoffset = '0';
+          el.style.opacity = '1';
+        } else {
+          const eased = easeOutQuart(local);
+          el.style.strokeDashoffset = String(100 * (1 - eased));
+          el.style.opacity = '1';
+
+          if (nibRef.current && !activeNibSet) {
+            try {
+              const totalLen = el.getTotalLength();
+              const pt = el.getPointAtLength(totalLen * eased);
+              nibRef.current.setAttribute('cx', pt.x.toFixed(2));
+              nibRef.current.setAttribute('cy', pt.y.toFixed(2));
+              nibRef.current.style.opacity = '1';
+              activeNibSet = true;
+            } catch {
+              // ignore unmounted svg
+            }
+          }
+        }
+      }
+
+      if (nibRef.current && !activeNibSet) {
+        nibRef.current.style.opacity = '0';
+      }
+
+      if (elapsed >= totalCycleSec && !signaled) {
+        signaled = true;
+        if (doneCallbackRef.current) {
+          doneCallbackRef.current();
+          return;
+        }
+        elapsed = 0;
+        signaled = false;
+      }
+
+      if (playing) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [char, strokes, playing, angular]);
+
+  return (
+    <div
+      translate="no"
+      className={`notranslate relative shrink-0 ${sizeClass} ${
+        angular ? 'rounded-xl' : 'rounded-2xl'
+      } border border-[var(--border-strong)] bg-[var(--bg-card)] flex items-center justify-center overflow-hidden`}
+    >
+      {/* Subtle architectural corner marks for Katakana */}
+      {angular && (
+        <>
+          <span className="pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 border-[var(--accent)]/60" />
+          <span className="pointer-events-none absolute top-1.5 right-1.5 w-2.5 h-2.5 border-t-2 border-r-2 border-[var(--accent)]/60" />
+          <span className="pointer-events-none absolute bottom-1.5 left-1.5 w-2.5 h-2.5 border-b-2 border-l-2 border-[var(--accent)]/60" />
+          <span className="pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 border-[var(--accent)]/60" />
+        </>
+      )}
+
+      {/* Authentic Genko Yoshi dashed crosshair guides */}
+      <svg viewBox="0 0 109 109" className="w-full h-full p-2.5" aria-hidden="true">
+        <line
+          x1="54.5"
+          y1="6"
+          x2="54.5"
+          y2="103"
+          stroke="var(--border-subtle)"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
+        <line
+          x1="6"
+          y1="54.5"
+          x2="103"
+          y2="54.5"
+          stroke="var(--border-subtle)"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
+
+        {/* Quiet ghost under-strokes */}
+        {strokes.map((st, i) => (
+          <path
+            key={`ghost-${char}-${i}`}
+            d={st.d}
+            transform={st.transform}
+            fill="none"
+            stroke="var(--text-muted)"
+            strokeOpacity="0.16"
+            strokeWidth={6.5 * st.strokeScale}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+
+        {/* Live animated ink strokes */}
+        {strokes.map((st, i) => (
+          <path
+            key={`ink-${char}-${i}`}
+            ref={(el) => {
+              pathRefs.current[i] = el;
+            }}
+            d={st.d}
+            transform={st.transform}
+            pathLength={100}
+            fill="none"
+            stroke="var(--text-primary)"
+            strokeWidth={6.8 * st.strokeScale}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="100"
+            strokeDashoffset="100"
+          />
+        ))}
+
+        {/* Crisp accent brush nib indicator */}
+        <circle
+          ref={nibRef}
+          cx="54.5"
+          cy="54.5"
+          r="3.8"
+          fill="var(--accent)"
+          style={{ opacity: 0 }}
+        />
+      </svg>
+    </div>
+  );
+};
+
+/* ============================================================================
+   SCENE 0: Alasan Belajar Bahasa Jepang — Minimalist Japanese Poster Motion
+   ============================================================================ */
+const REASONS = [
+  { num: '01', cat: 'BUDAYA', title: 'Bahasa & Budaya', sub: 'Tradisi, kuliner & etika khas Jepang', jp: '文化' },
+  { num: '02', cat: 'POP CULTURE', title: 'Anime & Manga', sub: 'Menikmati karya asli tanpa terjemahan', jp: 'アニメ' },
+  { num: '03', cat: 'SOFT SKILL', title: 'Keahlian Baru', sub: 'Nilai tambah unik di dunia modern', jp: 'スキル' },
+  { num: '04', cat: 'STUDI', title: 'Sekolah & Beasiswa', sub: 'Melanjutkan pendidikan di Jepang', jp: '留学' },
+  { num: '05', cat: 'KARIER', title: 'Bekerja Bergaji Yen', sub: 'Peluang karier profesional di Jepang (¥)', jp: '仕事' },
+];
+
+const SceneReasons: React.FC<{ playing: boolean }> = ({ playing }) => {
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setIdx((i) => (i + 1) % REASONS.length);
+    }, 2500);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  const item = REASONS[idx];
+
+  return (
+    <div
+      className={`w-full max-w-md mx-auto flex items-center gap-5 sm:gap-8 ${
+        playing ? '' : 'nd-paused'
+      }`}
+    >
+      {/* Left Anchor: Minimalist Hinomaru Circle + Vertical Japanese Typographic Mark */}
+      <div className="relative flex items-center gap-2.5 shrink-0">
+        <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="nd-ripple-1 absolute inset-0 rounded-full border border-[var(--accent)]/45"
+          />
+          <span
+            aria-hidden="true"
+            className="nd-ripple-2 absolute inset-0 rounded-full border border-[var(--accent)]/35"
+          />
+          <div
+            className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-jp text-xs sm:text-sm font-bold text-white shadow-sm"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <span key={item.jp} className="nd-editorial-reveal">
+              {item.jp}
+            </span>
+          </div>
+        </div>
+
+        <span
+          translate="no"
+          aria-hidden="true"
+          className="hidden min-[380px]:block font-jp text-[11px] font-semibold tracking-[0.28em] text-[var(--text-muted)] select-none"
+          style={{ writingMode: 'vertical-rl' }}
+        >
+          日本語
+        </span>
+      </div>
+
+      {/* Right Stage: Masked Editorial Kinetic Typography (zero overlap!) */}
+      <div className="flex-1 min-w-0 space-y-2.5">
+        <div key={item.num} className="nd-editorial-reveal space-y-1">
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)] tabular-nums">
+            {item.num} · {item.cat}
+          </div>
+          <div className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+            {item.title}
+          </div>
+          <div className="text-xs text-[var(--text-secondary)] leading-snug">
+            {item.sub}
+          </div>
+        </div>
+
+        {/* Interactive 5-beat minimalist rail */}
+        <div className="flex items-center gap-1.5 pt-1">
+          {REASONS.map((r, i) => (
+            <button
+              key={r.num}
+              type="button"
+              onClick={() => setIdx(i)}
+              aria-label={r.title}
+              className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
+                i === idx ? 'w-7 bg-[var(--accent)]' : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-muted)]'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   SCENE 1: 4 Jenis Huruf Jepang — Crisp Flexbox Sentence Deconstruction
+   ============================================================================ */
+const SCRIPT_STEPS = [
+  { id: 'hiragana', num: '01', label: 'Hiragana', note: 'Partikel & kata asli (melengkung)' },
+  { id: 'katakana', num: '02', label: 'Katakana', note: 'Kata serapan asing (tegas)' },
+  { id: 'kanji', num: '03', label: 'Kanji', note: 'Satu huruf membawa makna' },
+  { id: 'romaji', num: '04', label: 'Romaji', note: 'Ejaan huruf latin untuk pemula' },
+] as const;
+
+const SENTENCE_TOKENS: { text: string; script: 'kanji' | 'hiragana' | 'katakana'; badge: string }[] = [
+  { text: '私', script: 'kanji', badge: 'Kanji' },
+  { text: 'は', script: 'hiragana', badge: 'Hiragana' },
+  { text: 'アニメ', script: 'katakana', badge: 'Katakana' },
+  { text: 'がすき', script: 'hiragana', badge: 'Hiragana' },
+];
+
+const SceneFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
+  const [stepIdx, setStepIdx] = useState(0);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setStepIdx((i) => (i + 1) % SCRIPT_STEPS.length);
+    }, 2100);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  const active = SCRIPT_STEPS[stepIdx];
+
+  return (
+    <div className="w-full max-w-lg mx-auto flex flex-col items-center gap-4">
+      {/* Real Sentence Row — responsive flexbox, generous mobile spacing, zero pixel hardcoding */}
+      <div translate="no" className="notranslate flex flex-wrap items-end justify-center gap-x-3.5 sm:gap-x-5 gap-y-2">
+        {SENTENCE_TOKENS.map((tok, i) => {
+          const isFocus = active.id === tok.script;
+          const isRomajiMode = active.id === 'romaji';
+          return (
+            <div
+              key={i}
+              className={`flex flex-col items-center transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isFocus
+                  ? 'opacity-100 -translate-y-1'
+                  : isRomajiMode
+                  ? 'opacity-45 translate-y-0'
+                  : 'opacity-28 translate-y-0'
+              }`}
+            >
+              <span
+                className={`text-[9px] font-bold uppercase tracking-wider mb-1 transition-colors ${
+                  isFocus ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                }`}
+              >
+                {tok.badge}
+              </span>
+              <span className="font-jp text-2xl sm:text-3xl font-bold text-[var(--text-primary)] leading-none">
+                {tok.text}
+              </span>
+              <span
+                className={`mt-1.5 h-[2px] rounded-full transition-all duration-300 ${
+                  isFocus ? 'w-full bg-[var(--accent)]' : 'w-0 bg-transparent'
+                }`}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Aligned Romaji Subtitle Pill */}
+      <div
+        className={`px-3.5 py-1.5 rounded-xl border text-center transition-all duration-300 ${
+          active.id === 'romaji'
+            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)] scale-[1.03]'
+            : 'border-[var(--border-subtle)] bg-[var(--bg-card)]/70 text-[var(--text-muted)]'
+        }`}
+      >
+        <span className="text-xs sm:text-sm font-semibold">Watashi wa anime ga suki</span>
+        <span className="mx-2 opacity-40">·</span>
+        <span className="text-[11px] sm:text-xs">“Saya suka anime”</span>
+      </div>
+
+      {/* 4 Clean Interactive Script Tabs */}
+      <div className="w-full grid grid-cols-4 gap-1.5 pt-0.5">
+        {SCRIPT_STEPS.map((st, i) => {
+          const on = i === stepIdx;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setStepIdx(i)}
+              className={`px-1.5 py-1.5 rounded-lg border text-center transition-all duration-200 cursor-pointer ${
+                on
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)]/50 text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+              }`}
+            >
+              <div className="text-[10px] sm:text-[11px] font-bold truncate">{st.label}</div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   SCENE 2: Hiragana — Real KanjiVG Calligraphy Film (あ い う え お)
+   ============================================================================ */
+const HIRA_DEMO = [
+  { char: 'あ', romaji: 'a', word: 'あめ', reading: 'ame', meaning: 'hujan' },
+  { char: 'い', romaji: 'i', word: 'いぬ', reading: 'inu', meaning: 'anjing' },
+  { char: 'う', romaji: 'u', word: 'うみ', reading: 'umi', meaning: 'laut' },
+  { char: 'え', romaji: 'e', word: 'えき', reading: 'eki', meaning: 'stasiun' },
+  { char: 'お', romaji: 'o', word: 'おちゃ', reading: 'ocha', meaning: 'teh' },
+];
+
+const SceneHiragana: React.FC<{ playing: boolean }> = ({ playing }) => {
+  const [idx, setIdx] = useState(0);
+  const item = HIRA_DEMO[idx];
+
+  return (
+    <div className="w-full max-w-md mx-auto flex items-center justify-center gap-5 sm:gap-7">
+      <StrokeFilm
+        char={item.char}
+        playing={playing}
+        onLoopDone={() => setIdx((i) => (i + 1) % HIRA_DEMO.length)}
+      />
+
+      <div className="flex-1 min-w-0 space-y-2.5">
+        <div key={item.char} className="nd-editorial-reveal space-y-1">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
+            Hiragana · Garis Melengkung
+          </div>
+          <div className="flex items-baseline gap-2.5">
+            <span className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] leading-none">
+              {item.romaji}
+            </span>
+            <span className="text-xs text-[var(--text-muted)]">vokal dasar</span>
+          </div>
+          <div className="text-xs text-[var(--text-secondary)] pt-0.5">
+            Contoh:{' '}
+            <span translate="no" className="font-jp font-bold text-[var(--text-primary)]">
+              {item.word}
+            </span>{' '}
+            ({item.reading}) = {item.meaning}
+          </div>
+        </div>
+
+        <div translate="no" className="notranslate flex items-center gap-1.5 pt-0.5">
+          {HIRA_DEMO.map((d, i) => (
+            <button
+              key={d.char}
+              type="button"
+              onClick={() => setIdx(i)}
+              className={`w-7 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${
+                i === idx
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {d.char}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   SCENE 3: Katakana — Geometric KanjiVG Film + Everyday Loanwords
+   ============================================================================ */
+const KATA_DEMO = [
+  { char: 'ア', word: 'アニメ', reading: 'anime', meaning: 'Anime' },
+  { char: 'カ', word: 'カメラ', reading: 'kamera', meaning: 'Kamera' },
+  { char: 'コ', word: 'コーヒー', reading: 'kōhī', meaning: 'Kopi' },
+  { char: 'サ', word: 'サッカー', reading: 'sakkā', meaning: 'Sepak bola' },
+  { char: 'イ', word: 'インドネシア', reading: 'Indoneshia', meaning: 'Indonesia' },
+];
+
+const SceneKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
+  const [idx, setIdx] = useState(0);
+  const item = KATA_DEMO[idx];
+
+  return (
+    <div className="w-full max-w-md mx-auto flex items-center justify-center gap-5 sm:gap-7">
+      <StrokeFilm
+        char={item.char}
+        playing={playing}
+        angular
+        onLoopDone={() => setIdx((i) => (i + 1) % KATA_DEMO.length)}
+      />
+
+      <div className="flex-1 min-w-0 space-y-2.5">
+        <div key={item.char} className="nd-editorial-reveal space-y-1">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
+            Katakana · Garis Tegas
+          </div>
+          <div translate="no" className="notranslate font-jp text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-tight truncate">
+            {item.word}
+          </div>
+          <div className="text-xs text-[var(--text-secondary)]">
+            {item.reading} <span className="mx-1 opacity-40">·</span>{' '}
+            <strong className="text-[var(--text-primary)]">{item.meaning}</strong>
+          </div>
+        </div>
+
+        <div translate="no" className="notranslate flex items-center gap-1.5 pt-0.5">
+          {KATA_DEMO.map((d, i) => (
+            <button
+              key={d.char}
+              type="button"
+              onClick={() => setIdx(i)}
+              className={`w-7 h-7 rounded-md font-jp text-xs font-bold border transition cursor-pointer ${
+                i === idx
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {d.char}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   SCENE 4: Kanji (Pictograph -> Real KanjiVG) & Romaji Bridge
+   ============================================================================ */
+const KANJI_DEMO = [
+  { char: '山', romaji: 'yama', meaning: 'Gunung', kind: 'mountain' as const },
+  { char: '日', romaji: 'hi / nichi', meaning: 'Matahari / Hari', kind: 'sun' as const },
+  { char: '木', romaji: 'ki', meaning: 'Pohon', kind: 'tree' as const },
+  { char: '川', romaji: 'kawa', meaning: 'Sungai', kind: 'river' as const },
+];
+
+const MinimalPictograph: React.FC<{ kind: 'mountain' | 'sun' | 'tree' | 'river' }> = ({ kind }) => (
+  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-center p-4 shrink-0">
+    <svg viewBox="0 0 64 64" className="w-full h-full nd-editorial-reveal" fill="none" aria-hidden="true">
+      {kind === 'mountain' && (
+        <>
+          <path
+            d="M8 48 L21 26 L28 36 L34 15 L44 35 L49 28 L56 48 Z"
+            stroke="var(--accent)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <line x1="6" y1="48" x2="58" y2="48" stroke="var(--text-muted)" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 'sun' && (
+        <>
+          <circle cx="32" cy="32" r="13" stroke="var(--accent)" strokeWidth="2.4" />
+          <line x1="12" y1="45" x2="52" y2="45" stroke="var(--text-muted)" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="32" y1="9" x2="32" y2="14" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="50" y1="32" x2="55" y2="32" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="9" y1="32" x2="14" y2="32" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="45" y1="19" x2="48.5" y2="15.5" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+          <line x1="19" y1="19" x2="15.5" y2="15.5" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 'tree' && (
+        <>
+          <line x1="32" y1="12" x2="32" y2="52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M16 28 L32 16 L48 28" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M14 40 L32 26 L50 40" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {kind === 'river' && (
+        <>
+          <path d="M18 12 C21 26, 15 38, 14 52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M32 12 C35 26, 29 38, 30 52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M46 12 C49 26, 43 38, 46 52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  </div>
+);
+
+const SceneKanjiRomaji: React.FC<{ playing: boolean }> = ({ playing }) => {
+  const [idx, setIdx] = useState(0);
+  const item = KANJI_DEMO[idx];
+
+  return (
+    <div className={`w-full max-w-md mx-auto flex flex-col items-center gap-4 ${playing ? '' : 'nd-paused'}`}>
+      {/* Pictograph -> Kanji Transformation Row */}
+      <div className="flex items-center justify-center gap-3 sm:gap-5">
+        <MinimalPictograph key={item.kind} kind={item.kind} />
+
+        {/* Clean animated hairline connector */}
+        <div className="flex flex-col items-center gap-1 shrink-0 w-10 sm:w-14">
+          <div className="relative w-full h-[2px] bg-[var(--border-subtle)] rounded-full overflow-hidden">
+            <span className="nd-pulse-line absolute inset-y-0 left-0 w-1/2 bg-[var(--accent)] rounded-full" />
+          </div>
+          <ArrowRight className="w-3.5 h-3.5 text-[var(--accent)]" />
+        </div>
+
+        <StrokeFilm
+          char={item.char}
+          playing={playing}
+          sizeClass="w-24 h-24 sm:w-28 sm:h-28"
+          onLoopDone={() => setIdx((i) => (i + 1) % KANJI_DEMO.length)}
+        />
+      </div>
+
+      {/* Clean Aligned Meaning + Romaji Bridge Footer */}
+      <div
+        key={item.char}
+        className="nd-editorial-reveal flex flex-wrap items-center justify-center gap-2 text-xs"
+      >
+        <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-semibold">
+          Kanji: {item.meaning}
+        </span>
+        <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] font-bold">
+          Romaji: {item.romaji}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   SCENE 5: 6-Step Zero -> Master Linear Progress Rail
+   ============================================================================ */
+const ROADMAP_BEATS = [
+  { short: 'Hira', title: '01 · Hiragana Dasar', desc: 'Mulai cukup 5 huruf dulu lewat Mode Otomatis (SRS).' },
+  { short: 'Kata', title: '02 · Katakana & Lanjutan', desc: 'Kuasai huruf kata serapan, dakuten & bunyi gabungan.' },
+  { short: 'Kosa', title: '03 · Kosakata per Bab', desc: 'Hafalkan kosakata inti N5 lewat flashcard & kuis.' },
+  { short: 'Pola', title: '04 · Pola Kalimat N5', desc: 'Pahami struktur partikel は・を・に & bentuk ます.' },
+  { short: 'Kaiwa', title: '05 · Dialog & Nikki', desc: 'Praktik percakapan 2 suara dan catatan harian.' },
+  { short: 'Kanji', title: '06 · 50 Kanji Dasar', desc: 'Kenali Kanji penting lengkap animasi goresan.' },
+];
+
+const SceneRoadmap: React.FC<{ playing: boolean }> = ({ playing }) => {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setStep((s) => (s + 1) % ROADMAP_BEATS.length);
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  const current = ROADMAP_BEATS[step];
+  const pct = (step / (ROADMAP_BEATS.length - 1)) * 100;
+
+  return (
+    <div className="w-full max-w-md mx-auto flex flex-col items-center gap-5">
+      {/* Editorial Focus Card */}
+      <div className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3.5 text-center min-h-[76px] flex flex-col justify-center">
+        <div key={current.title} className="nd-editorial-reveal space-y-1">
+          <div className="text-sm sm:text-base font-bold text-[var(--text-primary)]">{current.title}</div>
+          <div className="text-xs text-[var(--text-secondary)]">{current.desc}</div>
+        </div>
+      </div>
+
+      {/* Crisp 6-Node Linear Rail */}
+      <div className="w-full px-1">
+        <div className="relative flex items-center justify-between">
+          {/* Track background */}
+          <div className="absolute left-3 right-3 top-3.5 h-[2px] bg-[var(--border-subtle)] rounded-full" />
+          {/* Active smooth fill */}
+          <div
+            className="absolute left-3 top-3.5 h-[2px] bg-[var(--accent)] rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ width: `calc((100% - 24px) * ${pct / 100})` }}
+          />
+
+          {ROADMAP_BEATS.map((b, i) => {
+            const reached = i <= step;
+            const active = i === step;
+            return (
+              <button
+                key={b.short}
+                type="button"
+                onClick={() => setStep(i)}
+                className="relative z-10 flex flex-col items-center gap-1.5 cursor-pointer group"
+              >
+                <span
+                  className={`w-7 h-7 rounded-full text-[11px] font-bold tabular-nums flex items-center justify-center border transition-all duration-300 ${
+                    active
+                      ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-110'
+                      : reached
+                      ? 'bg-[var(--bg-card)] border-[var(--accent)] text-[var(--accent)]'
+                      : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span
+                  className={`text-[10px] font-semibold transition-colors ${
+                    active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {b.short}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   MAIN ONBOARDING GUIDE MODAL
+   ============================================================================ */
 export const OnboardingGuideModal: React.FC = () => {
   const { onboardingOpen, closeOnboarding, navigate } = useApp();
   const [slideIdx, setSlideIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const touchStartX = useRef<number | null>(null);
-  const timeRef = useRef(0);
 
-  // Lock background scroll while modal is open
   useEffect(() => {
     if (!onboardingOpen) return;
-    const prev = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
     };
   }, [onboardingOpen]);
 
-  // Reset to slide 0 when re-opened
   useEffect(() => {
     if (onboardingOpen) {
       setSlideIdx(0);
       setPlaying(true);
-      timeRef.current = 0;
     }
   }, [onboardingOpen]);
 
-  // Keyboard navigation
   useEffect(() => {
     if (!onboardingOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -686,47 +847,6 @@ export const OnboardingGuideModal: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onboardingOpen, closeOnboarding]);
 
-  // High-FPS smooth canvas animation loop (zero work when paused / hidden / closed)
-  useEffect(() => {
-    if (!onboardingOpen) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
-
-    const W = 640;
-    const H = 320;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let rafId = 0;
-    let lastTs = performance.now();
-
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      if (playing && !document.hidden) {
-        timeRef.current += reducedMotion ? dt * 0.2 : dt;
-      }
-      renderScene(ctx, slideIdx, timeRef.current, W, H);
-      if (playing) {
-        rafId = window.requestAnimationFrame(frame);
-      }
-    };
-
-    renderScene(ctx, slideIdx, timeRef.current, W, H);
-    if (playing) {
-      rafId = window.requestAnimationFrame(frame);
-    }
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [onboardingOpen, slideIdx, playing]);
-
   if (!onboardingOpen) return null;
 
   const slide = SLIDES[slideIdx];
@@ -735,6 +855,23 @@ export const OnboardingGuideModal: React.FC = () => {
   const handleFinish = (goRoadmap: boolean) => {
     closeOnboarding();
     if (goRoadmap) navigate('lpk-roadmap');
+  };
+
+  const renderVisual = () => {
+    switch (slideIdx) {
+      case 0:
+        return <SceneReasons playing={playing} />;
+      case 1:
+        return <SceneFourScripts playing={playing} />;
+      case 2:
+        return <SceneHiragana playing={playing} />;
+      case 3:
+        return <SceneKatakana playing={playing} />;
+      case 4:
+        return <SceneKanjiRomaji playing={playing} />;
+      default:
+        return <SceneRoadmap playing={playing} />;
+    }
   };
 
   return (
@@ -759,23 +896,23 @@ export const OnboardingGuideModal: React.FC = () => {
         }}
         className="w-full max-w-xl max-h-[92dvh] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden shadow-2xl animate-modal-spring"
       >
-        {/* Top Story-Style Slide Progress Indicators */}
-        <div className="px-4 pt-3.5 pb-2.5 flex items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)]">
+        {/* Top Minimalist Story Progress Bars */}
+        <div className="px-4 pt-3.5 pb-2.5 flex items-center gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)] shrink-0">
           <div className="flex-1 grid grid-cols-6 gap-1.5">
             {SLIDES.map((s, idx) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setSlideIdx(idx)}
-                aria-label={`Slide ${idx + 1}: ${s.title}`}
-                className="h-1.5 rounded-full overflow-hidden bg-[var(--bg-elevated)] cursor-pointer"
+                aria-label={`Bab ${idx + 1}: ${s.title}`}
+                className="h-1 rounded-full overflow-hidden bg-[var(--bg-elevated)] cursor-pointer"
               >
                 <span
-                  className="block h-full rounded-full transition-all duration-300"
+                  className="block h-full rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   style={{
                     width: idx <= slideIdx ? '100%' : '0%',
-                    backgroundColor: idx === slideIdx ? slide.accent : 'var(--accent)',
-                    opacity: idx === slideIdx ? 1 : 0.45,
+                    backgroundColor: 'var(--accent)',
+                    opacity: idx === slideIdx ? 1 : 0.4,
                   }}
                 />
               </button>
@@ -792,59 +929,50 @@ export const OnboardingGuideModal: React.FC = () => {
           </button>
         </div>
 
-        {/* Scrollable Body (Video Canvas + Description) */}
+        {/* Scrollable Content (Visual Stage + Editorial Copy) */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-          {/* Smooth Looping Motion Visual Frame */}
-          <div className="relative bg-[#0d1016] border-b border-[var(--border-subtle)] aspect-[2/1] w-full overflow-hidden">
-            <canvas
-              ref={canvasRef}
-              className="block w-full h-full"
-              aria-hidden="true"
-            />
-
-            {/* Minimalist Playback Badge & Play/Pause Control */}
-            <div className="absolute top-2.5 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 border border-white/10 text-[10px] font-semibold text-white/90">
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${playing ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-400'}`}
-              />
-              {slideIdx + 1} / {SLIDES.length}
+          {/* Minimalist Motion Graphic Stage — adapts cleanly to Dark & Light themes */}
+          <div className="relative bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-4 sm:px-7 pt-10 pb-11 min-h-[232px] sm:min-h-[252px] flex items-center justify-center overflow-hidden">
+            {/* Quiet Editorial Frame Index */}
+            <div className="absolute top-3 left-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
+              0{slideIdx + 1} / 0{SLIDES.length}
             </div>
 
+            {/* Minimal Play/Pause Control */}
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
               aria-label={playing ? 'Jeda animasi' : 'Putar animasi'}
-              className="absolute bottom-2.5 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-[11px] font-semibold text-white transition cursor-pointer"
+              className="absolute top-2.5 right-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 hover:border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
-              {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
+              {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current text-[var(--accent)]" />}
               {playing ? 'Jeda' : 'Putar'}
             </button>
+
+            <div key={slide.id} className="w-full nd-editorial-reveal">
+              {renderVisual()}
+            </div>
           </div>
 
-          {/* Crisp Slide Content */}
+          {/* Editorial Description */}
           <div className="p-4 sm:p-5 space-y-3.5">
-            <div className="space-y-1">
-              <div
-                className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
-                style={{ color: slide.accent }}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
+            <div key={`copy-${slide.id}`} className="nd-editorial-reveal space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
                 {slide.tag}
               </div>
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] leading-snug">
                 {slide.title}
               </h2>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed pt-0.5">
+                {slide.body}
+              </p>
             </div>
 
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              {slide.body}
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {slide.highlights.map((h) => (
                 <div
                   key={h.label}
-                  className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65"
+                  className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55"
                 >
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     {h.label}
@@ -858,7 +986,7 @@ export const OnboardingGuideModal: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Action Footer */}
+        {/* Bottom Navigation Footer */}
         <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-sidebar)] flex items-center justify-between gap-2 shrink-0">
           {slideIdx > 0 ? (
             <button

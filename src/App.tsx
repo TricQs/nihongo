@@ -81,17 +81,20 @@ const AppShell: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [route]);
 
-  // Lock background page scroll while mobile drawer is open so menu itself scrolls smoothly
+  // Lock background page scroll (both <html> & <body>) while mobile drawer is open
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
       window.removeEventListener('keydown', onKey);
     };
   }, [mobileMenuOpen]);
