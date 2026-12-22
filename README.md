@@ -1,4 +1,4 @@
-# Nihongo Pro — Belajar Hiragana, Katakana & Persiapan LPK Jepang
+# Nihongo Desu — Belajar Hiragana, Katakana & Persiapan LPK Jepang
 
 Aplikasi web mandiri (100% gratis, tanpa paywall, responsif, offline-ready) untuk menguasai **Hiragana & Katakana** (lengkap 231 karakter, animasi urutan goresan asli KanjiVG, pelafalan audio Jepang, 9 tahap kuis, statistik & heatmap aktivitas) serta kurikulum otodidak **Persiapan LPK Jepang / Minna no Nihongo N5**.
 

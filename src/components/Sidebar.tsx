@@ -121,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
           {!collapsed && (
             <div className="text-left">
               <div className="text-base font-bold tracking-tight text-[var(--text-primary)] leading-tight">
-                Nihongo Pro
+                Nihongo Desu
               </div>
               <div className="text-[11px] text-[var(--text-muted)]">Gratis · Tanpa Batas</div>
             </div>

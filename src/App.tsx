@@ -97,7 +97,7 @@ const AppShell: React.FC = () => {
     return (
       <div className="flex items-center gap-2 md:hidden">
         <span className="font-jp text-xl font-extrabold text-[var(--accent)]">か</span>
-        <span className="font-bold text-base text-[var(--text-primary)]">Nihongo Pro</span>
+        <span className="font-bold text-base text-[var(--text-primary)]">Nihongo Desu</span>
       </div>
     );
   };
@@ -229,7 +229,7 @@ const AppShell: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
                 <span className="font-jp text-2xl font-extrabold text-[var(--accent)]">か</span>
-                <span className="font-bold text-base">Nihongo Pro</span>
+                <span className="font-bold text-base">Nihongo Desu</span>
               </div>
               <button
                 type="button"
