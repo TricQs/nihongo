@@ -46,8 +46,8 @@ const StatisticsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
-const LpkRoadmapPage = lazy(() =>
-  import('./pages/LpkRoadmapPage').then((m) => ({ default: m.LpkRoadmapPage }))
+const RoadmapPage = lazy(() =>
+  import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
 );
 const VocabPage = lazy(() =>
   import('./pages/VocabPage').then((m) => ({ default: m.VocabPage }))
@@ -173,8 +173,8 @@ const AppShell: React.FC = () => {
         return <StatisticsPage />;
       case 'settings':
         return <SettingsPage />;
-      case 'lpk-roadmap':
-        return <LpkRoadmapPage />;
+      case 'roadmap':
+        return <RoadmapPage />;
       case 'vocab':
         return <VocabPage />;
       case 'grammar':
@@ -288,7 +288,7 @@ const AppShell: React.FC = () => {
       <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 pb-safe bg-[var(--bg-sidebar)]/[0.98] border-t border-[var(--border-subtle)]">
         <div className="h-16 px-1.5 grid grid-cols-5 items-center">
           {([
-            { id: 'lpk-roadmap', label: 'Jalur', icon: JalurBelajarIcon },
+            { id: 'roadmap', label: 'Jalur', icon: JalurBelajarIcon },
             { id: 'home', label: 'Kuis', icon: LatihanKanaIcon },
             { id: 'kana-table', label: 'Tabel', icon: TabelKanaIcon },
             { id: 'translate', label: 'Translate', icon: TerjemahanIcon },
@@ -365,7 +365,7 @@ const AppShell: React.FC = () => {
               Utama
             </div>
             {([
-              ['lpk-roadmap', 'Jalur Belajar (Nol → Master)', JalurBelajarIcon],
+              ['roadmap', 'Jalur Belajar (Nol → Master)', JalurBelajarIcon],
               ['home', 'Latihan Kana', LatihanKanaIcon],
               ['kana-table', 'Tabel Kana', TabelKanaIcon],
               ['statistics', 'Statistik', StatistikIcon],

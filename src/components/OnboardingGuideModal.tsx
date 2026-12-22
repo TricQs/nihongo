@@ -744,7 +744,7 @@ export const OnboardingGuideModal: React.FC = () => {
 
   const handleFinish = (goRoadmap: boolean) => {
     closeOnboarding();
-    if (goRoadmap) navigate('lpk-roadmap');
+    if (goRoadmap) navigate('roadmap');
   };
 
   const renderOverlay = () => {

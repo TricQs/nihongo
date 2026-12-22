@@ -83,7 +83,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
 
   const mainNav: { id: AppRoute; label: string; icon: React.ReactNode; badge?: string }[] = useMemo(
     () => [
-      { id: 'lpk-roadmap', label: 'Jalur Belajar', icon: <JalurBelajarIcon size={18} />, badge: 'Mulai' },
+      { id: 'roadmap', label: 'Jalur Belajar', icon: <JalurBelajarIcon size={18} />, badge: 'Mulai' },
       { id: 'home', label: 'Latihan Kana', icon: <LatihanKanaIcon size={18} /> },
       { id: 'kana-table', label: 'Tabel Kana', icon: <TabelKanaIcon size={18} /> },
       { id: 'statistics', label: 'Statistik', icon: <StatistikIcon size={18} /> },
@@ -148,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
           <div className="flex items-center">
             <button
               type="button"
-              onClick={() => navigate('lpk-roadmap')}
+              onClick={() => navigate('roadmap')}
               title={collapsed ? 'Nihongo Desu' : undefined}
               className="flex items-center p-1.5 rounded-xl hover:bg-[var(--bg-hover)]/45 transition-colors cursor-pointer min-w-0 flex-1 overflow-hidden"
             >

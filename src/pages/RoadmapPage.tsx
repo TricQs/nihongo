@@ -21,7 +21,7 @@ import { KANJI_N5_LIST } from '../data/kanjiData';
 import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS } from '../data/lpkData';
 import { countMastered, selectAutoCharacters } from '../utils/storage';
 
-export const LpkRoadmapPage: React.FC = () => {
+export const RoadmapPage: React.FC = () => {
   const { progress, navigate, startQuiz, settings, openOnboarding } = useApp();
 
   const metrics = useMemo(() => {

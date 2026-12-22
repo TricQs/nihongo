@@ -149,7 +149,7 @@ export type AppRoute =
   | 'kana-table'
   | 'statistics'
   | 'settings'
-  | 'lpk-roadmap'
+  | 'roadmap'
   | 'vocab'
   | 'grammar'
   | 'kanji'

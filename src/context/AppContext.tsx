@@ -67,7 +67,7 @@ const VALID_ROUTES = new Set<AppRoute>([
   'kana-table',
   'statistics',
   'settings',
-  'lpk-roadmap',
+  'roadmap',
   'vocab',
   'grammar',
   'kanji',
@@ -77,7 +77,12 @@ const VALID_ROUTES = new Set<AppRoute>([
 
 function readInitialHashRoute(): AppRoute {
   if (typeof window === 'undefined') return 'home';
-  const hash = window.location.hash.replace(/^#\/?/, '') as AppRoute;
+  const rawHash = window.location.hash.replace(/^#\/?/, '');
+  if (rawHash === 'lpk-roadmap') {
+    window.history.replaceState(null, '', '#/roadmap');
+    return 'roadmap';
+  }
+  const hash = rawHash as AppRoute;
   if (VALID_ROUTES.has(hash) && hash !== 'quiz') return hash;
   return 'home';
 }

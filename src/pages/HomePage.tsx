@@ -266,7 +266,7 @@ export const HomePage: React.FC = () => {
             <div className="mt-3.5 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => navigate('lpk-roadmap')}
+                onClick={() => navigate('roadmap')}
                 className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] cursor-pointer"
               >
                 <JalurBelajarIcon size={15} className="shrink-0" />
