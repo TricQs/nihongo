@@ -136,7 +136,7 @@ export const VocabPage: React.FC = () => {
       </div>
 
       {/* Chapter selector horizontal pills */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {VOCAB_CHAPTERS.map((c) => {
           const done = c.words.filter((w) => progress.lpk.vocabStatus[w.id] === 'mastered').length;
           const active = c.id === chapterId;
@@ -168,11 +168,11 @@ export const VocabPage: React.FC = () => {
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{chapter.subtitle}</p>
           </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] self-start">
+          <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setTab('list')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 tab === 'list' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -184,7 +184,7 @@ export const VocabPage: React.FC = () => {
                 setTab('flashcard');
                 setFlipped(false);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 tab === 'flashcard' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -193,7 +193,7 @@ export const VocabPage: React.FC = () => {
             <button
               type="button"
               onClick={() => startVocabQuiz('jp-to-id')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 tab === 'quiz' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
               }`}
             >

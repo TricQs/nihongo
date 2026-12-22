@@ -153,12 +153,11 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-3 w-full">
       <div
-        className="relative rounded-2xl border border-[var(--border-strong)] select-none overflow-hidden shadow-inner"
+        className="relative rounded-2xl border border-[var(--border-strong)] select-none overflow-hidden shadow-inner w-full aspect-square"
         style={{
-          width: size,
-          height: size,
+          maxWidth: size,
           backgroundColor: 'var(--stroke-canvas-bg)',
         }}
       >

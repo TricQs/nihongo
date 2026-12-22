@@ -118,6 +118,7 @@ export const KanaDetailModal: React.FC = () => {
   if (!modalKana || !info) return null;
 
   const onDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     if ((e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = {
@@ -150,7 +151,7 @@ export const KanaDetailModal: React.FC = () => {
       aria-label={`Detail karakter ${info.kana} (${info.romaji})`}
     >
       <div
-        className="relative w-full max-w-[368px] rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-4 animate-modal-spring"
+        className="relative w-full max-w-[368px] max-h-[92dvh] overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-4 animate-modal-spring"
         style={{
           boxShadow: 'var(--shadow-modal)',
           transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
@@ -186,18 +187,18 @@ export const KanaDetailModal: React.FC = () => {
         </div>
 
         {/* Center canvas + prev/next arrows */}
-        <div className="flex items-center justify-between gap-2 my-1">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 my-1">
           <button
             type="button"
             disabled={!prevKana}
             onClick={() => prevKana && openKanaModal(prevKana)}
             aria-label="Karakter sebelumnya"
-            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-90 disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
+            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-90 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <div key={info.kana} className="animate-question-enter">
+          <div key={info.kana} className="animate-question-enter flex-1 min-w-0 flex justify-center">
             {practiceTrace ? (
               <div className="flex flex-col items-center">
                 <StrokeCanvas

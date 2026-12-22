@@ -194,11 +194,11 @@ export const HomePage: React.FC = () => {
     const selectedCount = groups.filter((g) => settings.selectedGroupIds.includes(g.id)).length;
     return (
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 overflow-hidden">
-        <div className="flex items-center justify-between px-3.5 py-3 gap-2">
+        <div className="flex flex-wrap items-center justify-between px-3 sm:px-3.5 py-2.5 sm:py-3 gap-2">
           <button
             type="button"
             onClick={() => toggleOpen(key)}
-            className="flex items-center gap-3 flex-1 text-left cursor-pointer"
+            className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-[170px] text-left cursor-pointer"
           >
             <span className="w-7 h-7 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] shrink-0">
               <ChevronRight
@@ -331,7 +331,7 @@ export const HomePage: React.FC = () => {
                   <div key={key} className="flex flex-col items-center gap-1">
                     <span className="text-[10px] text-[var(--text-muted)]">{label}</span>
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
+                      className={`w-full max-w-[30px] aspect-square rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
                         active
                           ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
                           : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
@@ -365,7 +365,7 @@ export const HomePage: React.FC = () => {
                   <div key={key} className="flex flex-col items-center gap-1">
                     <span className="text-[10px] text-[var(--text-muted)]">{label}</span>
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
+                      className={`w-full max-w-[30px] aspect-square rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
                         active
                           ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
                           : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
@@ -443,7 +443,7 @@ export const HomePage: React.FC = () => {
           <div className="space-y-3">
             {/* Hiragana Accordion */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3.5 bg-[var(--bg-elevated)]/40">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[var(--bg-elevated)]/40">
                 <button
                   type="button"
                   onClick={() => toggleOpen('hiragana')}
@@ -491,7 +491,7 @@ export const HomePage: React.FC = () => {
 
             {/* Katakana Accordion */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3.5 bg-[var(--bg-elevated)]/40">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[var(--bg-elevated)]/40">
                 <button
                   type="button"
                   onClick={() => toggleOpen('katakana')}
@@ -679,12 +679,12 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* Sticky Mulai CTA */}
-      <div className="sticky bottom-20 md:bottom-5 z-20 pt-1">
+      <div className="sticky bottom-[76px] md:bottom-5 z-20 pt-1">
         <button
           type="button"
           disabled={!canStart}
           onClick={handleStart}
-          className="tactile-tile w-full py-3.5 px-6 rounded-full font-bold text-base text-white shadow-xl flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          className="tactile-tile w-full py-3.5 px-5 rounded-full font-bold text-sm sm:text-base text-white shadow-xl flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           style={{
             backgroundColor: 'var(--accent)',
             boxShadow: canStart ? '0 10px 28px -8px var(--accent-glow)' : undefined,

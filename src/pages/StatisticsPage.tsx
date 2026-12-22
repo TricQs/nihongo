@@ -354,7 +354,7 @@ export const StatisticsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+        <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
           {koleksiList.map((item) => {
             const stat = progress.kanaStats[item.id];
             const status = getMasteryStatus(stat);
@@ -435,13 +435,13 @@ export const StatisticsPage: React.FC = () => {
                     <div className="text-[11px] text-[var(--text-muted)]">{item.romaji}</div>
                   </button>
 
-                  <div className="flex items-center gap-1 flex-1">
+                  <div className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0">
                     {Array.from({ length: 10 }).map((_, idx) => {
                       const entry = stat.history[idx];
                       return (
                         <span
                           key={idx}
-                          className={`w-4 h-4 rounded-[4px] flex items-center justify-center text-[10px] font-bold ${
+                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] flex items-center justify-center text-[9px] sm:text-[10px] font-bold shrink-0 ${
                             entry === true
                               ? 'bg-emerald-500 text-white'
                               : entry === false

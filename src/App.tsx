@@ -96,9 +96,9 @@ const AppShell: React.FC = () => {
     }
 
     return (
-      <div className="flex items-center gap-2 md:hidden">
-        <span className="font-jp text-xl font-extrabold text-[var(--accent)]">あ</span>
-        <span className="font-bold text-sm text-[var(--text-primary)] whitespace-nowrap">Nihongo Desu</span>
+      <div className="flex items-center gap-1.5 md:hidden min-w-0">
+        <span className="font-jp text-lg font-extrabold text-[var(--accent)] leading-none shrink-0">あ</span>
+        <span className="font-bold text-[13px] sm:text-sm text-[var(--text-primary)] truncate">Nihongo Desu</span>
       </div>
     );
   };
@@ -129,28 +129,29 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="min-h-[100dvh] flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Desktop Sticky Left Sidebar */}
       <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed((c) => !c)} />
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean Sticky Top Bar */}
-        <header className="no-print sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between bg-[var(--bg-sidebar)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3">{renderTopLeft()}</div>
+        <header className="no-print sticky top-0 z-30 h-14 px-3 sm:px-6 flex items-center justify-between gap-2 bg-[var(--bg-sidebar)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-2 min-w-0">{renderTopLeft()}</div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Persistent Creator Instagram Credit */}
             <a
               href="https://www.instagram.com/ferndaryzt/"
               target="_blank"
               rel="noopener noreferrer"
               title="Instagram @ferndaryzt"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
             >
               <Instagram className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
               <span>
-                By <span className="text-[var(--text-primary)]">@ferndaryzt</span>
+                <span className="hidden min-[400px]:inline">By </span>
+                <span className="text-[var(--text-primary)]">@ferndaryzt</span>
               </span>
             </a>
 
@@ -160,7 +161,7 @@ const AppShell: React.FC = () => {
               onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
               title={settings.soundEnabled ? 'Nonaktifkan suara otomatis' : 'Aktifkan suara otomatis'}
               aria-label={settings.soundEnabled ? 'Nonaktifkan suara' : 'Aktifkan suara'}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 min-w-[34px] h-[34px] sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
                 settings.soundEnabled
                   ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
@@ -174,7 +175,7 @@ const AppShell: React.FC = () => {
               type="button"
               onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
               aria-label="Ubah tema"
-              className="md:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-[34px] h-[34px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] active:scale-95 cursor-pointer"
             >
               {settings.theme === 'dark' ? <Moon className="w-4 h-4 text-[var(--accent)]" /> : <Sun className="w-4 h-4 text-amber-500" />}
             </button>
@@ -183,7 +184,7 @@ const AppShell: React.FC = () => {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu"
-              className="md:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-[34px] h-[34px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95 cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -191,7 +192,7 @@ const AppShell: React.FC = () => {
         </header>
 
         {/* Smooth Page Transition Container */}
-        <main className="flex-1 px-4 sm:px-6 pt-5 pb-20 md:pb-10">
+        <main className="flex-1 px-3 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-10">
           <div key={route} className="animate-page-enter">
             <Suspense
               fallback={
@@ -206,31 +207,33 @@ const AppShell: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 h-16 px-2 bg-[var(--bg-sidebar)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] grid grid-cols-5 items-center">
-        {([
-          { id: 'home', label: 'Kuis', icon: Home },
-          { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
-          { id: 'lpk-roadmap', label: 'LPK N5', icon: Compass },
-          { id: 'statistics', label: 'Statistik', icon: BarChart3 },
-          { id: 'settings', label: 'Atur', icon: Settings },
-        ] as const).map((item) => {
-          const Icon = item.icon;
-          const active = route === item.id || (item.id === 'home' && route === 'quiz');
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigate(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition active:scale-95 cursor-pointer ${
-                active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
-              }`}
-            >
-              <Icon className="w-5 h-5" />
-              <span className="text-[10px] font-semibold">{item.label}</span>
-            </button>
-          );
-        })}
+      {/* Mobile Bottom Nav with iOS/Android Safe Area */}
+      <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 pb-safe bg-[var(--bg-sidebar)]/95 backdrop-blur-md border-t border-[var(--border-subtle)]">
+        <div className="h-16 px-1.5 grid grid-cols-5 items-center">
+          {([
+            { id: 'home', label: 'Kuis', icon: Home },
+            { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
+            { id: 'lpk-roadmap', label: 'LPK N5', icon: Compass },
+            { id: 'statistics', label: 'Statistik', icon: BarChart3 },
+            { id: 'settings', label: 'Atur', icon: Settings },
+          ] as const).map((item) => {
+            const Icon = item.icon;
+            const active = route === item.id || (item.id === 'home' && route === 'quiz');
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[46px] rounded-xl transition active:scale-95 cursor-pointer ${
+                  active ? 'text-[var(--accent)] bg-[var(--accent-soft)]/70' : 'text-[var(--text-muted)]'
+                }`}
+              >
+                <Icon className="w-[19px] h-[19px]" />
+                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* Mobile Menu Drawer */}

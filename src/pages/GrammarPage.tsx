@@ -34,7 +34,7 @@ export const GrammarPage: React.FC = () => {
       </div>
 
       {/* Chapter selector */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {GRAMMAR_CHAPTERS.map((c) => {
           const done = progress.lpk.grammarCompleted.includes(c.id);
           const active = c.id === chapterId;

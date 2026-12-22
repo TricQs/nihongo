@@ -806,7 +806,7 @@ export const QuizPage: React.FC = () => {
               Cocokkan pasangan romaji di atas dengan huruf kana di bawah ({matchedIds.length}/5)
             </div>
 
-            <div className="grid grid-cols-5 gap-2 sm:gap-3">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
               {pairRound.topRomaji.map((item) => {
                 const matched = matchedIds.includes(item.id);
                 const selected = selectedTopId === item.id;
@@ -819,7 +819,7 @@ export const QuizPage: React.FC = () => {
                       setSelectedTopId(item.id);
                       if (selectedBottomId) tryMatchPair(item.id, selectedBottomId);
                     }}
-                    className={`tactile-tile py-4 rounded-xl border text-base sm:text-xl font-bold cursor-pointer ${
+                    className={`tactile-tile px-1 py-3 sm:py-4 rounded-xl border text-sm sm:text-xl font-bold cursor-pointer ${
                       matched
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 opacity-50 cursor-default'
                         : selected
@@ -833,7 +833,7 @@ export const QuizPage: React.FC = () => {
               })}
             </div>
 
-            <div className="grid grid-cols-5 gap-2 sm:gap-3">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
               {pairRound.bottomKana.map((item) => {
                 const matched = matchedIds.includes(item.id);
                 const selected = selectedBottomId === item.id;
@@ -846,7 +846,7 @@ export const QuizPage: React.FC = () => {
                       setSelectedBottomId(item.id);
                       if (selectedTopId) tryMatchPair(selectedTopId, item.id);
                     }}
-                    className={`tactile-tile py-4 rounded-xl border font-jp text-2xl sm:text-3xl font-bold cursor-pointer ${
+                    className={`tactile-tile px-1 py-3 sm:py-4 rounded-xl border font-jp text-xl sm:text-3xl font-bold cursor-pointer ${
                       matched
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 opacity-50 cursor-default'
                         : selected
@@ -960,11 +960,11 @@ export const QuizPage: React.FC = () => {
                 autoCapitalize="off"
                 spellCheck={false}
                 placeholder={stageId === 6 ? 'Ketik bacaan romaji di sini...' : 'Ketik romaji lalu Enter...'}
-                className="flex-1 px-4 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-center text-lg font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] transition"
+                className="min-w-0 flex-1 px-3.5 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-center text-base sm:text-lg font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] transition"
               />
               <button
                 type="submit"
-                className="tactile-tile px-5 py-3 rounded-xl font-semibold text-sm bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white cursor-pointer"
+                className="tactile-tile px-4 sm:px-5 py-3 rounded-xl font-semibold text-sm bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shrink-0 cursor-pointer"
               >
                 Kirim
               </button>
@@ -1021,12 +1021,12 @@ export const QuizPage: React.FC = () => {
             <ChevronsLeft className="w-4 h-4" />
           </button>
 
-          <div className="relative flex-1 h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 overflow-hidden flex items-center justify-center">
+          <div className="relative flex-1 min-w-0 h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 overflow-hidden flex items-center justify-center px-2">
             <div
               className="absolute inset-y-0 left-0 transition-[width] duration-400 ease-out"
               style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)', opacity: 0.28 }}
             />
-            <span className="relative z-10 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+            <span className="relative z-10 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
               Tahap {stageId} · {currentStageDef?.shortName} ({stageDoneCount}/{stageLength})
             </span>
           </div>

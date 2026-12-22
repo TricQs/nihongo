@@ -143,12 +143,11 @@ export const StrokeAnimator: React.FC<StrokeAnimatorProps> = ({
   }, [kana, playKey, speed, metrics, strokes, onPlayingChange]);
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center w-full">
       <div
-        className="relative flex items-center justify-center rounded-2xl border border-[var(--border-strong)] select-none overflow-hidden"
+        className="relative flex items-center justify-center rounded-2xl border border-[var(--border-strong)] select-none overflow-hidden w-full aspect-square"
         style={{
-          width: size,
-          height: size,
+          maxWidth: size,
           backgroundColor: 'var(--stroke-canvas-bg)',
         }}
       >

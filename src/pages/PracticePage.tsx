@@ -165,24 +165,24 @@ export const PracticePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] self-start shrink-0">
+        <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setTab('builder')}
             aria-pressed={tab === 'builder'}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'builder'
                 ? 'bg-[var(--accent)] text-white'
                 : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Puzzle className="w-3.5 h-3.5 shrink-0" /> Susun Kalimat
+            <Puzzle className="w-3.5 h-3.5 shrink-0" /> <span>Susun</span><span className="hidden sm:inline"> Kalimat</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('kaiwa')}
             aria-pressed={tab === 'kaiwa'}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'kaiwa'
                 ? 'bg-[var(--accent)] text-white'
                 : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -194,13 +194,13 @@ export const PracticePage: React.FC = () => {
             type="button"
             onClick={() => setTab('nikki')}
             aria-pressed={tab === 'nikki'}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'nikki'
                 ? 'bg-[var(--accent)] text-white'
                 : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <BookMarked className="w-3.5 h-3.5 shrink-0" /> Nikki (Harian)
+            <BookMarked className="w-3.5 h-3.5 shrink-0" /> <span>Nikki</span><span className="hidden sm:inline"> (Harian)</span>
           </button>
         </div>
       </div>
@@ -379,7 +379,7 @@ export const PracticePage: React.FC = () => {
       {/* TAB 2: KAIWA (INTERACTIVE CONVERSATION) */}
       {tab === 'kaiwa' && (
         <div className="space-y-4">
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {KAIWA_SCENARIOS.map((k) => {
               const done = progress.lpk.kaiwaCompleted.includes(k.id);
               const active = k.id === kaiwaId;
@@ -595,7 +595,7 @@ export const PracticePage: React.FC = () => {
               value={nikkiTitle}
               onChange={(e) => setNikkiTitle(e.target.value)}
               placeholder="Judul catatan hari ini (misal: Belajar Bab 4 di rumah)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-base sm:text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
 
             <div className="space-y-2">
@@ -628,7 +628,7 @@ export const PracticePage: React.FC = () => {
               value={nikkiTranslation}
               onChange={(e) => setNikkiTranslation(e.target.value)}
               placeholder="Arti bahasa Indonesia (opsional, untuk review nanti)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] text-base sm:text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">

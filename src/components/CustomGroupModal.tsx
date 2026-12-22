@@ -67,7 +67,7 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Misal: Huruf Sulit, Katakana Mirip, Persiapan Tes..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-base sm:text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
