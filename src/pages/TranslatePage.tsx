@@ -28,7 +28,7 @@ interface TranslateHistoryItem {
 const HISTORY_KEY = 'nihongo_desu_translate_history_v1';
 
 const QUICK_PHRASES: { dir: TranslateDirection; text: string; tag: string }[] = [
-  { dir: 'id-ja', text: 'Selamat pagi, saya sedang belajar bahasa Jepang untuk persiapan LPK.', tag: 'LPK' },
+  { dir: 'id-ja', text: 'Selamat pagi, saya sedang belajar bahasa Jepang dari nol setiap hari.', tag: 'Belajar' },
   { dir: 'id-ja', text: 'Permisi, tolong ucapkan sekali lagi sedikit lebih pelan.', tag: 'Kelas' },
   { dir: 'id-ja', text: 'Saya berasal dari Indonesia dan ingin bekerja di Jepang.', tag: 'Wawancara' },
   { dir: 'id-ja', text: 'Maaf, di mana letak stasiun terdekat dari sini?', tag: 'Harian' },
@@ -390,10 +390,10 @@ export const TranslatePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick LPK Phrases */}
+      {/* Quick Daily Phrases */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
         <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          Coba Frasa Cepat LPK &amp; Harian
+          Coba Frasa Cepat Sehari-hari
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {QUICK_PHRASES.map((qp, idx) => (

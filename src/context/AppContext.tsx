@@ -21,6 +21,7 @@ import {
   loadSettings,
   saveProgress,
   saveSettings,
+  SRS_INTERVALS_MS,
 } from '../utils/storage';
 
 interface AppContextValue {
@@ -49,6 +50,7 @@ interface AppContextValue {
   toggleGrammarCompleted: (chapterId: string) => void;
   markSentenceSolved: (sentenceId: string) => void;
   toggleKaiwaCompleted: (kaiwaId: string) => void;
+  toggleKanjiMastered: (kanji: string) => void;
   saveNikkiEntry: (entry: Omit<NikkiEntry, 'id'>) => void;
   deleteNikkiEntry: (id: string) => void;
   // Active toast
@@ -65,6 +67,7 @@ const VALID_ROUTES = new Set<AppRoute>([
   'lpk-roadmap',
   'vocab',
   'grammar',
+  'kanji',
   'practice',
   'translate',
 ]);
@@ -178,6 +181,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const newHistory = [isCorrect, ...existing.history].slice(0, 10);
         const correctInWindow = newHistory.filter(Boolean).length;
         const becameMastered = newHistory.length >= 9 && correctInWindow >= 9 && isCorrect;
+        const prevSrs = existing.srsLevel ?? 0;
+        const nextSrs = isCorrect ? Math.min(5, prevSrs + 1) : Math.max(0, prevSrs - 1);
+        const intervalMs = SRS_INTERVALS_MS[Math.min(nextSrs, SRS_INTERVALS_MS.length - 1)];
 
         const nextStats = {
           ...prev.kanaStats,
@@ -187,6 +193,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             totalWrong: existing.totalWrong + (isCorrect ? 0 : 1),
             lastAnsweredAt: now,
             masteredAt: existing.masteredAt ?? (becameMastered ? now : undefined),
+            srsLevel: nextSrs,
+            nextReviewAt: now + intervalMs,
           },
         };
 
@@ -368,6 +376,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [applyProgressUpdate]
   );
 
+  const toggleKanjiMastered = useCallback(
+    (kanji: string) => {
+      applyProgressUpdate((prev) => {
+        const list = prev.lpk.kanjiMastered ?? [];
+        const exists = list.includes(kanji);
+        return {
+          ...prev,
+          lpk: {
+            ...prev.lpk,
+            kanjiMastered: exists ? list.filter((k) => k !== kanji) : [...list, kanji],
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
   const saveNikkiEntry = useCallback(
     (entry: Omit<NikkiEntry, 'id'>) => {
       applyProgressUpdate((prev) => ({
@@ -445,6 +470,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toggleGrammarCompleted,
       markSentenceSolved,
       toggleKaiwaCompleted,
+      toggleKanjiMastered,
       saveNikkiEntry,
       deleteNikkiEntry,
       activeToastBadge: badgeQueue[0] ?? null,
@@ -473,6 +499,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toggleGrammarCompleted,
       markSentenceSolved,
       toggleKaiwaCompleted,
+      toggleKanjiMastered,
       saveNikkiEntry,
       deleteNikkiEntry,
       badgeQueue,

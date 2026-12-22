@@ -83,8 +83,8 @@ export const VOCAB_CHAPTERS: VocabChapter[] = [
   {
     id: 'bab-0',
     chapterNum: 0,
-    title: 'Bab 0 · Salam & Kelas LPK',
-    subtitle: 'Ungkapan wajib sehari-hari (Aisatsu) dan perintah sensei di kelas LPK Jepang.',
+    title: 'Bab 0 · Salam & Ungkapan Harian',
+    subtitle: 'Ungkapan wajib sehari-hari (Aisatsu) dan instruksi dasar di ruang kelas bahasa Jepang.',
     words: [
       { id: 'v0-1', kana: 'おはようございます', romaji: 'ohayou gozaimasu', meaning: 'Selamat pagi (sopan)', pos: 'Salam', example: { jp: 'せんせい、おはようございます。', romaji: 'Sensei, ohayou gozaimasu.', id: 'Selamat pagi, guru.' } },
       { id: 'v0-2', kana: 'こんにちは', romaji: 'konnichiwa', meaning: 'Halo / Selamat siang', pos: 'Salam' },
@@ -94,8 +94,8 @@ export const VOCAB_CHAPTERS: VocabChapter[] = [
       { id: 'v0-6', kana: 'すみません', romaji: 'sumimasen', meaning: 'Permisi / Maaf', pos: 'Salam' },
       { id: 'v0-7', kana: 'はじめまして', romaji: 'hajimemashite', meaning: 'Salam kenal (pertama bertemu)', pos: 'Salam' },
       { id: 'v0-8', kana: 'よろしくおねがいします', romaji: 'yoroshiku onegaishimasu', meaning: 'Mohon bantuannya / kerja samanya', pos: 'Salam' },
-      { id: 'v0-9', kana: 'しつれいします', romaji: 'shitsurei shimasu', meaning: 'Permisi (masuk/keluar ruangan)', pos: 'LPK' },
-      { id: 'v0-10', kana: 'おつかれさまです', romaji: 'otsukaresama desu', meaning: 'Terima kasih atas kerja kerasnya', pos: 'LPK' },
+      { id: 'v0-9', kana: 'しつれいします', romaji: 'shitsurei shimasu', meaning: 'Permisi (masuk/keluar ruangan)', pos: 'Etika' },
+      { id: 'v0-10', kana: 'おつかれさまです', romaji: 'otsukaresama desu', meaning: 'Terima kasih atas kerja kerasnya', pos: 'Etika' },
       { id: 'v0-11', kana: 'もういちどおねがいします', romaji: 'mou ichido onegaishimasu', meaning: 'Tolong ulangi sekali lagi', pos: 'Kelas' },
       { id: 'v0-12', kana: 'わかりました', romaji: 'wakarimashita', meaning: 'Saya mengerti / Paham', pos: 'Kelas' },
       { id: 'v0-13', kana: 'わかりません', romaji: 'wakarimasen', meaning: 'Saya tidak mengerti', pos: 'Kelas' },
@@ -122,7 +122,7 @@ export const VOCAB_CHAPTERS: VocabChapter[] = [
       { id: 'v1-8', kana: 'ぎんこういん', romaji: 'ginkouin', meaning: 'pegawai bank', pos: 'Profesi' },
       { id: 'v1-9', kana: 'いしゃ', romaji: 'isha', meaning: 'dokter', pos: 'Profesi' },
       { id: 'v1-10', kana: 'エンジニア', romaji: 'enjinia', meaning: 'insinyur / teknisi', pos: 'Profesi' },
-      { id: 'v1-11', kana: 'じっしゅうせい', romaji: 'jisshuusei', meaning: 'peserta magang (LPK)', pos: 'LPK' },
+      { id: 'v1-11', kana: 'じっしゅうせい', romaji: 'jisshuusei', meaning: 'peserta magang / trainee', pos: 'Profesi' },
       { id: 'v1-12', kana: 'だいがく', romaji: 'daigaku', meaning: 'universitas', pos: 'Tempat' },
       { id: 'v1-13', kana: 'びょういん', romaji: 'byouin', meaning: 'rumah sakit', pos: 'Tempat' },
       { id: 'v1-14', kana: 'にほん', romaji: 'nihon', meaning: 'Jepang', pos: 'Negara' },
@@ -365,7 +365,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
     id: 'g-bab-1',
     chapterNum: 1,
     title: 'Bab 1 · Kalimat Dasar & Perkenalan (は・です・か・も・の)',
-    summary: 'Fondasi menyusun kalimat nominal sopan untuk memperkenalkan diri saat tes & kelas LPK.',
+    summary: 'Fondasi menyusun kalimat nominal sopan untuk memperkenalkan diri dalam situasi sehari-hari & ujian.',
     patterns: [
       {
         id: 'gp-1-1',
@@ -395,7 +395,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         examples: [
           { jp: 'あなたは じっしゅうせい です か。', romaji: 'Anata wa jisshuusei desu ka.', id: 'Apakah kamu peserta magang?' },
           { jp: 'アディさん も がくせい です。', romaji: 'Adi-san mo gakusei desu.', id: 'Sdr. Adi juga pelajar.' },
-          { jp: 'わたしは LPK の がくせい です。', romaji: 'Watashi wa LPK no gakusei desu.', id: 'Saya adalah siswa LPK.' },
+          { jp: 'わたしは がっこう の がくせい です。', romaji: 'Watashi wa gakkou no gakusei desu.', id: 'Saya adalah siswa sekolah.' },
         ],
       },
     ],
@@ -443,7 +443,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         formula: 'この ／ その ／ あの + KB',
         title: 'KB ini / KB itu',
         explanation: 'Berbeda dengan これ/それ/あれ, bentuk この/その/あの WAJIB diikuti langsung oleh kata benda.',
-        lpkTip: 'Sering keluar di tes awal LPK: "この ほん" (benar), bukan "これ ほん" (salah).',
+        lpkTip: 'Sering keluar di ujian dasar N5: "この ほん" (benar), bukan "これ ほん" (salah).',
         examples: [
           { jp: 'この かばんは わたし の です。', romaji: 'Kono kaban wa watashi no desu.', id: 'Tas ini milik saya.' },
         ],
@@ -522,7 +522,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         formula: 'KK-ます ／ ません ／ ました ／ ませんでした',
         title: '4 bentuk dasar kata kerja sopan',
         explanation: 'ます (kebiasaan/masa depan), ません (tidak), ました (sudah/lampau), ませんでした (tidak - lampau).',
-        lpkTip: 'Hafalkan 4 akhiran ini! Hampir seluruh percakapan sopan di LPK & pabrik Jepang memakai bentuk ます.',
+        lpkTip: 'Hafalkan 4 akhiran ini! Hampir seluruh percakapan sopan sehari-hari maupun di tempat kerja Jepang memakai bentuk ます.',
         examples: [
           { jp: 'まいにち べんきょうします。', romaji: 'Mainichi benkyou shimasu.', id: 'Setiap hari belajar.' },
           { jp: 'きのう べんきょうしました。', romaji: 'Kinou benkyou shimashita.', id: 'Kemarin sudah belajar.' },
@@ -839,9 +839,9 @@ export const SENTENCE_BUILDERS: SentenceBuilderItem[] = [
 export const KAIWA_SCENARIOS: KaiwaScenario[] = [
   {
     id: 'kaiwa-1',
-    title: 'Perkenalan Diri (Jikoshoukai LPK)',
-    context: 'Hari pertama masuk kelas LPK atau perkenalan dengan sensei Jepang.',
-    level: 'Bab 1 · Wajib LPK',
+    title: 'Perkenalan Diri (Jikoshoukai)',
+    context: 'Hari pertama berkenalan dengan guru, teman, atau orang Jepang baru.',
+    level: 'Bab 1 · Wajib Dasar',
     lines: [
       {
         speaker: 'A',
@@ -879,7 +879,7 @@ export const KAIWA_SCENARIOS: KaiwaScenario[] = [
   },
   {
     id: 'kaiwa-2',
-    title: 'Di Ruang Kelas LPK',
+    title: 'Di Ruang Kelas',
     context: 'Meminta sensei mengulang penjelasan dan merespons instruksi kelas dengan sopan.',
     level: 'Bab 0–2 · Kelas',
     lines: [
@@ -919,9 +919,9 @@ export const KAIWA_SCENARIOS: KaiwaScenario[] = [
   },
   {
     id: 'kaiwa-3',
-    title: 'Wawancara Dasar LPK (Mensetsu)',
-    context: 'Pertanyaan umum penguji Jepang saat wawancara seleksi peserta magang / tokutei ginou.',
-    level: 'Wajib Seleksi LPK',
+    title: 'Wawancara Kerja / Sekolah (Mensetsu)',
+    context: 'Pertanyaan umum penguji Jepang saat wawancara seleksi kerja, beasiswa, atau tokutei ginou.',
+    level: 'Persiapan Wawancara',
     lines: [
       {
         speaker: 'A',
@@ -960,7 +960,7 @@ export const KAIWA_SCENARIOS: KaiwaScenario[] = [
   {
     id: 'kaiwa-4',
     title: 'Menanya Jadwal & Rutinitas',
-    context: 'Berbincang dengan teman sekelas LPK soal jam bangun dan makan siang di kantin.',
+    context: 'Berbincang dengan teman belajar soal jam bangun pagi dan makan siang di kantin.',
     level: 'Bab 4–6 · Harian',
     lines: [
       {

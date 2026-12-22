@@ -23,7 +23,7 @@ import {
   NIKKI_QUICK_PHRASES,
   SENTENCE_BUILDERS,
 } from '../data/lpkData';
-import { playSfx, speakJapanese, speakJapaneseAsync, stopSpeaking } from '../utils/audio';
+import { getVoiceCapabilities, playSfx, speakJapanese, speakJapaneseAsync, stopSpeaking } from '../utils/audio';
 import { convertRomajiToKana } from '../utils/romajiToKana';
 import { getDateKey } from '../utils/storage';
 
@@ -97,6 +97,7 @@ export const PracticePage: React.FC = () => {
   const [playingDialog, setPlayingDialog] = useState(false);
   const [speakingLineIdx, setSpeakingLineIdx] = useState<number | null>(null);
   const dialogRunRef = useRef(0);
+  const voiceCaps = getVoiceCapabilities();
 
   const activeKaiwa = useMemo(
     () => KAIWA_SCENARIOS.find((k) => k.id === kaiwaId) ?? KAIWA_SCENARIOS[0],
@@ -577,6 +578,12 @@ export const PracticePage: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {voiceCaps.isCloudSingleVoiceOnly && (
+              <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-[11px] sm:text-xs text-sky-300 leading-relaxed">
+                <strong>Catatan Suara Pria di Chrome:</strong> Browser ini saat ini hanya menyediakan 1 suara cloud Jepang (Wanita) karena paket suara Jepang Windows belum terpasang. Untuk suara <strong>Pria (Keita) &amp; Wanita (Nanami) asli Jepang terpisah</strong>, buka website ini di <strong>Microsoft Edge</strong> atau tambah bahasa <em>Japanese (Text-to-speech)</em> di Pengaturan Windows.
+              </div>
+            )}
 
             {roleplayMode && (
               <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">

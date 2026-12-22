@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
+  Lightbulb,
   PenTool,
   Play,
   RotateCcw,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { KANA_BY_ID, KANA_TABLE_NAVIGATION_ORDER, SPECIAL_KANA_INFO } from '../data/kanaData';
+import { KANA_MNEMONICS } from '../data/kanaMnemonics';
 import { speakJapanese } from '../utils/audio';
 import { StrokeAnimator } from './StrokeAnimator';
 import { StrokeCanvas } from './StrokeCanvas';
@@ -293,6 +295,17 @@ export const KanaDetailModal: React.FC = () => {
             {settings.soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
           </button>
         </div>
+
+        {/* Visual Mnemonic Tip (Jembatan Keledai) for easier memorization */}
+        {KANA_MNEMONICS[info.kana] && (
+          <div className="mt-3 p-2.5 rounded-xl bg-[var(--accent-soft)]/60 border border-[var(--accent-border)]/60 flex items-start gap-2 text-xs text-[var(--text-primary)] leading-relaxed">
+            <Lightbulb className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-[var(--accent)]">Cara ingat: </span>
+              {KANA_MNEMONICS[info.kana]}
+            </div>
+          </div>
+        )}
 
         {/* Speed + Trace row */}
         <div className="mt-3.5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs">

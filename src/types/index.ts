@@ -41,6 +41,10 @@ export interface KanaStat {
   totalWrong: number;
   lastAnsweredAt: number;
   masteredAt?: number;
+  /** Spaced Repetition (SRS) level 0..5 */
+  srsLevel?: number;
+  /** Timestamp when next SRS review is due */
+  nextReviewAt?: number;
 }
 
 export interface DailyActivity {
@@ -110,6 +114,7 @@ export interface LpkProgress {
   grammarCompleted: string[];
   sentenceSolved: string[];
   kaiwaCompleted: string[];
+  kanjiMastered: string[];
   nikkiEntries: NikkiEntry[];
 }
 
@@ -145,6 +150,7 @@ export type AppRoute =
   | 'lpk-roadmap'
   | 'vocab'
   | 'grammar'
+  | 'kanji'
   | 'practice'
   | 'translate';
 

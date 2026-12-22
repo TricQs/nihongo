@@ -59,6 +59,7 @@ export function createEmptyProgress(): UserProgress {
       grammarCompleted: [],
       sentenceSolved: [],
       kaiwaCompleted: [],
+      kanjiMastered: [],
       nikkiEntries: [],
     },
     welcomeDismissed: false,
@@ -81,6 +82,33 @@ export function getPastDateKeys(days: number): string[] {
     keys.push(getDateKey(d));
   }
   return keys;
+}
+
+/**
+ * Returns the 7 date keys of the current calendar week strictly Monday -> Sunday
+ * (Sen, Sel, Rab, Kam, Jum, Sab, Min).
+ */
+export function getCurrentWeekDateKeys(): { key: string; label: string; isToday: boolean; isFuture: boolean }[] {
+  const labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayKey = getDateKey(today);
+  const dow = today.getDay(); // 0=Sun, 1=Mon, ...
+  const diffToMonday = dow === 0 ? -6 : 1 - dow;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + diffToMonday);
+
+  return labels.map((label, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const key = getDateKey(d);
+    return {
+      key,
+      label,
+      isToday: key === todayKey,
+      isFuture: d.getTime() > today.getTime(),
+    };
+  });
 }
 
 export function loadSettings(): AppSettings {
@@ -252,40 +280,97 @@ export function computeStreaks(
   return { total, current, best };
 }
 
+// SRS review intervals in ms: Lv1=10m, Lv2=4h, Lv3=1d, Lv4=3d, Lv5=7d, Lv6=14d
+export const SRS_INTERVALS_MS = [
+  10 * 60 * 1000,
+  4 * 60 * 60 * 1000,
+  24 * 60 * 60 * 1000,
+  3 * 24 * 60 * 60 * 1000,
+  7 * 24 * 60 * 60 * 1000,
+  14 * 24 * 60 * 60 * 1000,
+];
+
+export interface AutoStudySummary {
+  chars: string[];
+  activeGroupLabel: string;
+  dueReviewCount: number;
+  newCount: number;
+  phaseTitle: string;
+}
+
 /**
- * Adaptive selection for "Otomatis" mode:
- * Prioritizes fading -> learning -> next unlearned basic Hiragana -> Dakuten -> Yōon -> Katakana.
+ * Progressive Row-by-Row SRS Adaptive Selector:
+ * - Starts beginners with ONLY 1 row (5 letters: あ い う え お) so it's never overwhelming!
+ * - Unlocks the next row automatically once the current active row averages >= 55% mastery/learning.
+ * - Automatically mixes due SRS reviews + fading/weak letters from earlier rows.
  */
-export function selectAutoCharacters(kanaStats: Record<string, KanaStat>, limit = 15): string[] {
-  const fading: string[] = [];
-  const learning: string[] = [];
-  const unseenOrdered: string[] = [];
+export function getAutoStudySummary(kanaStats: Record<string, KanaStat>, now = Date.now()): AutoStudySummary {
+  const orderedGroups = KANA_GROUPS.filter((g) => g.section !== 'similar');
 
-  for (const item of ALL_KANA_ITEMS) {
-    const st = getMasteryStatus(kanaStats[item.id]);
-    if (st === 'fading') fading.push(item.id);
-    else if (st === 'learning') learning.push(item.id);
-    else if (st === 'unseen') unseenOrdered.push(item.id);
-  }
+  const dueReviews: string[] = [];
+  const fadingChars: string[] = [];
+  let activeGroup = orderedGroups[0];
+  const activeChars: string[] = [];
 
-  const picked = new Set<string>();
-  for (const ch of [...fading, ...learning]) {
-    if (picked.size >= limit) break;
-    picked.add(ch);
-  }
-  // Always ensure at least 5 characters (introduce next unseen row)
-  for (const ch of unseenOrdered) {
-    if (picked.size >= Math.max(10, limit)) break;
-    picked.add(ch);
-  }
-
-  if (picked.size < 5) {
-    for (const item of ALL_KANA_ITEMS.slice(0, 10)) {
-      picked.add(item.id);
+  // Find first row not yet comfortably learned (avg progress < 55%)
+  for (const g of orderedGroups) {
+    const avgPct =
+      g.chars.reduce((acc, ch) => acc + getKanaProgressPercent(kanaStats[ch]), 0) / g.chars.length;
+    if (avgPct < 55) {
+      activeGroup = g;
+      break;
+    }
+    // Earlier already-learned rows: collect fading or SRS-due characters for review
+    for (const ch of g.chars) {
+      const st = kanaStats[ch];
+      const status = getMasteryStatus(st, now);
+      if (status === 'fading') {
+        fadingChars.push(ch);
+      } else if (st?.nextReviewAt && st.nextReviewAt <= now) {
+        dueReviews.push(ch);
+      }
     }
   }
 
-  return Array.from(picked);
+  const picked = new Set<string>();
+
+  // 1. Add active focus row first (5 chars)
+  for (const ch of activeGroup.chars) {
+    picked.add(ch);
+    activeChars.push(ch);
+  }
+
+  // 2. Mix up to 5 due reviews / fading characters from earlier rows (true SRS!)
+  let reviewAdded = 0;
+  for (const ch of [...fadingChars, ...dueReviews]) {
+    if (reviewAdded >= 5) break;
+    if (!picked.has(ch)) {
+      picked.add(ch);
+      reviewAdded++;
+    }
+  }
+
+  const newCount = activeGroup.chars.filter((ch) => !kanaStats[ch]?.history.length).length;
+  const phaseTitle =
+    activeGroup.script === 'hiragana'
+      ? activeGroup.section === 'basic'
+        ? 'Tahap 1 · Hiragana Dasar'
+        : 'Tahap 2 · Hiragana Lanjutan (Dakuten & Yōon)'
+      : activeGroup.section === 'basic'
+      ? 'Tahap 3 · Katakana Dasar'
+      : 'Tahap 4 · Katakana Lanjutan & Serapan';
+
+  return {
+    chars: Array.from(picked),
+    activeGroupLabel: `${activeGroup.label} (${activeGroup.romajiPreview})`,
+    dueReviewCount: reviewAdded,
+    newCount,
+    phaseTitle,
+  };
+}
+
+export function selectAutoCharacters(kanaStats: Record<string, KanaStat>): string[] {
+  return getAutoStudySummary(kanaStats).chars;
 }
 
 export function resolveSelectedCharacters(
@@ -293,7 +378,7 @@ export function resolveSelectedCharacters(
   progress: UserProgress
 ): string[] {
   if (settings.selectionMode === 'auto') {
-    return selectAutoCharacters(progress.kanaStats, 15);
+    return selectAutoCharacters(progress.kanaStats);
   }
 
   const set = new Set<string>();
@@ -370,10 +455,13 @@ export function evaluateNewlyUnlockedBadges(progress: UserProgress): string[] {
   check('practice-1000-correct', progress.totalCorrectAllTime >= 1000);
 
   const masteredVocab = Object.values(progress.lpk.vocabStatus).filter((v) => v === 'mastered').length;
+  const masteredKanji = (progress.lpk.kanjiMastered ?? []).length;
   check('lpk-vocab-50', masteredVocab >= 50);
   check('lpk-grammar-5', progress.lpk.grammarCompleted.length >= 5);
   check('lpk-sentence-10', progress.lpk.sentenceSolved.length >= 10);
   check('lpk-nikki-1', progress.lpk.nikkiEntries.length >= 1);
+  check('lpk-kanji-10', masteredKanji >= 10);
+  check('lpk-kanji-50', masteredKanji >= 50);
 
   return newlyUnlocked;
 }

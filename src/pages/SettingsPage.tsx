@@ -291,7 +291,9 @@ export const SettingsPage: React.FC = () => {
           )}
 
           <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-            Info aksen: Audio memakai mesin suara asli bahasa Jepang (`ja-JP`) di perangkatmu. Untuk aksen paling natural dengan suara Wanita (Nanami) &amp; Pria (Keita) terpisah, browser Microsoft Edge atau perangkat dengan paket suara Jepang memberikan hasil paling alami.
+            {voiceCaps.isCloudSingleVoiceOnly
+              ? 'Browser Chrome kamu saat ini hanya membawa 1 suara cloud Jepang (wanita) yang mengabaikan pengaturan nada suara pria. Untuk suara Pria (Keita) & Wanita (Nanami) Jepang asli terpisah, buka aplikasi ini di Microsoft Edge atau tambahkan paket suara Bahasa Jepang di Pengaturan Windows.'
+              : 'Info aksen: Audio memakai mesin suara asli bahasa Jepang (ja-JP) di perangkatmu. Untuk hasil paling alami dengan suara Wanita (Nanami) & Pria (Keita) terpisah, browser Microsoft Edge atau perangkat dengan paket suara Jepang memberikan aksen paling natural.'}
           </p>
         </div>
       </section>
@@ -366,7 +368,7 @@ export const SettingsPage: React.FC = () => {
         )}
 
         {toggleRow(
-          'Tampilkan Romaji pada modul LPK N5',
+          'Tampilkan Romaji pada modul Materi N5',
           'Matikan untuk melatih membaca Hiragana & Katakana murni.',
           settings.showRomajiInLpk,
           (v) => updateSettings({ showRomajiInLpk: v })

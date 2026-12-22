@@ -22,6 +22,7 @@ import {
   PRACTICE_WORDS,
   QUIZ_STAGES,
 } from '../data/kanaData';
+import { KANA_MNEMONICS } from '../data/kanaMnemonics';
 import { KanaItem, QuizStageId } from '../types';
 import { playSfx, speakJapanese } from '../utils/audio';
 import { getMasteryStatus } from '../utils/storage';
@@ -93,12 +94,14 @@ export const QuizPage: React.FC = () => {
   const [combo, setCombo] = useState(0);
   const [quickOpen, setQuickOpen] = useState(true);
   const [questionSeq, setQuestionSeq] = useState(0);
+  const [lastAnsweredChar, setLastAnsweredChar] = useState<{ id: string; kana: string } | null>(null);
 
   const [banner, setBanner] = useState<{
     tone: 'neutral' | 'success' | 'error' | 'info';
     text: string;
   }>({ tone: 'neutral', text: 'Ayo! Karakter apa ini?' });
-  const [bannerAnimKey, setBannerAnimKey] = useState(0);
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+  const questionBoxRef = useRef<HTMLDivElement | null>(null);
   const [retriesLeft, setRetriesLeft] = useState(settings.retryEnabled ? settings.retryCount : 0);
   const [hintRevealed, setHintRevealed] = useState(false);
   const [wrongOptionId, setWrongOptionId] = useState<string | null>(null);
@@ -175,40 +178,124 @@ export const QuizPage: React.FC = () => {
     [poolItems]
   );
 
+  // Safe Web Animations API triggers (never unmount/remount DOM nodes via changing React keys!)
+  const pulseBanner = useCallback((kind: 'success' | 'error' | 'info') => {
+    const el = bannerRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    if (kind === 'error') {
+      el.animate(
+        [
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-7px)' },
+          { transform: 'translateX(7px)' },
+          { transform: 'translateX(-4px)' },
+          { transform: 'translateX(4px)' },
+          { transform: 'translateX(0)' },
+        ],
+        { duration: 300, easing: 'ease-out' }
+      );
+    } else if (kind === 'success') {
+      el.animate(
+        [
+          { transform: 'scale(1)' },
+          { transform: 'scale(1.025)' },
+          { transform: 'scale(1)' },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    } else {
+      el.animate(
+        [
+          { opacity: 0.75, transform: 'translateY(-3px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 180, easing: 'ease-out' }
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = questionBoxRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    el.animate(
+      [
+        { opacity: 0.35, transform: 'translateY(8px) scale(0.98)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+      ],
+      { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+  }, [questionSeq]);
+
   const buildWordQuestion = useCallback(
     (isPhrase: boolean): WordQuestion => {
-      const hasHira = poolItems.some((i) => i.script === 'hiragana');
-      const hasKata = poolItems.some((i) => i.script === 'katakana');
+      const poolSet = new Set(poolItems.map((i) => i.kana));
 
       if (isPhrase) {
-        const eligible = PRACTICE_PHRASES.filter((p) => {
-          if (p.script === 'hiragana') return hasHira;
-          if (p.script === 'katakana') return hasKata;
-          return hasHira && hasKata;
+        const isAllowedChar = (c: string) =>
+          c === ' ' || c === '　' || c === '。' || c === '、' || c === '？' || c === '！' || c === 'っ' || c === 'ッ' || c === 'ー';
+
+        const exactPhrases = PRACTICE_PHRASES.filter((p) => {
+          const chars = Array.from(p.kana).filter((c) => !isAllowedChar(c));
+          return chars.length > 0 && chars.every((c) => poolSet.has(c));
         });
-        const list = eligible.length > 0 ? eligible : PRACTICE_PHRASES;
-        const pick = list[Math.floor(Math.random() * list.length)];
+
+        if (exactPhrases.length > 0) {
+          const pick = exactPhrases[Math.floor(Math.random() * exactPhrases.length)];
+          return {
+            kana: pick.kana,
+            romaji: pick.romaji,
+            accepted: [pick.romaji, ...(pick.accepted ?? [])],
+            meaning: pick.meaning,
+            script: pick.script,
+            primaryCharId: poolItems[0].id,
+          };
+        }
+
+        // Synthesize a 2-word mini phrase strictly from user's selected pool
+        const exactPoolWords = PRACTICE_WORDS.filter((w) => {
+          const chars = Array.from(w.kana).filter((c) => c !== 'っ' && c !== 'ッ' && c !== 'ー');
+          return chars.length > 0 && chars.every((c) => poolSet.has(c));
+        });
+
+        const makeChunk = () => {
+          if (exactPoolWords.length > 0 && Math.random() < 0.7) {
+            const w = exactPoolWords[Math.floor(Math.random() * exactPoolWords.length)];
+            return { kana: w.kana, romaji: w.romaji, script: w.script, id: Array.from(w.kana)[0] ?? poolItems[0].id };
+          }
+          const len = poolItems.length >= 4 ? 3 : 2;
+          const parts: KanaItem[] = [];
+          for (let i = 0; i < len; i++) {
+            parts.push(poolItems[Math.floor(Math.random() * poolItems.length)]);
+          }
+          return {
+            kana: parts.map((p) => p.kana).join(''),
+            romaji: parts.map((p) => p.romaji).join(''),
+            script: parts[0].script,
+            id: parts[0].id,
+          };
+        };
+
+        const c1 = makeChunk();
+        const c2 = makeChunk();
+        const kana = `${c1.kana} ${c2.kana}`;
+        const romaji = `${c1.romaji} ${c2.romaji}`;
         return {
-          kana: pick.kana,
-          romaji: pick.romaji,
-          accepted: [pick.romaji, ...(pick.accepted ?? [])],
-          meaning: pick.meaning,
-          script: pick.script,
-          primaryCharId: poolItems[0].id,
+          kana,
+          romaji,
+          accepted: [romaji, `${c1.romaji}${c2.romaji}`],
+          meaning: 'Latihan mengetik rangkaian huruf pilihanmu',
+          script: c1.script === c2.script ? c1.script : 'mixed',
+          primaryCharId: c1.id,
         };
       }
 
-      const poolSet = new Set(poolItems.map((i) => i.kana));
+      // Stage 5: STRICTLY only real words composed 100% of user's selected pool characters!
       const exactWords = PRACTICE_WORDS.filter((w) => {
         const chars = Array.from(w.kana).filter((c) => c !== 'っ' && c !== 'ッ' && c !== 'ー');
-        return chars.every((c) => poolSet.has(c));
+        return chars.length > 0 && chars.every((c) => poolSet.has(c));
       });
 
-      const scriptWords = PRACTICE_WORDS.filter(
-        (w) => (w.script === 'hiragana' && hasHira) || (w.script === 'katakana' && hasKata)
-      );
-
-      if (exactWords.length >= 2) {
+      if (exactWords.length >= 2 && Math.random() < 0.75) {
         const w = exactWords[Math.floor(Math.random() * exactWords.length)];
         return {
           kana: w.kana,
@@ -220,32 +307,21 @@ export const QuizPage: React.FC = () => {
         };
       }
 
-      if (poolItems.length <= 15 && Math.random() < 0.65) {
-        const parts: KanaItem[] = [];
-        for (let i = 0; i < 3; i++) {
-          parts.push(poolItems[Math.floor(Math.random() * poolItems.length)]);
-        }
-        const kana = parts.map((p) => p.kana).join('');
-        const romaji = parts.map((p) => p.romaji).join('');
-        return {
-          kana,
-          romaji,
-          accepted: [romaji],
-          meaning: 'Kombinasi latihan membaca cepat',
-          script: parts[0].script,
-          primaryCharId: parts[0].id,
-        };
+      // Otherwise build a 2-3 syllable practice word strictly from user's selected pool!
+      const len = poolItems.length >= 4 ? 3 : 2;
+      const parts: KanaItem[] = [];
+      for (let i = 0; i < len; i++) {
+        parts.push(poolItems[Math.floor(Math.random() * poolItems.length)]);
       }
-
-      const fallbackList = scriptWords.length > 0 ? scriptWords : PRACTICE_WORDS;
-      const w = fallbackList[Math.floor(Math.random() * fallbackList.length)];
+      const kana = parts.map((p) => p.kana).join('');
+      const romaji = parts.map((p) => p.romaji).join('');
       return {
-        kana: w.kana,
-        romaji: w.romaji,
-        accepted: [w.romaji, ...(w.accepted ?? [])],
-        meaning: w.meaning,
-        script: w.script,
-        primaryCharId: poolItems[0].id,
+        kana,
+        romaji,
+        accepted: [romaji],
+        meaning: 'Kombinasi latihan membaca dari huruf pilihanmu',
+        script: parts[0].script,
+        primaryCharId: parts[0].id,
       };
     },
     [poolItems]
@@ -283,13 +359,11 @@ export const QuizPage: React.FC = () => {
           });
         }
       } else if (forStage === 3) {
+        // STRICTLY pick pairs ONLY from user's selected poolItems (never leak random unchosen rows!)
         const unique: KanaItem[] = [];
         const usedRomaji = new Set<string>();
-        const candidates = shuffle([
-          ...poolItems,
-          ...ALL_KANA_ITEMS.filter((i) => i.script === poolItems[0].script),
-        ]);
-        for (const item of candidates) {
+        const shuffledPool = shuffle(poolItems);
+        for (const item of shuffledPool) {
           if (unique.length >= 5) break;
           if (usedRomaji.has(item.romaji)) continue;
           unique.push(item);
@@ -361,6 +435,7 @@ export const QuizPage: React.FC = () => {
     const def = QUIZ_STAGES.find((s) => s.id === stageId);
     setStageDoneCount(0);
     setStageHadMistake(false);
+    setLastAnsweredChar(null);
     setBanner({
       tone: 'neutral',
       text:
@@ -399,13 +474,13 @@ export const QuizPage: React.FC = () => {
           setStageDoneCount(0);
           setStageHadMistake(false);
           setBanner({ tone: 'success', text: `Tahap ${stageId} selesai! Melanjutkan ronde baru.` });
-          setBannerAnimKey((k) => k + 1);
+          pulseBanner('success');
           loadNextQuestion(stageId);
         } else {
           const curIdx = enabledStages.indexOf(stageId);
           const nextStage = enabledStages[(curIdx + 1) % enabledStages.length];
           setBanner({ tone: 'success', text: `Tahap ${stageId} selesai 100%! Lanjut ke Tahap ${nextStage}.` });
-          setBannerAnimKey((k) => k + 1);
+          pulseBanner('success');
           setStageId(nextStage);
         }
       } else {
@@ -441,14 +516,17 @@ export const QuizPage: React.FC = () => {
         });
       }
 
+      const answeredObj = KANA_BY_ID[kanaId];
+      if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
       setBanner({ tone: 'success', text: `✓ ${displayLabel}` });
-      setBannerAnimKey((k) => k + 1);
+      pulseBanner('success');
       advanceProgress(!hintRevealed);
     },
     [
       advanceProgress,
       combo,
       hintRevealed,
+      pulseBanner,
       recordKanaAttempt,
       settings.playAnswerAudio,
       settings.sfxEnabled,
@@ -462,7 +540,7 @@ export const QuizPage: React.FC = () => {
     (kanaId: string, wrongLabel: string, correctDisplay: string, optionId?: string) => {
       setCombo(0);
       setStageHadMistake(true);
-      setBannerAnimKey((k) => k + 1);
+      pulseBanner('error');
       playSfx('wrong', settings.sfxEnabled);
       recordKanaAttempt(kanaId, false, 0);
 
@@ -471,11 +549,13 @@ export const QuizPage: React.FC = () => {
         setWrongOptionId(optionId ?? null);
         setBanner({ tone: 'error', text: `× Bukan ${wrongLabel}. Coba lagi.` });
       } else {
+        const answeredObj = KANA_BY_ID[kanaId];
+        if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
         setBanner({ tone: 'error', text: `× ${correctDisplay}, bukan ${wrongLabel}` });
         advanceProgress(false);
       }
     },
-    [advanceProgress, recordKanaAttempt, retriesLeft, settings.sfxEnabled]
+    [advanceProgress, pulseBanner, recordKanaAttempt, retriesLeft, settings.sfxEnabled]
   );
 
   const handleSelectOption = useCallback(
@@ -522,14 +602,15 @@ export const QuizPage: React.FC = () => {
         if (prev <= 1) {
           if (mcQ && (stageId === 1 || stageId === 2 || stageId === 4 || stageId === 7)) {
             recordKanaAttempt(mcQ.target.id, false, 0);
+            setLastAnsweredChar({ id: mcQ.target.id, kana: mcQ.target.kana });
             setBanner({ tone: 'error', text: `⏱ Waktu habis! ${mcQ.target.kana} = ${mcQ.target.romaji}` });
-            setBannerAnimKey((k) => k + 1);
+            pulseBanner('error');
             setStageHadMistake(true);
             setCombo(0);
             loadNextQuestion(stageId);
           } else if (wordQ && (stageId === 5 || stageId === 6)) {
             setBanner({ tone: 'error', text: `⏱ Waktu habis! ${wordQ.kana} = ${wordQ.romaji}` });
-            setBannerAnimKey((k) => k + 1);
+            pulseBanner('error');
             setStageHadMistake(true);
             setCombo(0);
             loadNextQuestion(stageId);
@@ -565,8 +646,9 @@ export const QuizPage: React.FC = () => {
           isSingleKana: topItem.kana.length === 1,
         });
       }
+      setLastAnsweredChar({ id: topItem.id, kana: topItem.kana });
       setBanner({ tone: 'success', text: `✓ ${topItem.kana} = ${topItem.romaji}` });
-      setBannerAnimKey((k) => k + 1);
+      pulseBanner('success');
 
       if (nextMatched.length >= pairRound.items.length) {
         window.setTimeout(() => advanceProgress(true), 320);
@@ -574,7 +656,7 @@ export const QuizPage: React.FC = () => {
     } else {
       setCombo(0);
       setStageHadMistake(true);
-      setBannerAnimKey((k) => k + 1);
+      pulseBanner('error');
       recordKanaAttempt(botItem.id, false, 0);
       playSfx('wrong', settings.sfxEnabled);
       setBanner({ tone: 'error', text: `× ${botItem.kana} bukan ${topItem.romaji}. Coba lagi.` });
@@ -623,25 +705,37 @@ export const QuizPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-4 pb-12">
       {/* Main Quiz Card */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-6 space-y-6">
-        {/* Top Feedback Banner */}
+      <div translate="no" className="notranslate rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-6 space-y-6">
+        {/* Top Feedback Banner — PERMANENT single DOM node (never stacks!) */}
         <div
-          key={bannerAnimKey}
-          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
+          ref={bannerRef}
+          className={`flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
             banner.tone === 'success'
-              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 animate-success-bounce'
+              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
               : banner.tone === 'error'
-              ? 'bg-rose-500/15 border-rose-500/35 text-rose-400 animate-shake'
+              ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
               : banner.tone === 'info'
-              ? 'bg-amber-500/15 border-amber-500/35 text-amber-300 animate-pop-in'
+              ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
               : 'bg-[var(--bg-canvas)]/70 border-[var(--border-subtle)] text-[var(--text-secondary)]'
           }`}
         >
-          <span className="flex-1 text-center font-jp">{banner.text}</span>
+          <div className="flex-1 flex flex-wrap items-center justify-center gap-2 text-center">
+            <span className="font-jp">{banner.text}</span>
+            {lastAnsweredChar && (banner.tone === 'success' || banner.tone === 'error') && (
+              <button
+                type="button"
+                onClick={() => openKanaModal(lastAnsweredChar.id)}
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[var(--text-primary)] transition cursor-pointer"
+                title="Lihat animasi urutan goresan huruf yang baru dijawab"
+              >
+                Goresan {lastAnsweredChar.kana}
+              </button>
+            )}
+          </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {combo >= 3 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 animate-pop-in">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">
                 <Flame className="w-3.5 h-3.5" />
                 {combo}x
               </span>
@@ -659,9 +753,10 @@ export const QuizPage: React.FC = () => {
           </div>
         </div>
 
+        <div ref={questionBoxRef}>
         {/* STAGE 1, 2, 7: Multiple Choice & Listening */}
         {(stageId === 1 || stageId === 2 || stageId === 7) && mcQ && (
-          <div key={questionSeq} className="space-y-6 animate-question-enter">
+          <div className="space-y-6">
             <div className="flex flex-col items-center justify-center min-h-[120px] gap-2">
               {stageId === 7 ? (
                 <div className="flex flex-col items-center gap-3">
@@ -732,22 +827,13 @@ export const QuizPage: React.FC = () => {
                     onClick={() => {
                       setHintRevealed(true);
                       setBanner({ tone: 'info', text: `Petunjuk: ${mcQ.target.kana} = ${mcQ.target.romaji}` });
-                      setBannerAnimKey((k) => k + 1);
+                      pulseBanner('info');
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     Tampilkan jawaban
                   </button>
-                  {stageId === 1 && (
-                    <button
-                      type="button"
-                      onClick={() => openKanaModal(mcQ.target.id)}
-                      className="text-xs text-[var(--text-muted)] hover:text-[var(--accent)] transition cursor-pointer"
-                    >
-                      Lihat goresan
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -785,28 +871,38 @@ export const QuizPage: React.FC = () => {
             </div>
 
             {isFirstAppearance && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-amber-100 text-amber-950 text-xs font-medium animate-pop-in">
-                <span>Karakter ini baru! Konfirmasi huruf ini dengan mengetuk kartu hijau.</span>
-                <button
-                  type="button"
-                  onClick={() => updateSettings({ showFirstAppearanceHint: false })}
-                  className="px-2.5 py-1 rounded-lg bg-amber-900/15 hover:bg-amber-900/25 font-semibold cursor-pointer"
-                >
-                  Matikan petunjuk baru
-                </button>
+              <div className="space-y-2 px-4 py-3 rounded-xl bg-amber-100 text-amber-950 text-xs font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Karakter ini baru! Ketuk kartu hijau untuk mulai menghafalnya.</span>
+                  <button
+                    type="button"
+                    onClick={() => updateSettings({ showFirstAppearanceHint: false })}
+                    className="px-2.5 py-1 rounded-lg bg-amber-900/15 hover:bg-amber-900/25 font-semibold cursor-pointer"
+                  >
+                    Matikan petunjuk baru
+                  </button>
+                </div>
+                {KANA_MNEMONICS[mcQ.target.id] && (
+                  <div className="pt-1.5 border-t border-amber-900/15 text-amber-900">
+                    <strong>Tips hafal {mcQ.target.kana} ({mcQ.target.romaji}):</strong> {KANA_MNEMONICS[mcQ.target.id]}
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
 
-        {/* STAGE 3: Temukan Pasangan */}
+        {/* STAGE 3: Temukan Pasangan (strictly from user's selected pool!) */}
         {stageId === 3 && pairRound && (
-          <div key={questionSeq} className="space-y-5 py-2 animate-question-enter">
+          <div className="space-y-5 py-2">
             <div className="text-center text-xs text-[var(--text-muted)]">
-              Cocokkan pasangan romaji di atas dengan huruf kana di bawah ({matchedIds.length}/5)
+              Cocokkan pasangan romaji di atas dengan huruf kana di bawah ({matchedIds.length}/{pairRound.items.length})
             </div>
 
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
+            <div
+              className="grid gap-1.5 sm:gap-3"
+              style={{ gridTemplateColumns: `repeat(${pairRound.items.length}, minmax(0, 1fr))` }}
+            >
               {pairRound.topRomaji.map((item) => {
                 const matched = matchedIds.includes(item.id);
                 const selected = selectedTopId === item.id;
@@ -833,7 +929,10 @@ export const QuizPage: React.FC = () => {
               })}
             </div>
 
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
+            <div
+              className="grid gap-1.5 sm:gap-3"
+              style={{ gridTemplateColumns: `repeat(${pairRound.items.length}, minmax(0, 1fr))` }}
+            >
               {pairRound.bottomKana.map((item) => {
                 const matched = matchedIds.includes(item.id);
                 const selected = selectedBottomId === item.id;
@@ -865,12 +964,11 @@ export const QuizPage: React.FC = () => {
         {/* STAGE 4, 5, 6: Typing */}
         {(stageId === 4 || stageId === 5 || stageId === 6) && (
           <form
-            key={questionSeq}
             onSubmit={(e) => {
               e.preventDefault();
               checkTypingMatch(typedAnswer, false);
             }}
-            className="space-y-5 flex flex-col items-center animate-question-enter"
+            className="space-y-5 flex flex-col items-center"
           >
             {stageId === 4 && mcQ && (
               <div className="flex flex-col items-center gap-2">
@@ -893,7 +991,7 @@ export const QuizPage: React.FC = () => {
                   onClick={() => {
                     setHintRevealed(true);
                     setBanner({ tone: 'info', text: `Jawaban: ${mcQ.target.kana} = ${mcQ.target.romaji}` });
-                    setBannerAnimKey((k) => k + 1);
+                    pulseBanner('info');
                   }}
                   className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
@@ -937,7 +1035,7 @@ export const QuizPage: React.FC = () => {
                   onClick={() => {
                     setHintRevealed(true);
                     setBanner({ tone: 'info', text: `Jawaban: ${wordQ.romaji}` });
-                    setBannerAnimKey((k) => k + 1);
+                    pulseBanner('info');
                   }}
                   className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
@@ -974,7 +1072,7 @@ export const QuizPage: React.FC = () => {
 
         {/* STAGE 8 & 9: Guided Stroke Order & Freehand Drawing */}
         {(stageId === 8 || stageId === 9) && drawTarget && (
-          <div key={`${drawTarget.id}-${drawKey}`} className="flex flex-col items-center gap-3 animate-question-enter">
+          <div className="flex flex-col items-center gap-3">
             <div className="flex items-center gap-3">
               <span className="text-xs uppercase tracking-widest px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold">
                 {drawTarget.script}
@@ -998,6 +1096,7 @@ export const QuizPage: React.FC = () => {
             </div>
 
             <StrokeCanvas
+              key={`${drawTarget.id}-${drawKey}`}
               kana={drawTarget.kana}
               mode={stageId === 8 ? 'guided' : 'freehand'}
               sfxEnabled={settings.sfxEnabled}
@@ -1008,6 +1107,7 @@ export const QuizPage: React.FC = () => {
             />
           </div>
         )}
+        </div>
 
         {/* Bottom Stage Progress Bar + << / >> Stage Switcher */}
         <div className="flex items-center gap-2 pt-2">

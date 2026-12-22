@@ -120,13 +120,13 @@ export const StatisticsPage: React.FC = () => {
             <div className="flex-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400">
                 <Flame className="w-3.5 h-3.5" />
-                Buka aplikasi
+                Login harian
               </div>
               <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
                 Total {openStreak.total}
               </div>
               <div className="text-xs text-[var(--text-muted)]">
-                Rentetan {openStreak.current} · terbaik {openStreak.best}
+                Beruntun {openStreak.current} · terbaik {openStreak.best}
               </div>
             </div>
 
@@ -139,7 +139,7 @@ export const StatisticsPage: React.FC = () => {
                 Total {targetStreak.total}
               </div>
               <div className="text-xs text-[var(--text-muted)]">
-                Rentetan {targetStreak.current} · terbaik {targetStreak.best}
+                Beruntun {targetStreak.current} · terbaik {targetStreak.best}
               </div>
             </div>
           </div>

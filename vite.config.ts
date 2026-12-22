@@ -12,6 +12,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'kana-strokes': ['./src/data/kanaStrokes.ts'],
+          'kanji-strokes': ['./src/data/kanjiStrokes.ts'],
           'lpk-data': ['./src/data/lpkData.ts'],
         },
       },

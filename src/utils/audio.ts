@@ -121,8 +121,10 @@ export function pickBestJapaneseVoice(
   if (gender === 'male') {
     const maleMatch = sorted.find(isLikelyMaleVoice);
     if (maleMatch) return { voice: maleMatch, isDistinctGenderMatch: true };
-    // No dedicated male JP voice installed -> pick highest-quality neural voice and apply deeper pitch
-    return { voice: sorted[0], isDistinctGenderMatch: false };
+    // Chrome's cloud "Google 日本語" ignores utterance.pitch completely!
+    // Prefer a local OS Japanese voice (which honors pitch=0.72) if one is available.
+    const localPitchable = sorted.find((v) => v.localService);
+    return { voice: localPitchable ?? sorted[0], isDistinctGenderMatch: false };
   }
 
   const femaleMatch = sorted.find(isLikelyFemaleVoice);
@@ -137,16 +139,21 @@ export function getVoiceCapabilities(): {
   totalJaVoices: number;
   hasDedicatedFemale: boolean;
   hasDedicatedMale: boolean;
+  isCloudSingleVoiceOnly: boolean;
   bestFemaleName: string | null;
   bestMaleName: string | null;
 } {
   const ja = getJapaneseVoices();
   const female = pickBestJapaneseVoice('female');
   const male = pickBestJapaneseVoice('male');
+  const isCloudSingleVoiceOnly =
+    !male.isDistinctGenderMatch &&
+    (ja.length === 0 || ja.every((v) => !v.localService));
   return {
     totalJaVoices: ja.length,
     hasDedicatedFemale: female.isDistinctGenderMatch && female.voice !== null,
     hasDedicatedMale: male.isDistinctGenderMatch && male.voice !== null,
+    isCloudSingleVoiceOnly,
     bestFemaleName: female.voice?.name ?? null,
     bestMaleName: male.voice?.name ?? null,
   };
@@ -233,9 +240,9 @@ export function speakJapaneseAsync(text: string, opts: SpeakOptions = {}): Promi
         utterance.rate = clampedRate;
         utterance.pitch = 1.0;
       } else if (gender === 'male') {
-        // Single-voice browser fallback: noticeably deeper calm male pitch so 2 speakers stay distinct
-        utterance.rate = Math.max(0.65, clampedRate * 0.94);
-        utterance.pitch = 0.78;
+        // Fallback when no dedicated male JP voice is installed
+        utterance.rate = Math.max(0.65, clampedRate * 0.92);
+        utterance.pitch = 0.68;
       } else {
         utterance.rate = clampedRate;
         utterance.pitch = 1.06;

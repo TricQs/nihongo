@@ -6,16 +6,19 @@ import {
   Compass,
   GraduationCap,
   Grid3X3,
+  Languages,
   MessageSquareText,
   Sparkles,
+  Type,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KATAKANA_ITEMS } from '../data/kanaData';
+import { KANJI_N5_LIST } from '../data/kanjiData';
 import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS } from '../data/lpkData';
-import { countMastered } from '../utils/storage';
+import { countMastered, selectAutoCharacters } from '../utils/storage';
 
 export const LpkRoadmapPage: React.FC = () => {
-  const { progress, navigate } = useApp();
+  const { progress, navigate, startQuiz, settings } = useApp();
 
   const metrics = useMemo(() => {
     const hiraBasicIds = HIRAGANA_ITEMS.filter((i) => i.category === 'basic').map((i) => i.id);
@@ -24,7 +27,9 @@ export const LpkRoadmapPage: React.FC = () => {
     const hiraBasicDone = countMastered(progress.kanaStats, hiraBasicIds);
     const kataBasicDone = countMastered(progress.kanaStats, kataBasicIds);
     const allKanaDone = countMastered(progress.kanaStats);
-    const kanaPct = Math.min(100, Math.round(((hiraBasicDone + kataBasicDone) / (hiraBasicIds.length + kataBasicIds.length)) * 100));
+
+    const hiraPct = Math.round((hiraBasicDone / hiraBasicIds.length) * 100);
+    const kataPct = Math.round((kataBasicDone / kataBasicIds.length) * 100);
 
     const vocabMastered = Object.values(progress.lpk.vocabStatus).filter((s) => s === 'mastered').length;
     const vocabPct = Math.round((vocabMastered / ALL_VOCAB_ITEMS.length) * 100);
@@ -32,20 +37,24 @@ export const LpkRoadmapPage: React.FC = () => {
     const grammarDone = progress.lpk.grammarCompleted.length;
     const grammarPct = Math.round((grammarDone / GRAMMAR_CHAPTERS.length) * 100);
 
-    const practiceTotal = SENTENCE_BUILDERS.length + KAIWA_SCENARIOS.length + 3; // +3 nikki goal
+    const practiceTotal = SENTENCE_BUILDERS.length + KAIWA_SCENARIOS.length + 3;
     const practiceDone =
       progress.lpk.sentenceSolved.length +
       progress.lpk.kaiwaCompleted.length +
       Math.min(3, progress.lpk.nikkiEntries.length);
     const practicePct = Math.min(100, Math.round((practiceDone / practiceTotal) * 100));
 
-    const readiness = Math.round((kanaPct + vocabPct + grammarPct + practicePct) / 4);
+    const kanjiDone = (progress.lpk.kanjiMastered ?? []).length;
+    const kanjiPct = Math.round((kanjiDone / KANJI_N5_LIST.length) * 100);
+
+    const overall = Math.round((hiraPct + kataPct + vocabPct + grammarPct + practicePct + kanjiPct) / 6);
 
     return {
       hiraBasicDone,
       kataBasicDone,
       allKanaDone,
-      kanaPct,
+      hiraPct,
+      kataPct,
       vocabMastered,
       vocabPct,
       grammarDone,
@@ -53,96 +62,208 @@ export const LpkRoadmapPage: React.FC = () => {
       practiceDone,
       practiceTotal,
       practicePct,
-      readiness,
+      kanjiDone,
+      kanjiPct,
+      overall,
     };
   }, [progress]);
+
+  // Smart Next-Step Recommendation for complete beginners
+  const nextRecommendation = useMemo(() => {
+    if (metrics.hiraPct < 80) {
+      return {
+        badge: 'Langkah Terbaik Sekarang · Tahap 1',
+        title: 'Mulai Hafalkan 46 Hiragana Dasar (5 Huruf Dulu)',
+        desc: 'Jangan terburu-buru. Buka Tabel Kana untuk melihat animasi goresan + jembatan keledai, lalu latih otomatis 5 huruf per baris sampai hafal di luar kepala.',
+        ctaLabel: 'Latih Hiragana Otomatis Sekarang',
+        action: () =>
+          startQuiz({
+            chars: selectAutoCharacters(progress.kanaStats),
+            stages: settings.enabledStages.length ? settings.enabledStages : [1, 2, 3, 4],
+            startStage: 1,
+            label: 'Mode Otomatis SRS',
+          }),
+      };
+    }
+    if (metrics.kataPct < 80) {
+      return {
+        badge: 'Langkah Terbaik Sekarang · Tahap 2',
+        title: 'Lanjutkan ke 46 Katakana Dasar',
+        desc: 'Hiragana dasarmu sudah kuat! Sekarang kuasai Katakana agar bisa membaca nama, kata serapan, menu, dan kosakata modern Jepang.',
+        ctaLabel: 'Pilih & Latih Katakana',
+        action: () => navigate('home'),
+      };
+    }
+    if (metrics.vocabPct < 60) {
+      return {
+        badge: 'Langkah Terbaik Sekarang · Tahap 3',
+        title: 'Hafalkan Kosakata Dasar Bab 0–10',
+        desc: 'Gunakan Flashcard 3D dan Kuis per bab. Kuasai minimal 10–15 kata per hari sebelum menyusun kalimat.',
+        ctaLabel: 'Buka Kosakata per Bab',
+        action: () => navigate('vocab'),
+      };
+    }
+    if (metrics.grammarPct < 70) {
+      return {
+        badge: 'Langkah Terbaik Sekarang · Tahap 4',
+        title: 'Pahami Pola Kalimat & Partikel N5',
+        desc: 'Pelajari partikel inti (は, が, を, に, で, へ) dan kerjakan latihan partikel langsung di tiap bab.',
+        ctaLabel: 'Buka Pola Kalimat N5',
+        action: () => navigate('grammar'),
+      };
+    }
+    if (metrics.practicePct < 70) {
+      return {
+        badge: 'Langkah Terbaik Sekarang · Tahap 5',
+        title: 'Praktik Susun Kalimat, Roleplay & Nikki',
+        desc: 'Ubah teori jadi kebiasaan aktif: susun kalimat, latih percakapan 2 suara, dan tulis 2–3 kalimat catatan harian.',
+        ctaLabel: 'Mulai Praktik Aktif',
+        action: () => navigate('practice'),
+      };
+    }
+    return {
+      badge: 'Langkah Terbaik Sekarang · Tahap 6',
+      title: 'Kuasai 50 Kanji Dasar N5',
+      desc: 'Tingkatkan kemampuan membacamu ke level berikutnya dengan 50 Kanji inti lengkap animasi goresan & contoh kata nyata.',
+      ctaLabel: 'Buka 50 Kanji Dasar',
+      action: () => navigate('kanji'),
+    };
+  }, [metrics, navigate, progress.kanaStats, settings.enabledStages, startQuiz]);
 
   const steps = [
     {
       num: 1,
-      title: 'Kuasai Huruf Hiragana & Katakana',
-      tag: 'Fondasi Wajib Ujian Awal',
-      desc: 'Pelajari cara baca sekaligus urutan tulis animasi untuk 46 Hiragana dasar & 46 Katakana dasar, lalu lanjut ke Dakuten dan Yōon. Ini syarat utama sebelum masuk materi buku.',
-      stat: `${metrics.hiraBasicDone}/46 Hiragana dasar · ${metrics.kataBasicDone}/46 Katakana dasar (${metrics.allKanaDone}/${ALL_KANA_ITEMS.length} total)`,
-      pct: metrics.kanaPct,
+      title: 'Kuasai Hiragana (46 Huruf Dasar)',
+      tag: 'Fondasi Pertama · Wajib',
+      desc: 'Huruf utama bahasa Jepang. Pelajari 1 baris (5 huruf) setiap sesi menggunakan jembatan keledai dan animasi urutan goresan, lalu kunci lewat kuis.',
+      stat: `${metrics.hiraBasicDone} / 46 Hiragana dasar dikuasai`,
+      pct: metrics.hiraPct,
       icon: <Grid3X3 className="w-5 h-5" />,
       actions: [
         { label: 'Buka Tabel Kana', onClick: () => navigate('kana-table'), primary: false },
-        { label: 'Mulai Kuis Kana', onClick: () => navigate('home'), primary: true },
+        { label: 'Latihan Kana', onClick: () => navigate('home'), primary: true },
       ],
     },
     {
       num: 2,
-      title: 'Hafalkan Kosakata Dasar per Bab (N5)',
-      tag: 'Minna no Nihongo Bab 0–10',
-      desc: 'Hafalkan kosakata per bab sebelum masuk pola kalimatnya. Gunakan mode Flashcard 3D, dengarkan audio pelafalan asli, dan uji lewat Kuis Kosakata agar menempel di kepala.',
-      stat: `${metrics.vocabMastered} / ${ALL_VOCAB_ITEMS.length} kosakata ditandai hafal`,
-      pct: metrics.vocabPct,
-      icon: <BookOpen className="w-5 h-5" />,
-      actions: [{ label: 'Buka Kosakata per Bab', onClick: () => navigate('vocab'), primary: true }],
+      title: 'Kuasai Katakana & Bunyi Lanjutan (231 Kana)',
+      tag: 'Kata Serapan, Dakuten & Yōon',
+      desc: 'Katakana digunakan untuk kata serapan asing, nama negara, dan menu. Dilanjut bunyi bersuara (が・ざ・だ・ば・ぱ) dan gabungan (きゃ・しゃ・ちゃ).',
+      stat: `${metrics.kataBasicDone}/46 Katakana dasar · ${metrics.allKanaDone}/${ALL_KANA_ITEMS.length} total Kana`,
+      pct: metrics.kataPct,
+      icon: <Sparkles className="w-5 h-5" />,
+      actions: [{ label: 'Latih Katakana & Lanjutan', onClick: () => navigate('home'), primary: true }],
     },
     {
       num: 3,
-      title: 'Pelajari Pola Kalimat Dasar N5',
-      tag: 'Tata Bahasa & Partikel',
-      desc: 'Pahami fungsi partikel (は, が, を, に, で, へ, と, の, から, まで) dan perubahan kata kerja bentuk ます serta kata sifat い/な langsung dari inti Minna no Nihongo N5.',
-      stat: `${metrics.grammarDone} / ${GRAMMAR_CHAPTERS.length} bab pola kalimat selesai`,
-      pct: metrics.grammarPct,
-      icon: <GraduationCap className="w-5 h-5" />,
-      actions: [{ label: 'Belajar Pola Kalimat', onClick: () => navigate('grammar'), primary: true }],
+      title: 'Hafalkan Kosakata Dasar per Bab (N5)',
+      tag: 'Minna no Nihongo Bab 0–10',
+      desc: 'Hafalkan kosakata per bab sebelum masuk pola kalimat. Tersedia audio penutur Jepang, Flashcard 3D bolak-balik, dan Kuis per bab.',
+      stat: `${metrics.vocabMastered} / ${ALL_VOCAB_ITEMS.length} kosakata hafal`,
+      pct: metrics.vocabPct,
+      icon: <BookOpen className="w-5 h-5" />,
+      actions: [{ label: 'Buka Kosakata Bab', onClick: () => navigate('vocab'), primary: true }],
     },
     {
       num: 4,
-      title: 'Latihan Menyusun Kalimat, Percakapan & Nikki',
-      tag: 'Output Aktif & Bicara',
-      desc: 'Biasakan merangkai kalimat sendiri (Sentence Builder), latih dialog nyata LPK (Kaiwa Roleplay), dan tulis catatan harian singkat (Nikki) dengan konverter Romaji → Kana otomatis.',
-      stat: `${progress.lpk.sentenceSolved.length}/${SENTENCE_BUILDERS.length} kalimat · ${progress.lpk.kaiwaCompleted.length}/${KAIWA_SCENARIOS.length} kaiwa · ${progress.lpk.nikkiEntries.length} nikki`,
+      title: 'Pahami Pola Kalimat & Partikel Dasar N5',
+      tag: 'Tata Bahasa Inti',
+      desc: 'Pahami cara kerja partikel (は, が, を, に, で, へ, と, の, から, まで), perubahan kata kerja sopan (ます), dan kata sifat い/な dengan latihan langsung.',
+      stat: `${metrics.grammarDone} / ${GRAMMAR_CHAPTERS.length} bab tata bahasa selesai`,
+      pct: metrics.grammarPct,
+      icon: <GraduationCap className="w-5 h-5" />,
+      actions: [{ label: 'Pelajari Pola Kalimat', onClick: () => navigate('grammar'), primary: true }],
+    },
+    {
+      num: 5,
+      title: 'Latihan Merangkai Kalimat, Percakapan & Nikki',
+      tag: 'Output Bicara & Menulis',
+      desc: 'Susun kata acak jadi kalimat utuh, berlatih dialog 2 suara (Wanita & Pria) dengan mode Roleplay interaktif, dan tulis catatan harian (Nikki).',
+      stat: `${progress.lpk.sentenceSolved.length}/${SENTENCE_BUILDERS.length} kalimat · ${progress.lpk.kaiwaCompleted.length}/${KAIWA_SCENARIOS.length} dialog · ${progress.lpk.nikkiEntries.length} nikki`,
       pct: metrics.practicePct,
       icon: <MessageSquareText className="w-5 h-5" />,
-      actions: [{ label: 'Mulai Latihan & Nikki', onClick: () => navigate('practice'), primary: true }],
+      actions: [
+        { label: 'Buka Terjemahan', onClick: () => navigate('translate'), primary: false },
+        { label: 'Mulai Latihan & Dialog', onClick: () => navigate('practice'), primary: true },
+      ],
+    },
+    {
+      num: 6,
+      title: 'Kuasai 50 Kanji Dasar N5',
+      tag: 'Membaca Teks Jepang Nyata',
+      desc: 'Pelajari 50 Kanji paling sering dipakai (angka, hari, waktu, arah, alam, kata kerja inti) lengkap animasi urutan goresan, cara ingat, & kuis Kanji.',
+      stat: `${metrics.kanjiDone} / ${KANJI_N5_LIST.length} Kanji dasar hafal`,
+      pct: metrics.kanjiPct,
+      icon: <Type className="w-5 h-5" />,
+      actions: [{ label: 'Pelajari 50 Kanji Dasar', onClick: () => navigate('kanji'), primary: true }],
     },
   ];
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 pb-12">
-      {/* Header Readiness Card */}
+      {/* Overall Mastery Header */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
               <Compass className="w-4 h-4" />
-              Kurikulum Otodidak Sebelum Masuk LPK Jepang
+              Panduan Terstruktur · Dari Nol Sampai Jago
             </div>
             <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-              Peta Belajar N5 dari Nol Sampai Siap Kelas
+              Jalur Belajar Bahasa Jepang
             </h1>
-            <p className="text-sm text-[var(--text-secondary)] max-w-2xl">
-              Ikuti 4 tahap berurutan ini dari rumah agar saat masuk LPK nanti kamu tidak tertinggal dan bisa langsung melangkah lebih cepat.
+            <p className="text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              Ikuti 6 langkah berurutan dari nol tanpa bingung mau mulai dari mana. Tidak perlu buru-buru — fokus pelan tapi konsisten setiap hari agar benar-benar hafal.
             </p>
           </div>
 
-          <div className="shrink-0 flex flex-col items-center justify-center px-5 py-3.5 rounded-2xl border border-[var(--accent)]/35 bg-[var(--accent-soft)]">
+          <div className="shrink-0 flex flex-col items-center justify-center px-5 py-3.5 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              Kesiapan LPK
+              Total Progres
             </span>
-            <span className="text-3xl font-extrabold text-[var(--accent)] mt-0.5">{metrics.readiness}%</span>
+            <span className="text-3xl font-extrabold text-[var(--accent)] mt-0.5">{metrics.overall}%</span>
           </div>
         </div>
 
         <div className="h-2.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
           <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{ width: `${metrics.readiness}%`, backgroundColor: 'var(--accent)' }}
+            className="h-full rounded-full transition-[width] duration-500"
+            style={{ width: `${metrics.overall}%`, backgroundColor: 'var(--accent)' }}
           />
         </div>
       </div>
 
-      {/* 4 Foundation Steps */}
-      <div className="space-y-4">
+      {/* Smart Next-Step Recommendation Card */}
+      <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/55 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+            {nextRecommendation.badge}
+          </div>
+          <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+            {nextRecommendation.title}
+          </h2>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-xl">
+            {nextRecommendation.desc}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={nextRecommendation.action}
+          className="tactile-tile inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold text-white shrink-0 cursor-pointer"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          {nextRecommendation.ctaLabel}
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* 6 Clear Steps */}
+      <div className="space-y-3.5">
         {steps.map((s) => (
           <div
             key={s.num}
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3.5"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3.5"
           >
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="flex items-start gap-3.5">
@@ -150,20 +271,20 @@ export const LpkRoadmapPage: React.FC = () => {
                   className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 font-bold ${
                     s.pct >= 100
                       ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                      : 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/30'
+                      : 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]'
                   }`}
                 >
                   {s.pct >= 100 ? <CheckCircle2 className="w-5 h-5" /> : s.icon}
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[var(--accent)]">TAHAP {s.num}</span>
+                    <span className="text-xs font-bold text-[var(--accent)]">LANGKAH {s.num}</span>
                     <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                       {s.tag}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] mt-0.5">{s.title}</h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">{s.desc}</p>
+                  <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mt-0.5">{s.title}</h2>
+                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">{s.desc}</p>
                 </div>
               </div>
 
@@ -175,7 +296,7 @@ export const LpkRoadmapPage: React.FC = () => {
             <div className="space-y-1.5">
               <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full rounded-full transition-[width] duration-400"
                   style={{
                     width: `${s.pct}%`,
                     backgroundColor: s.pct >= 100 ? '#10b981' : 'var(--accent)',
@@ -190,7 +311,7 @@ export const LpkRoadmapPage: React.FC = () => {
                       key={act.label}
                       type="button"
                       onClick={act.onClick}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      className={`tactile-tile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
                         act.primary
                           ? 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white'
                           : 'bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
@@ -207,24 +328,33 @@ export const LpkRoadmapPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Tips rutin belajar otodidak */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
-        <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)] mb-2">
-          <Sparkles className="w-4 h-4 text-[var(--accent)]" />
-          Rutinitas Harian Rekomendasi (30–45 Menit/Hari)
+      {/* Quick Utility & Daily Routine */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+            <Sparkles className="w-4 h-4 text-[var(--accent)]" />
+            Pola Latihan Santai 20–30 Menit / Hari (Anti Bosan)
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('translate')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+          >
+            <Languages className="w-3.5 h-3.5" /> Buka Terjemahan ID ⇄ JP
+          </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[var(--text-secondary)]">
           <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/65 border border-[var(--border-subtle)]">
-            <div className="font-bold text-[var(--text-primary)] mb-1">10 Menit · Pemanasan Kana</div>
-            Selesaikan target 50 jawaban benar di Kuis Kana + 1 ronde Tahap 8/9 (tulis guratan).
+            <div className="font-bold text-[var(--text-primary)] mb-1">10 Menit · Huruf Kana</div>
+            Pakai Mode Otomatis (5 huruf per baris) + cek jembatan keledai &amp; animasi tulis di Tabel Kana.
           </div>
           <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/65 border border-[var(--border-subtle)]">
-            <div className="font-bold text-[var(--text-primary)] mb-1">15 Menit · 1 Bab Kosakata &amp; Pola</div>
-            Hafalkan 10–15 kata lewat Flashcard 3D lalu kerjakan latihan partikel bab tersebut.
+            <div className="font-bold text-[var(--text-primary)] mb-1">10 Menit · Kosakata &amp; Pola</div>
+            Hafalkan 10 kata lewat Flashcard 3D lalu kerjakan latihan partikel &amp; 3 Kanji dasar baru.
           </div>
           <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/65 border border-[var(--border-subtle)]">
-            <div className="font-bold text-[var(--text-primary)] mb-1">10 Menit · Output Kalimat &amp; Nikki</div>
-            Susun 3 kalimat, tirukan 1 dialog Kaiwa dengan suara lantang, lalu tulis 2 kalimat Nikki.
+            <div className="font-bold text-[var(--text-primary)] mb-1">5–10 Menit · Praktik Aktif</div>
+            Susun 2 kalimat, coba 1 dialog Roleplay dengan suara lantang, atau tulis 2 kalimat Nikki.
           </div>
         </div>
       </div>

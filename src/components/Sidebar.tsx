@@ -14,6 +14,7 @@ import {
   Moon,
   Settings,
   Sun,
+  Type,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AccentColor, AppRoute } from '../types';
@@ -21,11 +22,11 @@ import { AccentColor, AppRoute } from '../types';
 const ACCENT_ORDER: AccentColor[] = ['emerald', 'sky', 'crimson', 'amber', 'teal'];
 
 const STUDY_TIPS = [
-  'Tekan angka 1–4 pada keyboard untuk menjawab pilihan ganda lebih cepat.',
-  'Klik huruf mana saja di Tabel Kana untuk melihat animasi goresan & pelafalan.',
-  'Hafalkan kosakata per bab sebelum masuk pola kalimat Minna no Nihongo.',
-  'Tulis 2–3 kalimat Nikki setiap hari agar pola kalimat N5 cepat menempel.',
-  'Buat grup kustom untuk melatih huruf yang sering tertukar seperti シ ツ ソ ン.',
+  'Mulai dari menu "Jalur Belajar" jika bingung harus belajar apa dulu dari nol.',
+  'Gunakan Mode Otomatis di Latihan Kana — dimulai dari 5 huruf saja agar cepat hafal!',
+  'Klik huruf di Tabel Kana untuk melihat animasi goresan, suara, & jembatan keledainya.',
+  'Tekan angka 1–4 pada keyboard untuk menjawab kuis pilihan ganda lebih cepat.',
+  'Tulis 2–3 kalimat Nikki setiap hari agar pola kalimat N5 menempel di ingatan.',
 ];
 
 interface SidebarProps {
@@ -46,23 +47,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
     updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' });
   };
 
-  const kanaNav: { id: AppRoute; label: string; icon: React.ReactNode }[] = useMemo(
+  const mainNav: { id: AppRoute; label: string; icon: React.ReactNode; badge?: string }[] = useMemo(
     () => [
+      { id: 'lpk-roadmap', label: 'Jalur Belajar', icon: <Compass className="w-[18px] h-[18px]" />, badge: 'Mulai' },
       { id: 'home', label: 'Latihan Kana', icon: <Home className="w-[18px] h-[18px]" /> },
-      { id: 'kana-table', label: 'Tabel kana', icon: <Grid3X3 className="w-[18px] h-[18px]" /> },
+      { id: 'kana-table', label: 'Tabel Kana', icon: <Grid3X3 className="w-[18px] h-[18px]" /> },
       { id: 'statistics', label: 'Statistik', icon: <BarChart3 className="w-[18px] h-[18px]" /> },
-      { id: 'settings', label: 'Pengaturan', icon: <Settings className="w-[18px] h-[18px]" /> },
     ],
     []
   );
 
-  const lpkNav: { id: AppRoute; label: string; icon: React.ReactNode; badge?: string }[] = useMemo(
+  const curriculumNav: { id: AppRoute; label: string; icon: React.ReactNode; badge?: string }[] = useMemo(
     () => [
-      { id: 'lpk-roadmap', label: 'Jalur LPK', icon: <Compass className="w-[18px] h-[18px]" />, badge: 'N5' },
       { id: 'vocab', label: 'Kosakata Bab', icon: <BookOpen className="w-[18px] h-[18px]" /> },
       { id: 'grammar', label: 'Pola Kalimat', icon: <GraduationCap className="w-[18px] h-[18px]" /> },
-      { id: 'practice', label: 'Kalimat & Nikki', icon: <MessageSquareText className="w-[18px] h-[18px]" /> },
+      { id: 'kanji', label: 'Kanji Dasar', icon: <Type className="w-[18px] h-[18px]" />, badge: '50' },
+      { id: 'practice', label: 'Kalimat & Kaiwa', icon: <MessageSquareText className="w-[18px] h-[18px]" /> },
       { id: 'translate', label: 'Terjemahan', icon: <Languages className="w-[18px] h-[18px]" /> },
+      { id: 'settings', label: 'Pengaturan', icon: <Settings className="w-[18px] h-[18px]" /> },
     ],
     []
   );
@@ -111,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
         {/* Brand */}
         <button
           type="button"
-          onClick={() => navigate('home')}
+          onClick={() => navigate('lpk-roadmap')}
           className={`flex items-center gap-2.5 px-2 py-2 mb-3 rounded-xl hover:bg-[var(--bg-hover)]/45 transition cursor-pointer ${
             collapsed ? 'justify-center' : ''
           }`}
@@ -122,33 +124,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
               <div className="text-base font-bold tracking-tight text-[var(--text-primary)] leading-tight">
                 Nihongo Desu
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">Gratis · Tanpa Batas</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Nol → Master · Gratis</div>
             </div>
           )}
         </button>
 
-        {/* Kana Section */}
+        {/* Primary Menu (Jalur Belajar prioritized #1!) */}
         <div className="space-y-1">
           {!collapsed && (
             <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Kana
+              Utama
             </div>
           )}
-          {kanaNav.map(renderNavBtn)}
+          {mainNav.map(renderNavBtn)}
         </div>
 
-        {/* LPK Section */}
-        <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] space-y-1">
+        {/* Structured Japanese Curriculum */}
+        <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] space-y-1">
           {!collapsed && (
             <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Persiapan LPK Jepang
+              Materi &amp; Praktik (N5)
             </div>
           )}
-          {lpkNav.map(renderNavBtn)}
+          {curriculumNav.map(renderNavBtn)}
         </div>
 
         {/* Theme + Accent Cycler */}
-        <div className="mt-5 pt-4 border-t border-[var(--border-subtle)]">
+        <div className="mt-4 pt-4 border-t border-[var(--border-subtle)]">
           <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : 'justify-between px-1'}`}>
             <button
               type="button"
@@ -188,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
           <button
             type="button"
             onClick={() => setTipIndex((i) => (i + 1) % STUDY_TIPS.length)}
-            className="mt-auto pt-5 text-left group cursor-pointer"
+            className="mt-auto pt-4 text-left group cursor-pointer"
             title="Klik untuk tips berikutnya"
           >
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] group-hover:border-[var(--border-strong)] transition">

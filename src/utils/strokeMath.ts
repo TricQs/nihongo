@@ -1,4 +1,5 @@
 import { KANA_STROKES } from '../data/kanaStrokes';
+import { KANJI_STROKES } from '../data/kanjiStrokes';
 
 export interface RenderStroke {
   d: string;
@@ -17,7 +18,7 @@ export interface Point2D {
  * ordered SVG stroke descriptors inside a unified 109x109 viewBox.
  */
 export function getKanaRenderStrokes(kana: string): RenderStroke[] {
-  const direct = KANA_STROKES[kana];
+  const direct = KANA_STROKES[kana] ?? KANJI_STROKES[kana];
   if (direct && direct.length > 0) {
     return direct.map((d) => ({ d, strokeScale: 1 }));
   }

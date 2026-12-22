@@ -105,9 +105,11 @@ export const KanaTablePage: React.FC = () => {
         {/* Header & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3.5 mb-4 sm:mb-5">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">Tabel kana</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              Tabel Kana (Hiragana &amp; Katakana)
+            </h1>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">
-              Disusun sejajar mengikuti kolom vokal (a · i · u · e · o). Ketuk huruf untuk melihat animasi goresan dan mendengar pelafalannya.
+              &ldquo;Kana&rdquo; adalah sebutan resmi untuk gabungan huruf Hiragana &amp; Katakana. Disusun sejajar mengikuti kolom vokal (a · i · u · e · o) — ketuk huruf mana saja untuk melihat animasi goresan, jembatan keledai, dan suaranya.
             </p>
           </div>
 
@@ -183,7 +185,10 @@ export const KanaTablePage: React.FC = () => {
         </div>
 
         {/* Vowel-Aligned Kana Matrix */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-2 sm:p-4 space-y-2 sm:space-y-2.5">
+        <div
+          translate="no"
+          className="notranslate rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-2 sm:p-4 space-y-2 sm:space-y-2.5"
+        >
           {/* Script + Vowel Column Headers */}
           <div
             className={`grid pb-2 border-b border-[var(--border-subtle)] ${

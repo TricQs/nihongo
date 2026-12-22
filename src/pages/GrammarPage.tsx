@@ -98,7 +98,7 @@ export const GrammarPage: React.FC = () => {
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300">
                   <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Tips LPK:</strong> {p.lpkTip}
+                    <strong>Tips Penting:</strong> {p.lpkTip}
                   </span>
                 </div>
               )}

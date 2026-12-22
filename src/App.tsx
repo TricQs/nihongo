@@ -14,6 +14,7 @@ import {
   Moon,
   Settings,
   Sun,
+  Type,
   Volume2,
   VolumeX,
   X,
@@ -41,6 +42,9 @@ const VocabPage = lazy(() =>
 );
 const GrammarPage = lazy(() =>
   import('./pages/GrammarPage').then((m) => ({ default: m.GrammarPage }))
+);
+const KanjiPage = lazy(() =>
+  import('./pages/KanjiPage').then((m) => ({ default: m.KanjiPage }))
 );
 const PracticePage = lazy(() =>
   import('./pages/PracticePage').then((m) => ({ default: m.PracticePage }))
@@ -125,6 +129,8 @@ const AppShell: React.FC = () => {
         return <VocabPage />;
       case 'grammar':
         return <GrammarPage />;
+      case 'kanji':
+        return <KanjiPage />;
       case 'practice':
         return <PracticePage />;
       case 'translate':
@@ -217,9 +223,9 @@ const AppShell: React.FC = () => {
       <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 pb-safe bg-[var(--bg-sidebar)]/95 backdrop-blur-md border-t border-[var(--border-subtle)]">
         <div className="h-16 px-1.5 grid grid-cols-5 items-center">
           {([
+            { id: 'lpk-roadmap', label: 'Jalur', icon: Compass },
             { id: 'home', label: 'Kuis', icon: Home },
             { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
-            { id: 'lpk-roadmap', label: 'LPK N5', icon: Compass },
             { id: 'translate', label: 'Translate', icon: Languages },
             { id: 'statistics', label: 'Statistik', icon: BarChart3 },
           ] as const).map((item) => {
@@ -267,13 +273,13 @@ const AppShell: React.FC = () => {
             </div>
 
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 pt-2">
-              Kana
+              Utama
             </div>
             {([
+              ['lpk-roadmap', 'Jalur Belajar (Nol → Master)', Compass],
               ['home', 'Latihan Kana', Home],
-              ['kana-table', 'Tabel kana', Grid3X3],
+              ['kana-table', 'Tabel Kana', Grid3X3],
               ['statistics', 'Statistik', BarChart3],
-              ['settings', 'Pengaturan', Settings],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
@@ -289,14 +295,15 @@ const AppShell: React.FC = () => {
             ))}
 
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 pt-3 border-t border-[var(--border-subtle)]">
-              Persiapan LPK Jepang (N5)
+              Materi &amp; Praktik (N5)
             </div>
             {([
-              ['lpk-roadmap', 'Jalur LPK', Compass],
               ['vocab', 'Kosakata Bab', BookOpen],
               ['grammar', 'Pola Kalimat', GraduationCap],
+              ['kanji', 'Kanji Dasar (50)', Type],
               ['practice', 'Kalimat, Kaiwa & Nikki', MessageSquareText],
               ['translate', 'Terjemahan ID ⇄ JP', Languages],
+              ['settings', 'Pengaturan', Settings],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}

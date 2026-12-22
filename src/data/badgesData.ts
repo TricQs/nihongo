@@ -1,24 +1,24 @@
 import { BadgeDef } from '../types';
 
 export const BADGE_CATEGORY_LABELS: Record<BadgeDef['category'], string> = {
-  open_streak: 'Rentetan buka aplikasi',
-  target_streak: 'Rentetan target tercapai',
+  open_streak: 'Login harian beruntun',
+  target_streak: 'Target harian beruntun',
   kana: 'Penguasaan Kana',
   stage: 'Tahap Kuis',
   practice: 'Latihan',
-  lpk: 'Persiapan LPK Jepang',
+  lpk: 'Bahasa Jepang N5',
 };
 
 export const BADGES: BadgeDef[] = [
   // Open streak
-  { id: 'open-3', category: 'open_streak', name: '3 Hari Rutin', description: 'Buka aplikasi 3 hari berturut-turut', icon: '🌱' },
-  { id: 'open-7', category: 'open_streak', name: 'Seminggu Konsisten', description: 'Buka aplikasi 7 hari berturut-turut', icon: '🔥' },
-  { id: 'open-30', category: 'open_streak', name: 'Sebulan Disiplin', description: 'Buka aplikasi 30 hari berturut-turut', icon: '⚡' },
+  { id: 'open-3', category: 'open_streak', name: '3 Hari Rutin', description: 'Login harian 3 hari berturut-turut', icon: '🌱' },
+  { id: 'open-7', category: 'open_streak', name: 'Seminggu Konsisten', description: 'Login harian 7 hari berturut-turut', icon: '🔥' },
+  { id: 'open-30', category: 'open_streak', name: 'Sebulan Disiplin', description: 'Login harian 30 hari berturut-turut', icon: '⚡' },
 
   // Target streak
   { id: 'target-1', category: 'target_streak', name: 'Target Pertama', description: 'Capai target harian pertamamu', icon: '🎯' },
   { id: 'target-7', category: 'target_streak', name: '7 Hari Target', description: 'Capai target harian 7 hari berturut-turut', icon: '🏆' },
-  { id: 'target-30', category: 'target_streak', name: 'Mental LPK', description: 'Capai target harian 30 hari berturut-turut', icon: '👑' },
+  { id: 'target-30', category: 'target_streak', name: 'Disiplin Baja', description: 'Capai target harian 30 hari berturut-turut', icon: '👑' },
 
   // Kana mastery
   { id: 'kana-first-row', category: 'kana', name: 'Baris Pertama', description: 'Kuasai seluruh baris あ い う え お', icon: 'あ' },
@@ -45,9 +45,11 @@ export const BADGES: BadgeDef[] = [
   { id: 'practice-100-stages', category: 'practice', name: '100 Tahap', description: 'Selesaikan total 100 tahap latihan', icon: '💯' },
   { id: 'practice-1000-correct', category: 'practice', name: '1.000 Benar', description: 'Kumpulkan 1.000 jawaban benar', icon: '🚀' },
 
-  // LPK Prep
+  // Materi Bahasa Jepang N5
   { id: 'lpk-vocab-50', category: 'lpk', name: 'Hafal 50 Kosakata', description: 'Tandai 50 kosakata dasar N5 sebagai hafal', icon: '📚' },
   { id: 'lpk-grammar-5', category: 'lpk', name: 'Paham Pola N5', description: 'Selesaikan 5 bab pola kalimat Minna no Nihongo', icon: '🧩' },
   { id: 'lpk-sentence-10', category: 'lpk', name: 'Perangkai Kalimat', description: 'Susun 10 kalimat bahasa Jepang dengan benar', icon: '💬' },
   { id: 'lpk-nikki-1', category: 'lpk', name: 'Penulis Nikki', description: 'Tulis catatan harian bahasa Jepang pertamamu', icon: '📓' },
+  { id: 'lpk-kanji-10', category: 'lpk', name: '10 Kanji Dasar', description: 'Hafalkan 10 Kanji dasar level N5', icon: '漢' },
+  { id: 'lpk-kanji-50', category: 'lpk', name: 'Master 50 Kanji N5', description: 'Kuasai seluruh 50 Kanji dasar N5', icon: '🏯' },
 ];

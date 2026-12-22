@@ -23,12 +23,11 @@ import { KanaGroupDef, QuizStageId } from '../types';
 import {
   computeStreaks,
   countMastered,
+  getAutoStudySummary,
+  getCurrentWeekDateKeys,
   getDateKey,
-  getPastDateKeys,
   resolveSelectedCharacters,
 } from '../utils/storage';
-
-const DAY_LABELS = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
 
 export const HomePage: React.FC = () => {
   const {
@@ -64,7 +63,8 @@ export const HomePage: React.FC = () => {
 
   const openStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
   const targetStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
-  const last7Keys = useMemo(() => getPastDateKeys(7), []);
+  const currentWeek = useMemo(() => getCurrentWeekDateKeys(), []);
+  const autoSummary = useMemo(() => getAutoStudySummary(progress.kanaStats), [progress.kanaStats]);
 
   const hiraganaMasteredPct = useMemo(() => {
     const m = countMastered(progress.kanaStats, HIRAGANA_ITEMS.map((i) => i.id));
@@ -261,12 +261,20 @@ export const HomePage: React.FC = () => {
           </button>
           <div className="pr-8">
             <h1 className="text-xl font-bold text-[var(--text-primary)]">
-              Belajar Hiragana, Katakana &amp; Persiapan LPK Jepang
+              Belajar Bahasa Jepang dari Nol Sampai Jago
             </h1>
             <p className="text-sm text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-              Semua 9 tahap kuis (pilihan ganda, audio, urutan goresan, hingga gambar bebas) terbuka 100% gratis. Lanjutkan ke Kosakata, Pola Kalimat Minna no Nihongo N5, dan Latihan Nikki dari menu kiri.
+              Mulai dari hafalan Hiragana &amp; Katakana lengkap jembatan keledai dan animasi goresan, lalu lanjut ke Kosakata, Pola Kalimat N5, 50 Kanji Dasar, Percakapan, dan Terjemahan — 100% gratis.
             </p>
             <div className="mt-3.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('lpk-roadmap')}
+                className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                Buka Jalur Belajar (Dari Nol → Master)
+              </button>
               <button
                 type="button"
                 onClick={() => navigate('kana-table')}
@@ -274,25 +282,17 @@ export const HomePage: React.FC = () => {
               >
                 Buka Tabel Kana
               </button>
-              <button
-                type="button"
-                onClick={() => navigate('lpk-roadmap')}
-                className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] cursor-pointer"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                Jalur Persiapan LPK
-              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Rentetan & Target Harian */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+      {/* Login Harian (Senin -> Minggu) & Target Harian */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Flame className="w-5 h-5 text-[var(--accent)]" />
-            <h2 className="text-base font-bold text-[var(--text-primary)]">Rentetan</h2>
+            <h2 className="text-base font-bold text-[var(--text-primary)]">Login Harian</h2>
           </div>
           <div className="text-xs font-semibold text-[var(--text-secondary)]">
             Target hari ini:{' '}
@@ -316,26 +316,27 @@ export const HomePage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
             <div className="flex items-center justify-between text-xs mb-2.5">
-              <span className="font-semibold text-[var(--text-primary)]">Buka aplikasi</span>
+              <span className="font-semibold text-[var(--text-primary)]">Login harian (Sen–Min)</span>
               <span className="text-[var(--text-muted)]">
-                Rentetan <strong className="text-amber-400">{openStreak.current}</strong> · terbaik {openStreak.best}
+                Beruntun <strong className="text-amber-400">{openStreak.current}</strong> · terbaik {openStreak.best}
               </span>
             </div>
             <div className="grid grid-cols-7 gap-1.5">
-              {last7Keys.map((key) => {
-                const d = new Date(`${key}T00:00:00`);
-                const label = DAY_LABELS[d.getDay()];
-                const active = !!progress.dailyActivity[key]?.opened;
-                const isToday = key === todayKey;
+              {currentWeek.map((day) => {
+                const active = !!progress.dailyActivity[day.key]?.opened;
                 return (
-                  <div key={key} className="flex flex-col items-center gap-1">
-                    <span className="text-[10px] text-[var(--text-muted)]">{label}</span>
+                  <div key={day.key} className="flex flex-col items-center gap-1">
+                    <span className={`text-[10px] font-medium ${day.isToday ? 'text-[var(--accent)] font-bold' : 'text-[var(--text-muted)]'}`}>
+                      {day.label}
+                    </span>
                     <div
                       className={`w-full max-w-[30px] aspect-square rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
                         active
                           ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
+                          : day.isFuture
+                          ? 'bg-[var(--bg-canvas)]/25 border-[var(--border-subtle)]/60 text-[var(--text-muted)]/40'
                           : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
-                      } ${isToday ? 'ring-1 ring-amber-400/60 scale-105' : ''}`}
+                      } ${day.isToday ? 'ring-1 ring-amber-400/70 scale-105' : ''}`}
                     >
                       {active ? '✓' : '·'}
                     </div>
@@ -352,24 +353,25 @@ export const HomePage: React.FC = () => {
                 Target tercapai
               </span>
               <span className="text-[var(--text-muted)]">
-                Rentetan <strong className="text-emerald-400">{targetStreak.current}</strong> · terbaik {targetStreak.best}
+                Beruntun <strong className="text-emerald-400">{targetStreak.current}</strong> · terbaik {targetStreak.best}
               </span>
             </div>
             <div className="grid grid-cols-7 gap-1.5">
-              {last7Keys.map((key) => {
-                const d = new Date(`${key}T00:00:00`);
-                const label = DAY_LABELS[d.getDay()];
-                const active = !!progress.dailyActivity[key]?.targetMet;
-                const isToday = key === todayKey;
+              {currentWeek.map((day) => {
+                const active = !!progress.dailyActivity[day.key]?.targetMet;
                 return (
-                  <div key={key} className="flex flex-col items-center gap-1">
-                    <span className="text-[10px] text-[var(--text-muted)]">{label}</span>
+                  <div key={day.key} className="flex flex-col items-center gap-1">
+                    <span className={`text-[10px] font-medium ${day.isToday ? 'text-[var(--accent)] font-bold' : 'text-[var(--text-muted)]'}`}>
+                      {day.label}
+                    </span>
                     <div
                       className={`w-full max-w-[30px] aspect-square rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
                         active
                           ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
+                          : day.isFuture
+                          ? 'bg-[var(--bg-canvas)]/25 border-[var(--border-subtle)]/60 text-[var(--text-muted)]/40'
                           : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
-                      } ${isToday ? 'ring-1 ring-emerald-400/60 scale-105' : ''}`}
+                      } ${day.isToday ? 'ring-1 ring-emerald-400/70 scale-105' : ''}`}
                     >
                       {active ? '✓' : '·'}
                     </div>
@@ -421,22 +423,39 @@ export const HomePage: React.FC = () => {
         </div>
 
         {settings.selectionMode === 'auto' ? (
-          <div className="p-4 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/50 space-y-2.5 animate-pop-in">
-            <div className="text-xs font-semibold text-[var(--text-primary)]">
-              Karakter adaptif berikutnya ({selectedChars.length} huruf):
+          <div className="p-4 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/50 space-y-3 animate-pop-in">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                  {autoSummary.phaseTitle}
+                </div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                  Fokus baris aktif: <span className="font-jp">{autoSummary.activeGroupLabel}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--bg-card)] text-[var(--text-secondary)]">
+                  {autoSummary.newCount} huruf baru
+                </span>
+                {autoSummary.dueReviewCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">
+                    +{autoSummary.dueReviewCount} review SRS
+                  </span>
+                )}
+              </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {selectedChars.map((ch) => (
                 <span
                   key={ch}
-                  className="font-jp px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-primary)]"
+                  className="font-jp px-3 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-base font-semibold text-[var(--text-primary)]"
                 >
                   {ch}
                 </span>
               ))}
             </div>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Sistem memprioritaskan huruf yang memudar, sedang dipelajari, lalu membuka baris baru secara bertahap.
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Sistem SRS otomatis memulai dari 5 huruf saja agar tidak bikin pusing. Begitu rata-rata baris aktif mulai hafal, baris baru otomatis terbuka sambil menyelipkan pengulangan huruf lama sebelum lupa!
             </p>
           </div>
         ) : (
