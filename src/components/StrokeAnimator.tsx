@@ -246,13 +246,13 @@ export const StrokeAnimator: React.FC<StrokeAnimatorProps> = ({
             style={{ opacity: 0 }}
           />
         </svg>
-
-        {strokes.length > 0 && (
-          <div className="absolute bottom-2 right-2.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/45 text-zinc-300 backdrop-blur-xs">
-            {activeStrokeIdx}/{strokes.length} goresan
-          </div>
-        )}
       </div>
+
+      {strokes.length > 0 && (
+        <div className="mt-2 text-xs font-medium text-[var(--text-muted)]">
+          Goresan <span className="text-[var(--text-secondary)] font-semibold">{activeStrokeIdx}/{strokes.length}</span>
+        </div>
+      )}
     </div>
   );
 };
