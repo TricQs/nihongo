@@ -6,12 +6,14 @@ import {
   Clock,
   Eye,
   Flame,
+  Lightbulb,
   Lock,
   Play,
   Settings2,
   ThumbsDown,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { StrokeCanvas } from '../components/StrokeCanvas';
 import { ToggleSwitch } from '../components/ToggleSwitch';
@@ -26,6 +28,13 @@ import {
 import { KANA_MNEMONICS } from '../data/kanaMnemonics';
 import { KanaItem, QuizStageId } from '../types';
 import { playSfx, speakJapanese, stopSpeaking } from '../utils/audio';
+import {
+  buildKanaBreakdown,
+  detectWordReadingRules,
+  explainSingleKanaMistake,
+  explainWordMistake,
+  MistakeFeedbackCard,
+} from '../utils/kanaExplain';
 import { getMasteryStatus } from '../utils/storage';
 
 function shuffle<T>(arr: T[]): T[] {
@@ -100,7 +109,9 @@ export const QuizPage: React.FC = () => {
   const [banner, setBanner] = useState<{
     tone: 'neutral' | 'success' | 'error' | 'info';
     text: string;
-  }>({ tone: 'neutral', text: 'Ayo! Karakter apa ini?' });
+  }>({ tone: 'neutral', text: 'Karakter apa ini?' });
+  const [mistakeCard, setMistakeCard] = useState<MistakeFeedbackCard | null>(null);
+  const [ruleTipOpen, setRuleTipOpen] = useState(false);
   const bannerRef = useRef<HTMLDivElement | null>(null);
   const questionBoxRef = useRef<HTMLDivElement | null>(null);
   const [retriesLeft, setRetriesLeft] = useState(settings.retryEnabled ? settings.retryCount : 0);
@@ -334,6 +345,8 @@ export const QuizPage: React.FC = () => {
       setHintRevealed(false);
       setWrongOptionId(null);
       setTypedAnswer('');
+      setRuleTipOpen(false);
+      setMistakeCard((prev) => (prev?.isRetryHint ? null : prev));
       setTimerLeft(settings.timerSeconds);
       setQuestionSeq((s) => s + 1);
 
@@ -437,6 +450,8 @@ export const QuizPage: React.FC = () => {
     setStageDoneCount(0);
     setStageHadMistake(false);
     setLastAnsweredChar(null);
+    setMistakeCard(null);
+    setRuleTipOpen(false);
     setBanner({
       tone: 'neutral',
       text:
@@ -446,7 +461,7 @@ export const QuizPage: React.FC = () => {
           ? 'Gambar kana dari ingatanmu'
           : stageId === 7
           ? 'Dengarkan pelafalan lalu pilih karakter'
-          : def?.description ?? 'Ayo! Karakter apa ini?',
+          : def?.description ?? 'Karakter apa ini?',
     });
     loadNextQuestion(stageId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -519,6 +534,7 @@ export const QuizPage: React.FC = () => {
 
       const answeredObj = KANA_BY_ID[kanaId];
       if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
+      setMistakeCard(null);
       setBanner({ tone: 'success', text: `✓ ${displayLabel}` });
       pulseBanner('success');
       advanceProgress(!hintRevealed);
@@ -538,7 +554,13 @@ export const QuizPage: React.FC = () => {
   );
 
   const handleWrongAnswer = useCallback(
-    (kanaId: string, wrongLabel: string, correctDisplay: string, optionId?: string) => {
+    (
+      kanaId: string,
+      wrongLabel: string,
+      correctDisplay: string,
+      optionId?: string,
+      explanation?: MistakeFeedbackCard | null
+    ) => {
       setCombo(0);
       setStageHadMistake(true);
       pulseBanner('error');
@@ -548,10 +570,12 @@ export const QuizPage: React.FC = () => {
       if (retriesLeft > 0) {
         setRetriesLeft((r) => r - 1);
         setWrongOptionId(optionId ?? null);
+        setMistakeCard(explanation ?? null);
         setBanner({ tone: 'error', text: `× Bukan ${wrongLabel}. Coba lagi.` });
       } else {
         const answeredObj = KANA_BY_ID[kanaId];
         if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
+        setMistakeCard(explanation ?? null);
         setBanner({ tone: 'error', text: `× ${correctDisplay}, bukan ${wrongLabel}` });
         advanceProgress(false);
       }
@@ -567,10 +591,11 @@ export const QuizPage: React.FC = () => {
         handleCorrectAnswer(target.id, `${target.kana} = ${target.romaji}`, stageId === 2 ? target.kana : undefined);
       } else {
         const wrongText = stageId === 1 ? opt.romaji : opt.kana;
-        handleWrongAnswer(target.id, wrongText, `${target.kana} = ${target.romaji}`, opt.id);
+        const explanation = explainSingleKanaMistake(target.kana, target.romaji, wrongText, retriesLeft > 0);
+        handleWrongAnswer(target.id, wrongText, `${target.kana} = ${target.romaji}`, opt.id, explanation);
       }
     },
-    [handleCorrectAnswer, handleWrongAnswer, mcQ, stageId]
+    [handleCorrectAnswer, handleWrongAnswer, mcQ, retriesLeft, stageId]
   );
 
   useEffect(() => {
@@ -604,13 +629,14 @@ export const QuizPage: React.FC = () => {
           if (mcQ && (stageId === 1 || stageId === 2 || stageId === 4 || stageId === 7)) {
             recordKanaAttempt(mcQ.target.id, false, 0);
             setLastAnsweredChar({ id: mcQ.target.id, kana: mcQ.target.kana });
-            setBanner({ tone: 'error', text: `⏱ Waktu habis! ${mcQ.target.kana} = ${mcQ.target.romaji}` });
+            setBanner({ tone: 'error', text: `Waktu habis · ${mcQ.target.kana} = ${mcQ.target.romaji}` });
             pulseBanner('error');
             setStageHadMistake(true);
             setCombo(0);
             loadNextQuestion(stageId);
           } else if (wordQ && (stageId === 5 || stageId === 6)) {
-            setBanner({ tone: 'error', text: `⏱ Waktu habis! ${wordQ.kana} = ${wordQ.romaji}` });
+            setMistakeCard(explainWordMistake(wordQ.kana, wordQ.romaji, '', false));
+            setBanner({ tone: 'error', text: `Waktu habis · ${wordQ.kana} = ${wordQ.romaji}` });
             pulseBanner('error');
             setStageHadMistake(true);
             setCombo(0);
@@ -648,6 +674,7 @@ export const QuizPage: React.FC = () => {
         });
       }
       setLastAnsweredChar({ id: topItem.id, kana: topItem.kana });
+      setMistakeCard(null);
       setBanner({ tone: 'success', text: `✓ ${topItem.kana} = ${topItem.romaji}` });
       pulseBanner('success');
 
@@ -660,6 +687,7 @@ export const QuizPage: React.FC = () => {
       pulseBanner('error');
       recordKanaAttempt(botItem.id, false, 0);
       playSfx('wrong', settings.sfxEnabled);
+      setMistakeCard(explainSingleKanaMistake(botItem.kana, botItem.romaji, topItem.romaji, true));
       setBanner({ tone: 'error', text: `× ${botItem.kana} bukan ${topItem.romaji}. Coba lagi.` });
       setSelectedTopId(null);
       setSelectedBottomId(null);
@@ -677,7 +705,8 @@ export const QuizPage: React.FC = () => {
         if (ok) {
           handleCorrectAnswer(t.id, `${t.kana} = ${t.romaji}`);
         } else if (!isAutoCheck) {
-          handleWrongAnswer(t.id, norm, `${t.kana} = ${t.romaji}`);
+          const explanation = explainSingleKanaMistake(t.kana, t.romaji, norm, retriesLeft > 0);
+          handleWrongAnswer(t.id, norm, `${t.kana} = ${t.romaji}`, undefined, explanation);
           setTypedAnswer('');
         }
       } else if ((stageId === 5 || stageId === 6) && wordQ) {
@@ -686,12 +715,18 @@ export const QuizPage: React.FC = () => {
         if (ok) {
           handleCorrectAnswer(wordQ.primaryCharId, `${wordQ.kana} = ${wordQ.romaji}`);
         } else if (!isAutoCheck) {
-          handleWrongAnswer(wordQ.primaryCharId, norm, `${wordQ.kana} = ${wordQ.romaji}`);
+          const explanation = explainWordMistake(wordQ.kana, wordQ.romaji, norm, retriesLeft > 0);
+          handleWrongAnswer(wordQ.primaryCharId, norm, `${wordQ.kana} = ${wordQ.romaji}`, undefined, explanation);
           setTypedAnswer('');
         }
       }
     },
-    [handleCorrectAnswer, handleWrongAnswer, mcQ, stageId, wordQ]
+    [handleCorrectAnswer, handleWrongAnswer, mcQ, retriesLeft, stageId, wordQ]
+  );
+
+  const wordReadingRules = useMemo(
+    () => (wordQ && (stageId === 5 || stageId === 6) ? detectWordReadingRules(wordQ.kana, wordQ.romaji) : []),
+    [stageId, wordQ]
   );
 
   const isFirstAppearance =
@@ -763,6 +798,114 @@ export const QuizPage: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Inline Reading-Rule Explanation Card ("Kenapa dibaca begitu?") */}
+        {mistakeCard && (
+          <div
+            className={`rounded-xl border p-3.5 space-y-2.5 animate-pop-in ${
+              mistakeCard.isRetryHint
+                ? 'bg-amber-500/10 border-amber-500/35 text-[var(--text-primary)]'
+                : 'bg-[var(--bg-elevated)]/75 border-[var(--border-strong)] text-[var(--text-primary)]'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <Lightbulb
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    mistakeCard.isRetryHint ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--accent)]'
+                  }`}
+                />
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                        mistakeCard.isRetryHint
+                          ? 'bg-amber-500/20 text-amber-900 dark:text-amber-300'
+                          : 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                      }`}
+                    >
+                      {mistakeCard.isRetryHint ? 'Petunjuk aturan baca' : 'Kenapa begitu?'}
+                    </span>
+                    <span className="text-xs font-bold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {mistakeCard.rule.title}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed [overflow-wrap:anywhere]">
+                    {mistakeCard.isRetryHint ? mistakeCard.rule.preHint : mistakeCard.rule.detail}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {!mistakeCard.isRetryHint && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakJapanese(mistakeCard.kana, {
+                        gender: settings.voiceGender,
+                        rate: settings.voiceRate,
+                        force: true,
+                        isSingleKana: Array.from(mistakeCard.kana).length === 1,
+                      })
+                    }
+                    aria-label={`Putar pelafalan ${mistakeCard.kana}`}
+                    title="Dengar pelafalan"
+                    className="p-1.5 rounded-lg text-[var(--accent)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMistakeCard(null)}
+                  aria-label="Tutup penjelasan"
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Syllable-by-syllable visual breakdown (shown only after reveal/final wrong, never spoils retry!) */}
+            {!mistakeCard.isRetryHint && mistakeCard.chips.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                {mistakeCard.chips.map((chip, idx) => (
+                  <React.Fragment key={`${chip.kana}-${idx}`}>
+                    {idx > 0 && mistakeCard.rule.id !== 'lookalike' && (
+                      <span className="text-[11px] text-[var(--text-muted)]" aria-hidden="true">
+                        +
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstCh = Array.from(chip.kana).find((c) => KANA_BY_ID[c]);
+                        if (KANA_BY_ID[chip.kana]) openKanaModal(chip.kana);
+                        else if (firstCh) openKanaModal(firstCh);
+                      }}
+                      title="Ketuk untuk lihat urutan goresan"
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${
+                        chip.highlight
+                          ? 'bg-amber-500/15 border-amber-500/45 text-amber-900 dark:text-amber-200 font-semibold'
+                          : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent)]/50'
+                      }`}
+                    >
+                      <span lang="ja" className="font-jp font-bold">
+                        {chip.kana}
+                      </span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">({chip.romaji})</span>
+                    </button>
+                  </React.Fragment>
+                ))}
+                {mistakeCard.rule.id !== 'lookalike' && (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] ml-1">
+                    = {mistakeCard.romaji}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div ref={questionBoxRef}>
         {/* STAGE 1, 2, 7: Multiple Choice & Listening */}
@@ -1093,17 +1236,74 @@ export const QuizPage: React.FC = () => {
                   <span className="text-sm text-[var(--text-secondary)]">“{wordQ.meaning}”</span>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHintRevealed(true);
-                    setBanner({ tone: 'info', text: `Jawaban: ${wordQ.romaji}` });
-                    pulseBanner('info');
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Tampilkan jawaban
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHintRevealed(true);
+                      setBanner({ tone: 'info', text: `Jawaban: ${wordQ.romaji}` });
+                      pulseBanner('info');
+                      const rules = detectWordReadingRules(wordQ.kana, wordQ.romaji);
+                      const chips = buildKanaBreakdown(wordQ.kana, wordQ.romaji);
+                      if (rules[0]) {
+                        setMistakeCard({
+                          kana: wordQ.kana,
+                          romaji: wordQ.romaji,
+                          chips,
+                          rule: rules[0],
+                          isRetryHint: false,
+                        });
+                      } else if (chips.length > 1) {
+                        setMistakeCard({
+                          kana: wordQ.kana,
+                          romaji: wordQ.romaji,
+                          chips,
+                          isRetryHint: false,
+                          rule: {
+                            id: 'lookalike',
+                            shortTag: 'Pecahan suku kata',
+                            title: `Cara membaca ${wordQ.kana}`,
+                            preHint: '',
+                            detail: `Gabungkan bacaan tiap huruf dari kiri ke kanan: ${chips.map((c) => `${c.kana} (${c.romaji})`).join(' + ')} → ${wordQ.romaji}.`,
+                          },
+                        });
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Tampilkan jawaban
+                  </button>
+
+                  {wordReadingRules.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRuleTipOpen((open) => !open)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                        ruleTipOpen
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Lightbulb className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                      <span>
+                        {wordReadingRules.length === 1
+                          ? wordReadingRules[0].shortTag
+                          : `Aturan baca (${wordReadingRules.length})`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {ruleTipOpen && wordReadingRules.length > 0 && (
+                  <div className="w-full text-left rounded-xl border border-[var(--accent-border)]/70 bg-[var(--accent-soft)]/45 p-3.5 space-y-2 animate-pop-in">
+                    {wordReadingRules.map((rule) => (
+                      <div key={rule.id} className="space-y-0.5">
+                        <div className="text-xs font-bold text-[var(--text-primary)]">{rule.title}</div>
+                        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{rule.preHint}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
