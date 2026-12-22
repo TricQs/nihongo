@@ -18,7 +18,15 @@ import { StrokeAnimator } from './StrokeAnimator';
 import { StrokeCanvas } from './StrokeCanvas';
 
 export const KanaDetailModal: React.FC = () => {
-  const { modalKana, openKanaModal, closeKanaModal, settings, updateSettings } = useApp();
+  const {
+    modalKana,
+    modalKanaSequence,
+    openKanaModal,
+    stepKanaModal,
+    closeKanaModal,
+    settings,
+    updateSettings,
+  } = useApp();
   const [playKey, setPlayKey] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [slowMode, setSlowMode] = useState(false);
@@ -45,12 +53,37 @@ export const KanaDetailModal: React.FC = () => {
     return { kana: modalKana, romaji: '', script: 'hiragana' as const };
   }, [modalKana]);
 
-  const navIndex = modalKana ? KANA_TABLE_NAVIGATION_ORDER.indexOf(modalKana) : -1;
-  const prevKana = navIndex > 0 ? KANA_TABLE_NAVIGATION_ORDER[navIndex - 1] : null;
-  const nextKana =
-    navIndex >= 0 && navIndex < KANA_TABLE_NAVIGATION_ORDER.length - 1
-      ? KANA_TABLE_NAVIGATION_ORDER[navIndex + 1]
-      : null;
+  const isCustomSequence = Boolean(modalKanaSequence && modalKanaSequence.items.length > 1);
+  const globalIndex = modalKana ? KANA_TABLE_NAVIGATION_ORDER.indexOf(modalKana) : -1;
+
+  const hasPrev = isCustomSequence
+    ? (modalKanaSequence?.index ?? 0) > 0
+    : globalIndex > 0;
+  const hasNext = isCustomSequence
+    ? (modalKanaSequence?.index ?? 0) < (modalKanaSequence?.items.length ?? 0) - 1
+    : globalIndex >= 0 && globalIndex < KANA_TABLE_NAVIGATION_ORDER.length - 1;
+
+  const goPrev = useCallback(() => {
+    if (isCustomSequence && modalKanaSequence) {
+      if (modalKanaSequence.index > 0) stepKanaModal(modalKanaSequence.index - 1);
+      return;
+    }
+    if (globalIndex > 0) openKanaModal(KANA_TABLE_NAVIGATION_ORDER[globalIndex - 1]);
+  }, [globalIndex, isCustomSequence, modalKanaSequence, openKanaModal, stepKanaModal]);
+
+  const goNext = useCallback(() => {
+    if (isCustomSequence && modalKanaSequence) {
+      if (modalKanaSequence.index < modalKanaSequence.items.length - 1) {
+        stepKanaModal(modalKanaSequence.index + 1);
+      }
+      return;
+    }
+    if (globalIndex >= 0 && globalIndex < KANA_TABLE_NAVIGATION_ORDER.length - 1) {
+      openKanaModal(KANA_TABLE_NAVIGATION_ORDER[globalIndex + 1]);
+    }
+  }, [globalIndex, isCustomSequence, modalKanaSequence, openKanaModal, stepKanaModal]);
+
+  const modalStepKey = modalKanaSequence ? `${modalKana}-${modalKanaSequence.index}` : modalKana;
 
   const triggerAudioPulse = useCallback(() => {
     setAudioPulse(false);
@@ -70,7 +103,7 @@ export const KanaDetailModal: React.FC = () => {
         isSingleKana: modalKana.length === 1,
       });
     }
-  }, [modalKana, settings.soundEnabled, settings.voiceGender, settings.voiceRate, triggerAudioPulse]);
+  }, [modalKana, modalStepKey, settings.soundEnabled, settings.voiceGender, settings.voiceRate, triggerAudioPulse]);
 
   useEffect(() => {
     if (!modalKana) {
@@ -102,8 +135,8 @@ export const KanaDetailModal: React.FC = () => {
     if (!modalKana) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeKanaModal();
-      else if (e.key === 'ArrowLeft' && prevKana) openKanaModal(prevKana);
-      else if (e.key === 'ArrowRight' && nextKana) openKanaModal(nextKana);
+      else if (e.key === 'ArrowLeft' && hasPrev) goPrev();
+      else if (e.key === 'ArrowRight' && hasNext) goNext();
       else if (e.key === ' ') {
         e.preventDefault();
         handleReplayAnimation();
@@ -115,7 +148,7 @@ export const KanaDetailModal: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalKana, prevKana, nextKana, openKanaModal, closeKanaModal, handleReplayAnimation, handleManualPlayAudio, handleToggleSound]);
+  }, [modalKana, hasPrev, hasNext, goPrev, goNext, closeKanaModal, handleReplayAnimation, handleManualPlayAudio, handleToggleSound]);
 
   if (!modalKana || !info) return null;
 
@@ -188,19 +221,48 @@ export const KanaDetailModal: React.FC = () => {
           </button>
         </div>
 
+        {/* Word/phrase character sequence stepper (when opened from Stage 5/6 word/phrase) */}
+        {isCustomSequence && modalKanaSequence && (
+          <div className="mb-3 flex items-center gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
+              {modalKanaSequence.items.map((ch, idx) => {
+                const active = idx === modalKanaSequence.index;
+                return (
+                  <button
+                    key={`${ch}-${idx}`}
+                    type="button"
+                    lang="ja"
+                    onClick={() => stepKanaModal(idx)}
+                    className={`font-jp px-2 py-1 rounded-lg text-xs font-bold border transition-colors shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                        : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50'
+                    }`}
+                  >
+                    {ch}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[11px] font-semibold tabular-nums text-[var(--text-muted)] shrink-0">
+              {modalKanaSequence.index + 1}/{modalKanaSequence.items.length}
+            </span>
+          </div>
+        )}
+
         {/* Center canvas + prev/next arrows */}
         <div className="flex items-center justify-between gap-1.5 sm:gap-2 my-1">
           <button
             type="button"
-            disabled={!prevKana}
-            onClick={() => prevKana && openKanaModal(prevKana)}
+            disabled={!hasPrev}
+            onClick={goPrev}
             aria-label="Karakter sebelumnya"
             className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-90 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <div key={info.kana} className="animate-question-enter flex-1 min-w-0 flex justify-center">
+          <div key={modalStepKey ?? info.kana} className="animate-question-enter flex-1 min-w-0 flex justify-center">
             {practiceTrace ? (
               <div className="flex flex-col items-center">
                 <StrokeCanvas
@@ -240,10 +302,10 @@ export const KanaDetailModal: React.FC = () => {
 
           <button
             type="button"
-            disabled={!nextKana}
-            onClick={() => nextKana && openKanaModal(nextKana)}
+            disabled={!hasNext}
+            onClick={goNext}
             aria-label="Karakter berikutnya"
-            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-90 disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
+            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-90 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0 cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>

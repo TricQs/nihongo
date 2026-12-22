@@ -1,4 +1,4 @@
-import { KANA_BY_ID } from '../data/kanaData';
+import { KANA_BY_ID, SPECIAL_KANA_INFO } from '../data/kanaData';
 
 export type ReadingRuleId =
   | 'sokuon'
@@ -42,6 +42,33 @@ export interface MistakeFeedbackCard {
 
 const SMALL_YOON = new Set(['ゃ', 'ゅ', 'ょ', 'ャ', 'ュ', 'ョ']);
 const SMALL_KATA_VOWELS = new Set(['ァ', 'ィ', 'ゥ', 'ェ', 'ォ']);
+const SPECIAL_KANA_SET = new Set<string>(SPECIAL_KANA_INFO.map((s) => s.kana));
+
+/**
+ * Extracts ordered, navigable kana units from a word or phrase so KanaDetailModal
+ * can step through the exact characters of the question (e.g. "いぬ つえそ" -> ['い','ぬ','つ','え','そ']).
+ */
+export function extractKanaSequence(text: string): string[] {
+  const chars = Array.from(text);
+  const seq: string[] = [];
+  let i = 0;
+  while (i < chars.length) {
+    const ch = chars[i];
+    if (i + 1 < chars.length) {
+      const pair = ch + chars[i + 1];
+      if (KANA_BY_ID[pair]) {
+        seq.push(pair);
+        i += 2;
+        continue;
+      }
+    }
+    if (KANA_BY_ID[ch] || SPECIAL_KANA_SET.has(ch)) {
+      seq.push(ch);
+    }
+    i++;
+  }
+  return seq;
+}
 
 const DAKUTEN_MAP: Record<string, { base: string; baseRomaji: string; kind: 'dakuten' | 'handakuten' }> = {
   が: { base: 'か', baseRomaji: 'ka', kind: 'dakuten' },

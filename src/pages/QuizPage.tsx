@@ -33,6 +33,7 @@ import {
   detectWordReadingRules,
   explainSingleKanaMistake,
   explainWordMistake,
+  extractKanaSequence,
   MistakeFeedbackCard,
 } from '../utils/kanaExplain';
 import { getMasteryStatus } from '../utils/storage';
@@ -104,7 +105,11 @@ export const QuizPage: React.FC = () => {
   const [combo, setCombo] = useState(0);
   const [quickOpen, setQuickOpen] = useState(true);
   const [questionSeq, setQuestionSeq] = useState(0);
-  const [lastAnsweredChar, setLastAnsweredChar] = useState<{ id: string; kana: string } | null>(null);
+  const [lastAnsweredChar, setLastAnsweredChar] = useState<{
+    id: string;
+    kana: string;
+    sequence?: string[];
+  } | null>(null);
 
   const [banner, setBanner] = useState<{
     tone: 'neutral' | 'success' | 'error' | 'info';
@@ -517,7 +522,7 @@ export const QuizPage: React.FC = () => {
   );
 
   const handleCorrectAnswer = useCallback(
-    (kanaId: string, displayLabel: string, audioText?: string) => {
+    (kanaId: string, displayLabel: string, audioText?: string, kanaSequence?: string[]) => {
       const nextCombo = combo + 1;
       setCombo(nextCombo);
       recordKanaAttempt(kanaId, true, nextCombo);
@@ -532,8 +537,12 @@ export const QuizPage: React.FC = () => {
         });
       }
 
-      const answeredObj = KANA_BY_ID[kanaId];
-      if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
+      if (kanaSequence && kanaSequence.length > 1) {
+        setLastAnsweredChar({ id: kanaSequence[0], kana: kanaSequence.join(''), sequence: kanaSequence });
+      } else {
+        const answeredObj = KANA_BY_ID[kanaId];
+        if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
+      }
       setMistakeCard(null);
       setBanner({ tone: 'success', text: `✓ ${displayLabel}` });
       pulseBanner('success');
@@ -559,7 +568,8 @@ export const QuizPage: React.FC = () => {
       wrongLabel: string,
       correctDisplay: string,
       optionId?: string,
-      explanation?: MistakeFeedbackCard | null
+      explanation?: MistakeFeedbackCard | null,
+      kanaSequence?: string[]
     ) => {
       setCombo(0);
       setStageHadMistake(true);
@@ -573,8 +583,12 @@ export const QuizPage: React.FC = () => {
         setMistakeCard(explanation ?? null);
         setBanner({ tone: 'error', text: `× Bukan ${wrongLabel}. Coba lagi.` });
       } else {
-        const answeredObj = KANA_BY_ID[kanaId];
-        if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
+        if (kanaSequence && kanaSequence.length > 1) {
+          setLastAnsweredChar({ id: kanaSequence[0], kana: kanaSequence.join(''), sequence: kanaSequence });
+        } else {
+          const answeredObj = KANA_BY_ID[kanaId];
+          if (answeredObj) setLastAnsweredChar({ id: answeredObj.id, kana: answeredObj.kana });
+        }
         setMistakeCard(explanation ?? null);
         setBanner({ tone: 'error', text: `× ${correctDisplay}, bukan ${wrongLabel}` });
         advanceProgress(false);
@@ -635,6 +649,10 @@ export const QuizPage: React.FC = () => {
             setCombo(0);
             loadNextQuestion(stageId);
           } else if (wordQ && (stageId === 5 || stageId === 6)) {
+            const seq = extractKanaSequence(wordQ.kana);
+            if (seq.length > 0) {
+              setLastAnsweredChar({ id: seq[0], kana: seq.join(''), sequence: seq });
+            }
             setMistakeCard(explainWordMistake(wordQ.kana, wordQ.romaji, '', false));
             setBanner({ tone: 'error', text: `Waktu habis · ${wordQ.kana} = ${wordQ.romaji}` });
             pulseBanner('error');
@@ -712,11 +730,12 @@ export const QuizPage: React.FC = () => {
       } else if ((stageId === 5 || stageId === 6) && wordQ) {
         const cleanVal = stripSpaces(norm);
         const ok = wordQ.accepted.some((a) => stripSpaces(a) === cleanVal) || norm === wordQ.kana;
+        const seq = extractKanaSequence(wordQ.kana);
         if (ok) {
-          handleCorrectAnswer(wordQ.primaryCharId, `${wordQ.kana} = ${wordQ.romaji}`);
+          handleCorrectAnswer(wordQ.primaryCharId, `${wordQ.kana} = ${wordQ.romaji}`, undefined, seq);
         } else if (!isAutoCheck) {
           const explanation = explainWordMistake(wordQ.kana, wordQ.romaji, norm, retriesLeft > 0);
-          handleWrongAnswer(wordQ.primaryCharId, norm, `${wordQ.kana} = ${wordQ.romaji}`, undefined, explanation);
+          handleWrongAnswer(wordQ.primaryCharId, norm, `${wordQ.kana} = ${wordQ.romaji}`, undefined, explanation, seq);
           setTypedAnswer('');
         }
       }
@@ -770,11 +789,17 @@ export const QuizPage: React.FC = () => {
             {lastAnsweredChar && (banner.tone === 'success' || banner.tone === 'error') && (
               <button
                 type="button"
-                onClick={() => openKanaModal(lastAnsweredChar.id)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)]/90 hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition cursor-pointer"
-                title="Lihat animasi urutan goresan huruf yang baru dijawab"
+                onClick={() => openKanaModal(lastAnsweredChar.id, lastAnsweredChar.sequence, 0)}
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)]/90 hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] max-w-[165px] truncate transition-colors cursor-pointer"
+                title={
+                  lastAnsweredChar.sequence && lastAnsweredChar.sequence.length > 1
+                    ? `Lihat animasi goresan berurutan (${lastAnsweredChar.sequence.join(' → ')})`
+                    : 'Lihat animasi urutan goresan huruf yang baru dijawab'
+                }
               >
-                Goresan {lastAnsweredChar.kana}
+                {lastAnsweredChar.sequence && lastAnsweredChar.sequence.length > 1
+                  ? `Goresan (${lastAnsweredChar.sequence.length} huruf)`
+                  : `Goresan ${lastAnsweredChar.kana}`}
               </button>
             )}
           </div>
@@ -879,9 +904,15 @@ export const QuizPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        const firstCh = Array.from(chip.kana).find((c) => KANA_BY_ID[c]);
-                        if (KANA_BY_ID[chip.kana]) openKanaModal(chip.kana);
-                        else if (firstCh) openKanaModal(firstCh);
+                        const fullSeq = extractKanaSequence(mistakeCard.kana);
+                        const chipUnits = extractKanaSequence(chip.kana);
+                        const targetChar = chipUnits[0] ?? chip.kana;
+                        if (fullSeq.length > 1) {
+                          const startIdx = Math.max(0, fullSeq.indexOf(targetChar));
+                          openKanaModal(targetChar, fullSeq, startIdx);
+                        } else if (KANA_BY_ID[targetChar]) {
+                          openKanaModal(targetChar);
+                        }
                       }}
                       title="Ketuk untuk lihat urutan goresan"
                       className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${

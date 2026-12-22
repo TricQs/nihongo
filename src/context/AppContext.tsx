@@ -24,6 +24,11 @@ import {
   SRS_INTERVALS_MS,
 } from '../utils/storage';
 
+export interface KanaModalSequence {
+  items: string[];
+  index: number;
+}
+
 interface AppContextValue {
   route: AppRoute;
   navigate: (next: AppRoute) => void;
@@ -38,7 +43,9 @@ interface AppContextValue {
   startQuiz: (config: ActiveQuizConfig) => void;
   exitQuiz: () => void;
   modalKana: string | null;
-  openKanaModal: (kana: string) => void;
+  modalKanaSequence: KanaModalSequence | null;
+  openKanaModal: (kana: string, sequence?: string[], startIndex?: number) => void;
+  stepKanaModal: (nextIndex: number) => void;
   closeKanaModal: () => void;
   recordKanaAttempt: (kanaId: string, isCorrect: boolean, comboNow?: number) => void;
   recordStageComplete: (stageId: QuizStageId, wasPerfect: boolean) => void;
@@ -95,6 +102,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [route, setRoute] = useState<AppRoute>(() => readInitialHashRoute());
   const [activeQuiz, setActiveQuiz] = useState<ActiveQuizConfig | null>(null);
   const [modalKana, setModalKana] = useState<string | null>(null);
+  const [modalKanaSequence, setModalKanaSequence] = useState<KanaModalSequence | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => !loadProgress().onboardingSeen);
   const [badgeQueue, setBadgeQueue] = useState<BadgeDef[]>([]);
 
@@ -425,8 +433,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
-  const openKanaModal = useCallback((kana: string) => setModalKana(kana), []);
-  const closeKanaModal = useCallback(() => setModalKana(null), []);
+  const openKanaModal = useCallback((kana: string, sequence?: string[], startIndex?: number) => {
+    if (sequence && sequence.length > 1) {
+      const idx =
+        typeof startIndex === 'number' && startIndex >= 0 && startIndex < sequence.length
+          ? startIndex
+          : Math.max(0, sequence.indexOf(kana));
+      setModalKanaSequence({ items: sequence, index: idx });
+      setModalKana(sequence[idx] ?? kana);
+    } else {
+      setModalKanaSequence(null);
+      setModalKana(kana);
+    }
+  }, []);
+
+  const stepKanaModal = useCallback((nextIndex: number) => {
+    setModalKanaSequence((prev) => {
+      if (!prev || nextIndex < 0 || nextIndex >= prev.items.length) return prev;
+      setModalKana(prev.items[nextIndex]);
+      return { items: prev.items, index: nextIndex };
+    });
+  }, []);
+
+  const closeKanaModal = useCallback(() => {
+    setModalKana(null);
+    setModalKanaSequence(null);
+  }, []);
   const dismissBadgeToast = useCallback(() => setBadgeQueue((q) => q.slice(1)), []);
 
   const openOnboarding = useCallback(() => setOnboardingOpen(true), []);
@@ -478,7 +510,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       startQuiz,
       exitQuiz,
       modalKana,
+      modalKanaSequence,
       openKanaModal,
+      stepKanaModal,
       closeKanaModal,
       recordKanaAttempt,
       recordStageComplete,
@@ -512,7 +546,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       startQuiz,
       exitQuiz,
       modalKana,
+      modalKanaSequence,
       openKanaModal,
+      stepKanaModal,
       closeKanaModal,
       recordKanaAttempt,
       recordStageComplete,
