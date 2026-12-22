@@ -1,0 +1,305 @@
+import React, { lazy, Suspense, useState } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  ChevronLeft,
+  Compass,
+  GraduationCap,
+  Grid3X3,
+  Home,
+  Menu,
+  MessageSquareText,
+  Moon,
+  Settings,
+  Sun,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { BadgeToast } from './components/BadgeToast';
+import { KanaDetailModal } from './components/KanaDetailModal';
+import { Sidebar } from './components/Sidebar';
+import { AppProvider, useApp } from './context/AppContext';
+import { HomePage } from './pages/HomePage';
+import { KanaTablePage } from './pages/KanaTablePage';
+import { QuizPage } from './pages/QuizPage';
+import { AppRoute } from './types';
+
+const StatisticsPage = lazy(() =>
+  import('./pages/StatisticsPage').then((m) => ({ default: m.StatisticsPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+const LpkRoadmapPage = lazy(() =>
+  import('./pages/LpkRoadmapPage').then((m) => ({ default: m.LpkRoadmapPage }))
+);
+const VocabPage = lazy(() =>
+  import('./pages/VocabPage').then((m) => ({ default: m.VocabPage }))
+);
+const GrammarPage = lazy(() =>
+  import('./pages/GrammarPage').then((m) => ({ default: m.GrammarPage }))
+);
+const PracticePage = lazy(() =>
+  import('./pages/PracticePage').then((m) => ({ default: m.PracticePage }))
+);
+
+const AppShell: React.FC = () => {
+  const { route, navigate, activeQuiz, settings, updateSettings } = useApp();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleMobileNav = (next: AppRoute) => {
+    navigate(next);
+    setMobileMenuOpen(false);
+  };
+
+  const renderTopBack = () => {
+    if (route === 'quiz') {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4 text-[var(--accent)]" />
+          Beranda
+        </button>
+      );
+    }
+
+    if (route !== 'home' && activeQuiz) {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('quiz')}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4 text-[var(--accent)]" />
+          Kembali ke Tahap
+        </button>
+      );
+    }
+
+    if (route !== 'home') {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4 text-[var(--accent)]" />
+          Beranda
+        </button>
+      );
+    }
+
+    return (
+      <div className="flex items-center gap-2 md:hidden">
+        <span className="font-jp text-xl font-extrabold text-[var(--accent)]">か</span>
+        <span className="font-bold text-base text-[var(--text-primary)]">Nihongo Pro</span>
+      </div>
+    );
+  };
+
+  const renderPage = () => {
+    switch (route) {
+      case 'home':
+        return <HomePage />;
+      case 'quiz':
+        return <QuizPage />;
+      case 'kana-table':
+        return <KanaTablePage />;
+      case 'statistics':
+        return <StatisticsPage />;
+      case 'settings':
+        return <SettingsPage />;
+      case 'lpk-roadmap':
+        return <LpkRoadmapPage />;
+      case 'vocab':
+        return <VocabPage />;
+      case 'grammar':
+        return <GrammarPage />;
+      case 'practice':
+        return <PracticePage />;
+      default:
+        return <HomePage />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Desktop Sidebar */}
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed((c) => !c)} />
+
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Sleek Top Header with subtle accent underline */}
+        <header className="no-print sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between bg-[var(--bg-sidebar)]/90 backdrop-blur-md border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-3">{renderTopBack()}</div>
+
+          <div className="flex items-center gap-2">
+            {/* Quick global audio mute toggle always accessible */}
+            <button
+              type="button"
+              onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
+              title={settings.soundEnabled ? 'Nonaktifkan suara otomatis' : 'Aktifkan suara otomatis'}
+              aria-label={settings.soundEnabled ? 'Nonaktifkan suara' : 'Aktifkan suara'}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                settings.soundEnabled
+                  ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+              }`}
+            >
+              {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-[var(--accent)]" /> : <VolumeX className="w-4 h-4" />}
+              <span className="hidden sm:inline">{settings.soundEnabled ? 'Suara Aktif' : 'Suara Mati'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+              aria-label="Ubah tema"
+              className="md:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
+            >
+              {settings.theme === 'dark' ? <Moon className="w-4 h-4 text-[var(--accent)]" /> : <Sun className="w-4 h-4 text-amber-500" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Buka menu"
+              className="md:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 px-4 sm:px-6 pt-5 pb-20 md:pb-8">
+          <Suspense
+            fallback={
+              <div className="max-w-3xl mx-auto py-16 text-center text-sm text-[var(--text-muted)]">
+                Memuat halaman...
+              </div>
+            }
+          >
+            {renderPage()}
+          </Suspense>
+        </main>
+      </div>
+
+      {/* Mobile Bottom Nav */}
+      <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 h-16 px-2 bg-[var(--bg-sidebar)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] grid grid-cols-5 items-center">
+        {([
+          { id: 'home', label: 'Kuis', icon: Home },
+          { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
+          { id: 'lpk-roadmap', label: 'LPK N5', icon: Compass },
+          { id: 'statistics', label: 'Statistik', icon: BarChart3 },
+          { id: 'settings', label: 'Atur', icon: Settings },
+        ] as const).map((item) => {
+          const Icon = item.icon;
+          const active = route === item.id || (item.id === 'home' && route === 'quiz');
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate(item.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition cursor-pointer ${
+                active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span className="text-[10px] font-semibold">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Mobile Full Menu Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="no-print md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-72 max-w-[85vw] h-full bg-[var(--bg-sidebar)] border-l border-[var(--border-subtle)] p-4 flex flex-col gap-2 overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2">
+                <span className="font-jp text-2xl font-extrabold text-[var(--accent)]">か</span>
+                <span className="font-bold text-base">Nihongo Pro</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg text-[var(--text-secondary)]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 pt-2">
+              Kana
+            </div>
+            {([
+              ['home', 'Latihan Kana', Home],
+              ['kana-table', 'Tabel kana', Grid3X3],
+              ['statistics', 'Statistik', BarChart3],
+              ['settings', 'Pengaturan', Settings],
+            ] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleMobileNav(id)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                  route === id ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon className="w-4 h-4 text-[var(--accent)]" />
+                {label}
+              </button>
+            ))}
+
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 pt-3 border-t border-[var(--border-subtle)]">
+              Persiapan LPK Jepang (N5)
+            </div>
+            {([
+              ['lpk-roadmap', 'Jalur LPK', Compass],
+              ['vocab', 'Kosakata Bab', BookOpen],
+              ['grammar', 'Pola Kalimat', GraduationCap],
+              ['practice', 'Kalimat, Kaiwa & Nikki', MessageSquareText],
+            ] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleMobileNav(id)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                  route === id ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon className="w-4 h-4 text-[var(--accent)]" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Global Character Stroke-Order & Audio Modal */}
+      <KanaDetailModal />
+
+      {/* Global Badge Unlock Toast */}
+      <BadgeToast />
+    </div>
+  );
+};
+
+export const App: React.FC = () => (
+  <AppProvider>
+    <AppShell />
+  </AppProvider>
+);
+
+export default App;

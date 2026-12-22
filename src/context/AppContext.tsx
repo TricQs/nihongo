@@ -1,0 +1,487 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { BADGES } from '../data/badgesData';
+import {
+  ActiveQuizConfig,
+  AppRoute,
+  AppSettings,
+  BadgeDef,
+  CustomGroup,
+  NikkiEntry,
+  QuizStageId,
+  UserProgress,
+} from '../types';
+import { playSfx } from '../utils/audio';
+import {
+  countMastered,
+  createEmptyProgress,
+  DEFAULT_SETTINGS,
+  evaluateNewlyUnlockedBadges,
+  getDateKey,
+  loadProgress,
+  loadSettings,
+  saveProgress,
+  saveSettings,
+} from '../utils/storage';
+
+interface AppContextValue {
+  route: AppRoute;
+  navigate: (next: AppRoute) => void;
+  settings: AppSettings;
+  updateSettings: (patch: Partial<AppSettings>) => void;
+  resetSettings: () => void;
+  progress: UserProgress;
+  resetProgress: () => void;
+  exportBackupJson: () => string;
+  importBackupJson: (jsonText: string) => boolean;
+  activeQuiz: ActiveQuizConfig | null;
+  startQuiz: (config: ActiveQuizConfig) => void;
+  exitQuiz: () => void;
+  modalKana: string | null;
+  openKanaModal: (kana: string) => void;
+  closeKanaModal: () => void;
+  recordKanaAttempt: (kanaId: string, isCorrect: boolean, comboNow?: number) => void;
+  recordStageComplete: (stageId: QuizStageId, wasPerfect: boolean) => void;
+  addCustomGroup: (name: string, chars: string[]) => void;
+  deleteCustomGroup: (id: string) => void;
+  dismissWelcome: () => void;
+  // LPK progress actions
+  setVocabStatus: (wordId: string, status: 'new' | 'learning' | 'mastered') => void;
+  toggleGrammarCompleted: (chapterId: string) => void;
+  markSentenceSolved: (sentenceId: string) => void;
+  toggleKaiwaCompleted: (kaiwaId: string) => void;
+  saveNikkiEntry: (entry: Omit<NikkiEntry, 'id'>) => void;
+  deleteNikkiEntry: (id: string) => void;
+  // Active toast
+  activeToastBadge: BadgeDef | null;
+  dismissBadgeToast: () => void;
+}
+
+const VALID_ROUTES = new Set<AppRoute>([
+  'home',
+  'quiz',
+  'kana-table',
+  'statistics',
+  'settings',
+  'lpk-roadmap',
+  'vocab',
+  'grammar',
+  'practice',
+]);
+
+function readInitialHashRoute(): AppRoute {
+  if (typeof window === 'undefined') return 'home';
+  const hash = window.location.hash.replace(/^#\/?/, '') as AppRoute;
+  if (VALID_ROUTES.has(hash) && hash !== 'quiz') return hash;
+  return 'home';
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
+  const [route, setRoute] = useState<AppRoute>(() => readInitialHashRoute());
+  const [activeQuiz, setActiveQuiz] = useState<ActiveQuizConfig | null>(null);
+  const [modalKana, setModalKana] = useState<string | null>(null);
+  const [badgeQueue, setBadgeQueue] = useState<BadgeDef[]>([]);
+
+  // Apply theme, accent color, and Japanese font to <html>
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.remove('dark', 'light');
+    html.classList.add(settings.theme);
+    html.setAttribute('data-accent', settings.accent);
+    html.setAttribute('data-jp-font', settings.font);
+    saveSettings(settings);
+  }, [settings]);
+
+  // Persist progress
+  useEffect(() => {
+    saveProgress(progress);
+  }, [progress]);
+
+  // Sync URL hash cleanly for back/forward support
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = readInitialHashRoute();
+      setRoute((prev) => (prev === 'quiz' && !activeQuiz ? next : next));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [activeQuiz]);
+
+  const navigate = useCallback((next: AppRoute) => {
+    setRoute(next);
+    if (next !== 'quiz') {
+      window.history.replaceState(null, '', `#/${next === 'home' ? '' : next}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_SETTINGS);
+  }, []);
+
+  const applyProgressUpdate = useCallback(
+    (updater: (prev: UserProgress) => UserProgress) => {
+      setProgress((prev) => {
+        const next = updater(prev);
+        const newlyUnlockedIds = evaluateNewlyUnlockedBadges(next);
+        if (newlyUnlockedIds.length > 0) {
+          const now = Date.now();
+          const unlockedBadges = { ...next.unlockedBadges };
+          const defs: BadgeDef[] = [];
+          for (const id of newlyUnlockedIds) {
+            unlockedBadges[id] = now;
+            const found = BADGES.find((b) => b.id === id);
+            if (found) defs.push(found);
+          }
+          if (defs.length > 0) {
+            setBadgeQueue((q) => [...q, ...defs]);
+            playSfx('badge', settings.sfxEnabled);
+          }
+          return { ...next, unlockedBadges };
+        }
+        return next;
+      });
+    },
+    [settings.sfxEnabled]
+  );
+
+  // Auto-dismiss badge toast after 4.2s
+  useEffect(() => {
+    if (badgeQueue.length === 0) return;
+    const timer = window.setTimeout(() => {
+      setBadgeQueue((q) => q.slice(1));
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [badgeQueue]);
+
+  const recordKanaAttempt = useCallback(
+    (kanaId: string, isCorrect: boolean, comboNow = 0) => {
+      applyProgressUpdate((prev) => {
+        const now = Date.now();
+        const today = getDateKey();
+        const existing = prev.kanaStats[kanaId] ?? {
+          history: [],
+          totalCorrect: 0,
+          totalWrong: 0,
+          lastAnsweredAt: now,
+        };
+
+        const newHistory = [isCorrect, ...existing.history].slice(0, 10);
+        const correctInWindow = newHistory.filter(Boolean).length;
+        const becameMastered = newHistory.length >= 9 && correctInWindow >= 9 && isCorrect;
+
+        const nextStats = {
+          ...prev.kanaStats,
+          [kanaId]: {
+            history: newHistory,
+            totalCorrect: existing.totalCorrect + (isCorrect ? 1 : 0),
+            totalWrong: existing.totalWrong + (isCorrect ? 0 : 1),
+            lastAnsweredAt: now,
+            masteredAt: existing.masteredAt ?? (becameMastered ? now : undefined),
+          },
+        };
+
+        const curDay = prev.dailyActivity[today] ?? {
+          opened: true,
+          correct: 0,
+          targetMet: false,
+          stagesCompleted: 0,
+        };
+        const nextCorrectDay = curDay.correct + (isCorrect ? 1 : 0);
+        const nextDaily = {
+          ...prev.dailyActivity,
+          [today]: {
+            ...curDay,
+            opened: true,
+            correct: nextCorrectDay,
+            targetMet: curDay.targetMet || nextCorrectDay >= settings.dailyTarget,
+          },
+        };
+
+        const masteredNow = countMastered(nextStats);
+        const historyList = [...prev.progressHistory];
+        const lastSnap = historyList[historyList.length - 1];
+        if (lastSnap && lastSnap.date === today) {
+          historyList[historyList.length - 1] = { date: today, masteredCount: masteredNow };
+        } else {
+          historyList.push({ date: today, masteredCount: masteredNow });
+        }
+
+        return {
+          ...prev,
+          kanaStats: nextStats,
+          dailyActivity: nextDaily,
+          progressHistory: historyList.slice(-90),
+          totalCorrectAllTime: prev.totalCorrectAllTime + (isCorrect ? 1 : 0),
+          bestCombo: Math.max(prev.bestCombo, comboNow),
+        };
+      });
+    },
+    [applyProgressUpdate, settings.dailyTarget]
+  );
+
+  const recordStageComplete = useCallback(
+    (stageId: QuizStageId, wasPerfect: boolean) => {
+      applyProgressUpdate((prev) => {
+        const today = getDateKey();
+        const curDay = prev.dailyActivity[today] ?? {
+          opened: true,
+          correct: 0,
+          targetMet: false,
+          stagesCompleted: 0,
+        };
+        const completedSet = new Set<QuizStageId>(prev.completedStageIds);
+        completedSet.add(stageId);
+
+        return {
+          ...prev,
+          totalStagesCompleted: prev.totalStagesCompleted + 1,
+          completedStageIds: Array.from(completedSet),
+          perfectStages: prev.perfectStages + (wasPerfect ? 1 : 0),
+          dailyActivity: {
+            ...prev.dailyActivity,
+            [today]: {
+              ...curDay,
+              stagesCompleted: curDay.stagesCompleted + 1,
+            },
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const startQuiz = useCallback((config: ActiveQuizConfig) => {
+    setActiveQuiz(config);
+    setRoute('quiz');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const exitQuiz = useCallback(() => {
+    setActiveQuiz(null);
+    navigate('home');
+  }, [navigate]);
+
+  const addCustomGroup = useCallback((name: string, chars: string[]) => {
+    const id = `cg-${Date.now()}`;
+    const newGroup: CustomGroup = { id, name: name.trim() || 'Grup Kustom', chars };
+    setProgress((prev) => ({
+      ...prev,
+      customGroups: [...prev.customGroups, newGroup],
+    }));
+    setSettings((prev) => ({
+      ...prev,
+      selectionMode: 'manual',
+      selectedCustomGroupIds: [...prev.selectedCustomGroupIds, id],
+    }));
+  }, []);
+
+  const deleteCustomGroup = useCallback((id: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      customGroups: prev.customGroups.filter((g) => g.id !== id),
+    }));
+    setSettings((prev) => ({
+      ...prev,
+      selectedCustomGroupIds: prev.selectedCustomGroupIds.filter((cid) => cid !== id),
+    }));
+  }, []);
+
+  const dismissWelcome = useCallback(() => {
+    setProgress((prev) => ({ ...prev, welcomeDismissed: true }));
+  }, []);
+
+  const setVocabStatus = useCallback(
+    (wordId: string, status: 'new' | 'learning' | 'mastered') => {
+      applyProgressUpdate((prev) => ({
+        ...prev,
+        lpk: {
+          ...prev.lpk,
+          vocabStatus: {
+            ...prev.lpk.vocabStatus,
+            [wordId]: status,
+          },
+        },
+      }));
+    },
+    [applyProgressUpdate]
+  );
+
+  const toggleGrammarCompleted = useCallback(
+    (chapterId: string) => {
+      applyProgressUpdate((prev) => {
+        const exists = prev.lpk.grammarCompleted.includes(chapterId);
+        return {
+          ...prev,
+          lpk: {
+            ...prev.lpk,
+            grammarCompleted: exists
+              ? prev.lpk.grammarCompleted.filter((id) => id !== chapterId)
+              : [...prev.lpk.grammarCompleted, chapterId],
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const markSentenceSolved = useCallback(
+    (sentenceId: string) => {
+      applyProgressUpdate((prev) => {
+        if (prev.lpk.sentenceSolved.includes(sentenceId)) return prev;
+        return {
+          ...prev,
+          lpk: {
+            ...prev.lpk,
+            sentenceSolved: [...prev.lpk.sentenceSolved, sentenceId],
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const toggleKaiwaCompleted = useCallback(
+    (kaiwaId: string) => {
+      applyProgressUpdate((prev) => {
+        const exists = prev.lpk.kaiwaCompleted.includes(kaiwaId);
+        return {
+          ...prev,
+          lpk: {
+            ...prev.lpk,
+            kaiwaCompleted: exists
+              ? prev.lpk.kaiwaCompleted.filter((id) => id !== kaiwaId)
+              : [...prev.lpk.kaiwaCompleted, kaiwaId],
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const saveNikkiEntry = useCallback(
+    (entry: Omit<NikkiEntry, 'id'>) => {
+      applyProgressUpdate((prev) => ({
+        ...prev,
+        lpk: {
+          ...prev.lpk,
+          nikkiEntries: [{ ...entry, id: `nikki-${Date.now()}` }, ...prev.lpk.nikkiEntries],
+        },
+      }));
+    },
+    [applyProgressUpdate]
+  );
+
+  const deleteNikkiEntry = useCallback((id: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      lpk: {
+        ...prev.lpk,
+        nikkiEntries: prev.lpk.nikkiEntries.filter((e) => e.id !== id),
+      },
+    }));
+  }, []);
+
+  const resetProgress = useCallback(() => {
+    setProgress(createEmptyProgress());
+    setActiveQuiz(null);
+  }, []);
+
+  const exportBackupJson = useCallback(() => {
+    return JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), settings, progress }, null, 2);
+  }, [settings, progress]);
+
+  const importBackupJson = useCallback((jsonText: string): boolean => {
+    try {
+      const data = JSON.parse(jsonText) as { settings?: Partial<AppSettings>; progress?: Partial<UserProgress> };
+      if (!data.progress && !data.settings) return false;
+      if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
+      if (data.progress) {
+        const empty = createEmptyProgress();
+        setProgress({
+          ...empty,
+          ...data.progress,
+          lpk: { ...empty.lpk, ...(data.progress.lpk ?? {}) },
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      route,
+      navigate,
+      settings,
+      updateSettings,
+      resetSettings,
+      progress,
+      resetProgress,
+      exportBackupJson,
+      importBackupJson,
+      activeQuiz,
+      startQuiz,
+      exitQuiz,
+      modalKana,
+      openKanaModal: (kana: string) => setModalKana(kana),
+      closeKanaModal: () => setModalKana(null),
+      recordKanaAttempt,
+      recordStageComplete,
+      addCustomGroup,
+      deleteCustomGroup,
+      dismissWelcome,
+      setVocabStatus,
+      toggleGrammarCompleted,
+      markSentenceSolved,
+      toggleKaiwaCompleted,
+      saveNikkiEntry,
+      deleteNikkiEntry,
+      activeToastBadge: badgeQueue[0] ?? null,
+      dismissBadgeToast: () => setBadgeQueue((q) => q.slice(1)),
+    }),
+    [
+      route,
+      navigate,
+      settings,
+      updateSettings,
+      resetSettings,
+      progress,
+      resetProgress,
+      exportBackupJson,
+      importBackupJson,
+      activeQuiz,
+      startQuiz,
+      exitQuiz,
+      modalKana,
+      recordKanaAttempt,
+      recordStageComplete,
+      addCustomGroup,
+      deleteCustomGroup,
+      dismissWelcome,
+      setVocabStatus,
+      toggleGrammarCompleted,
+      markSentenceSolved,
+      toggleKaiwaCompleted,
+      saveNikkiEntry,
+      deleteNikkiEntry,
+      badgeQueue,
+    ]
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+};
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

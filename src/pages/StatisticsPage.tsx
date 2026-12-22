@@ -1,0 +1,555 @@
+import React, { useMemo, useState } from 'react';
+import { Award, Flame, Play, Target, TrendingUp } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { BADGE_CATEGORY_LABELS, BADGES } from '../data/badgesData';
+import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KANA_BY_ID, KATAKANA_ITEMS } from '../data/kanaData';
+import { BadgeDef } from '../types';
+import {
+  computeStreaks,
+  countMastered,
+  getDateKey,
+  getKanaProgressPercent,
+  getMasteryStatus,
+} from '../utils/storage';
+
+const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+export const StatisticsPage: React.FC = () => {
+  const { progress, settings, startQuiz, openKanaModal } = useApp();
+  const [chartTab, setChartTab] = useState<'graph' | 'bars'>('graph');
+  const [koleksiTab, setKoleksiTab] = useState<'hiragana' | 'katakana'>('hiragana');
+
+  const openStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
+  const targetStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
+
+  // 52-week contribution heatmap (364 days ending today)
+  const heatmap = useMemo(() => {
+    const today = new Date();
+    const totalCols = 52;
+    const totalDays = totalCols * 7;
+    const start = new Date(today);
+    start.setDate(today.getDate() - (totalDays - 1));
+
+    const cols: { dateKey: string; state: 'none' | 'opened' | 'target'; correct: number }[][] = [];
+    const monthLabels: { col: number; label: string }[] = [];
+    let lastMonth = -1;
+
+    for (let c = 0; c < totalCols; c++) {
+      const col: { dateKey: string; state: 'none' | 'opened' | 'target'; correct: number }[] = [];
+      for (let r = 0; r < 7; r++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + c * 7 + r);
+        const key = getDateKey(d);
+        if (r === 0 && d.getMonth() !== lastMonth) {
+          monthLabels.push({ col: c, label: MONTHS_ID[d.getMonth()] });
+          lastMonth = d.getMonth();
+        }
+        const act = progress.dailyActivity[key];
+        const state = act?.targetMet ? 'target' : act?.opened ? 'opened' : 'none';
+        col.push({ dateKey: key, state, correct: act?.correct ?? 0 });
+      }
+      cols.push(col);
+    }
+
+    return { cols, monthLabels };
+  }, [progress.dailyActivity]);
+
+  const totalMastered = useMemo(() => countMastered(progress.kanaStats), [progress.kanaStats]);
+  const overallPct = Math.round((totalMastered / ALL_KANA_ITEMS.length) * 100);
+
+  const masteredThisWeek = useMemo(() => {
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return Object.values(progress.kanaStats).filter(
+      (st) => st.masteredAt && st.masteredAt >= weekAgo && getMasteryStatus(st) === 'mastered'
+    ).length;
+  }, [progress.kanaStats]);
+
+  // Koleksi items
+  const koleksiList = koleksiTab === 'hiragana' ? HIRAGANA_ITEMS : KATAKANA_ITEMS;
+  const koleksiMastered = useMemo(
+    () => countMastered(progress.kanaStats, koleksiList.map((i) => i.id)),
+    [koleksiList, progress.kanaStats]
+  );
+
+  // Most mistaken characters
+  const mostMistaken = useMemo(() => {
+    return Object.entries(progress.kanaStats)
+      .map(([id, stat]) => {
+        const recentWrongs = stat.history.filter((ok) => !ok).length;
+        return { id, item: KANA_BY_ID[id], stat, recentWrongs };
+      })
+      .filter((entry) => entry.item && entry.recentWrongs > 0)
+      .sort((a, b) => b.recentWrongs - a.recentWrongs || b.stat.totalWrong - a.stat.totalWrong)
+      .slice(0, 10);
+  }, [progress.kanaStats]);
+
+  // Breakdown bars by script & category
+  const breakdownBars = useMemo(() => {
+    const groups = [
+      { label: 'Hiragana Dasar', items: HIRAGANA_ITEMS.filter((i) => i.category === 'basic') },
+      { label: 'Hiragana Dakuten', items: HIRAGANA_ITEMS.filter((i) => i.category === 'dakuten') },
+      { label: 'Hiragana Yōon', items: HIRAGANA_ITEMS.filter((i) => i.category === 'yoon') },
+      { label: 'Katakana Dasar', items: KATAKANA_ITEMS.filter((i) => i.category === 'basic') },
+      { label: 'Katakana Dakuten', items: KATAKANA_ITEMS.filter((i) => i.category === 'dakuten') },
+      { label: 'Katakana Yōon & Ekstensi', items: KATAKANA_ITEMS.filter((i) => i.category === 'yoon' || i.category === 'extended') },
+    ];
+    return groups.map((g) => {
+      const m = countMastered(progress.kanaStats, g.items.map((i) => i.id));
+      return {
+        label: g.label,
+        mastered: m,
+        total: g.items.length,
+        pct: Math.round((m / g.items.length) * 100),
+      };
+    });
+  }, [progress.kanaStats]);
+
+  const badgeCategories: BadgeDef['category'][] = [
+    'open_streak',
+    'target_streak',
+    'kana',
+    'stage',
+    'practice',
+    'lpk',
+  ];
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5 pb-12">
+      {/* 1. Aktivitas & 52-week Heatmap */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+        <h1 className="text-xl font-bold text-[var(--text-primary)]">Aktivitas</h1>
+
+        <div className="flex flex-col lg:flex-row gap-5">
+          <div className="flex sm:flex-row lg:flex-col gap-4 shrink-0 lg:w-44">
+            <div className="flex-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+                <Flame className="w-3.5 h-3.5" />
+                Buka aplikasi
+              </div>
+              <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                Total {openStreak.total}
+              </div>
+              <div className="text-xs text-[var(--text-muted)]">
+                Rentetan {openStreak.current} · terbaik {openStreak.best}
+              </div>
+            </div>
+
+            <div className="flex-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                <Target className="w-3.5 h-3.5" />
+                Target tercapai
+              </div>
+              <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                Total {targetStreak.total}
+              </div>
+              <div className="text-xs text-[var(--text-muted)]">
+                Rentetan {targetStreak.current} · terbaik {targetStreak.best}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-x-auto pb-1">
+            <div className="min-w-[620px]">
+              {/* Month labels */}
+              <div className="relative h-4 mb-1 ml-7 text-[10px] text-[var(--text-muted)]">
+                {heatmap.monthLabels.map((m, i) => (
+                  <span
+                    key={`${m.label}-${i}`}
+                    className="absolute top-0"
+                    style={{ left: `${(m.col / 52) * 100}%` }}
+                  >
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex gap-1.5">
+                <div className="flex flex-col justify-between text-[10px] text-[var(--text-muted)] py-0.5 w-6 shrink-0">
+                  <span>Sen</span>
+                  <span>Rab</span>
+                  <span>Jum</span>
+                </div>
+
+                <div className="grid grid-flow-col auto-cols-fr gap-[3px] flex-1">
+                  {heatmap.cols.map((col, cIdx) => (
+                    <div key={cIdx} className="grid grid-rows-7 gap-[3px]">
+                      {col.map((cell) => (
+                        <div
+                          key={cell.dateKey}
+                          title={`${cell.dateKey}: ${cell.correct} jawaban benar`}
+                          className={`aspect-square rounded-[2px] ${
+                            cell.state === 'target'
+                              ? 'bg-emerald-500'
+                              : cell.state === 'opened'
+                              ? 'bg-amber-500'
+                              : 'bg-[var(--bg-elevated)]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-end gap-4 text-[11px] text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  Tidak dibuka
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-amber-500" />
+                  Dibuka
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500" />
+                  Target
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Kemajuan (Grafik / Batang) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-[var(--accent)]" />
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">Kemajuan</h2>
+          </div>
+
+          <div className="inline-flex p-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setChartTab('graph')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                chartTab === 'graph'
+                  ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              Grafik
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartTab('bars')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                chartTab === 'bars'
+                  ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              Batang
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <span>
+              <strong className="text-[var(--text-primary)]">{totalMastered}</strong> dari{' '}
+              {ALL_KANA_ITEMS.length} karakter sudah kamu kuasai
+            </span>
+            <span className="font-bold text-[var(--text-primary)]">{overallPct}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+              style={{ width: `${overallPct}%` }}
+            />
+          </div>
+        </div>
+
+        {chartTab === 'graph' ? (
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-4 min-h-[160px] flex items-center justify-center">
+            {progress.progressHistory.length < 2 ? (
+              <div className="text-center text-xs text-[var(--text-muted)]">
+                Data tren harian akan muncul otomatis setelah kamu berlatih di beberapa hari.
+                <div className="mt-1 text-[var(--text-secondary)]">
+                  Total jawaban benar sepanjang waktu: <strong>{progress.totalCorrectAllTime}</strong> · Combo terbaik:{' '}
+                  <strong>{progress.bestCombo}x</strong>
+                </div>
+              </div>
+            ) : (
+              <svg viewBox="0 0 600 140" className="w-full h-36">
+                {(() => {
+                  const pts = progress.progressHistory;
+                  const maxVal = Math.max(10, ...pts.map((p) => p.masteredCount));
+                  const poly = pts
+                    .map((p, idx) => {
+                      const x = 16 + (idx / Math.max(1, pts.length - 1)) * 568;
+                      const y = 124 - (p.masteredCount / maxVal) * 106;
+                      return `${x.toFixed(1)},${y.toFixed(1)}`;
+                    })
+                    .join(' ');
+                  return (
+                    <>
+                      <polyline
+                        points={poly}
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </>
+                  );
+                })()}
+              </svg>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3 pt-1">
+            {breakdownBars.map((b) => (
+              <div key={b.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[var(--text-secondary)] font-medium">{b.label}</span>
+                  <span className="text-[var(--text-primary)] font-semibold">
+                    {b.mastered}/{b.total} ({b.pct}%)
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ width: `${b.pct}%`, backgroundColor: 'var(--accent)' }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="text-xs text-[var(--text-muted)]">
+          <strong className="text-[var(--text-primary)]">{masteredThisWeek}</strong> dikuasai minggu ini ·{' '}
+          <strong className="text-[var(--text-primary)]">{progress.totalStagesCompleted}</strong> tahap diselesaikan
+        </div>
+      </section>
+
+      {/* 3. Koleksi (Color-coded tile grid) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-[var(--text-primary)]">Koleksi</h2>
+          <div className="inline-flex p-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setKoleksiTab('hiragana')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                koleksiTab === 'hiragana'
+                  ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              Hiragana
+            </button>
+            <button
+              type="button"
+              onClick={() => setKoleksiTab('katakana')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                koleksiTab === 'katakana'
+                  ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              Katakana
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <span>
+              <strong className="text-[var(--text-primary)]">{koleksiMastered}</strong> dari {koleksiList.length}{' '}
+              {koleksiTab} sudah kamu kuasai
+            </span>
+            <span>{Math.round((koleksiMastered / koleksiList.length) * 100)}%</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all"
+              style={{ width: `${Math.round((koleksiMastered / koleksiList.length) * 100)}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+          {koleksiList.map((item) => {
+            const stat = progress.kanaStats[item.id];
+            const status = getMasteryStatus(stat);
+            const pct = getKanaProgressPercent(stat);
+            const tileClass =
+              status === 'mastered'
+                ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
+                : status === 'learning'
+                ? 'bg-sky-500/20 border-sky-500/45 text-sky-300'
+                : status === 'fading'
+                ? 'bg-amber-500/20 border-amber-500/45 text-amber-300'
+                : 'bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] text-[var(--text-muted)]';
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => openKanaModal(item.id)}
+                title={`${item.kana} (${item.romaji}): ${status}, kemajuan ${pct}%`}
+                className={`py-2 rounded-lg border font-jp text-sm font-semibold hover:brightness-125 transition cursor-pointer ${tileClass}`}
+              >
+                {item.kana}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 border border-emerald-500" /> Dikuasai
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-sky-500/40 border border-sky-500" /> Dipelajari
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-amber-500/40 border border-amber-500" /> Memudar
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-strong)]" /> Belum dilihat
+            </span>
+          </div>
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            Kamu menguasai sebuah kana setelah minimal 9 dari 10 jawaban terakhirmu untuk kana itu benar, termasuk jawaban terbaru. Setelah itu kana tetap dikuasai, tetapi mulai memudar jika belum dijawab selama 2 minggu atau terjadi beberapa kesalahan beruntun.
+          </p>
+        </div>
+      </section>
+
+      {/* 4. Karakter yang paling sering salah */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+        <div>
+          <h2 className="text-lg font-bold text-[var(--text-primary)]">Karakter yang paling sering salah</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            10 jawaban terakhir untuk setiap karakter, yang terbaru di sebelah kiri.
+          </p>
+        </div>
+
+        {mostMistaken.length === 0 ? (
+          <div className="p-5 rounded-xl bg-[var(--bg-canvas)]/50 border border-[var(--border-subtle)] text-center text-sm text-[var(--text-muted)]">
+            Belum ada karakter dengan kesalahan. Terus berlatih untuk melihat analisis titik lemahmu!
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {mostMistaken.map(({ id, item, stat, recentWrongs }) => (
+                <div
+                  key={id}
+                  className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-canvas)]/45 border border-[var(--border-subtle)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openKanaModal(id)}
+                    className="w-11 text-center shrink-0 hover:text-[var(--accent)] transition cursor-pointer"
+                  >
+                    <div className="font-jp text-xl font-bold text-[var(--text-primary)] leading-tight">
+                      {item.kana}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)]">{item.romaji}</div>
+                  </button>
+
+                  <div className="flex items-center gap-1 flex-1">
+                    {Array.from({ length: 10 }).map((_, idx) => {
+                      const entry = stat.history[idx];
+                      return (
+                        <span
+                          key={idx}
+                          className={`w-4 h-4 rounded-[4px] flex items-center justify-center text-[10px] font-bold ${
+                            entry === true
+                              ? 'bg-emerald-500 text-white'
+                              : entry === false
+                              ? 'bg-rose-500 text-white'
+                              : 'bg-[var(--bg-elevated)] text-transparent'
+                          }`}
+                        >
+                          {entry === true ? '✓' : entry === false ? '×' : '·'}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <span className="text-xs font-semibold text-rose-400 shrink-0">{recentWrongs} salah</span>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                startQuiz({
+                  chars: mostMistaken.map((m) => m.id),
+                  stages: settings.enabledStages.length ? settings.enabledStages : [1, 2, 4],
+                  startStage: settings.enabledStages[0] ?? 1,
+                  label: 'Latihan Karakter Sulit',
+                  focusMistakes: true,
+                })
+              }
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white transition cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Berlatih dengan karakter ini
+            </button>
+          </>
+        )}
+      </section>
+
+      {/* 5. Lencana (Badges) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Award className="w-5 h-5 text-amber-400" />
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">Lencana</h2>
+          </div>
+          <span className="text-xs font-semibold text-[var(--text-secondary)]">
+            {Object.keys(progress.unlockedBadges).length} / {BADGES.length} terbuka
+          </span>
+        </div>
+
+        <div className="space-y-5">
+          {badgeCategories.map((cat) => {
+            const list = BADGES.filter((b) => b.category === cat);
+            return (
+              <div key={cat} className="space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {BADGE_CATEGORY_LABELS[cat]}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {list.map((b) => {
+                    const unlocked = !!progress.unlockedBadges[b.id];
+                    return (
+                      <div
+                        key={b.id}
+                        className={`flex items-center gap-3 p-3 rounded-xl border transition ${
+                          unlocked
+                            ? 'bg-amber-500/10 border-amber-500/35'
+                            : 'bg-[var(--bg-canvas)]/45 border-[var(--border-subtle)] opacity-55'
+                        }`}
+                      >
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${
+                            unlocked ? 'bg-amber-500/20' : 'bg-[var(--bg-elevated)] grayscale'
+                          }`}
+                        >
+                          {b.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-[var(--text-primary)] truncate">{b.name}</div>
+                          <div className="text-[11px] text-[var(--text-muted)] leading-snug">{b.description}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+};
