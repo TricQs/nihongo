@@ -106,7 +106,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Panduan Visual User Baru (Replay) */}
-      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <PlayCircle className="w-5 h-5 text-[var(--accent)]" />
@@ -131,7 +131,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Tema & Warna Aksen */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Palette className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Tampilan &amp; Warna Aksen</h2>
@@ -176,39 +176,41 @@ export const SettingsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Pengaturan Suara */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-2 divide-y divide-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 pb-2">
+      {/* Pengaturan Suara — clean symmetrical divide-y (zero space-y distortion!) */}
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5">
+        <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-subtle)]">
           <Volume2 className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Suara &amp; Pelafalan</h2>
         </div>
 
-        {toggleRow(
-          'Putar suara kana otomatis',
-          'Memutar audio pelafalan Jepang otomatis saat membuka huruf di Tabel Kana atau saat soal muncul.',
-          settings.soundEnabled,
-          (v) => updateSettings({ soundEnabled: v })
-        )}
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {toggleRow(
+            'Putar suara kana otomatis',
+            'Memutar audio pelafalan Jepang otomatis saat membuka huruf di Tabel Kana atau saat soal muncul.',
+            settings.soundEnabled,
+            (v) => updateSettings({ soundEnabled: v })
+          )}
 
-        {toggleRow(
-          'Putar suara setelah menjawab benar',
-          'Membacakan ulang huruf atau kata saat jawaban benar.',
-          settings.playAnswerAudio,
-          (v) => updateSettings({ playAnswerAudio: v })
-        )}
+          {toggleRow(
+            'Putar suara setelah menjawab benar',
+            'Membacakan ulang huruf atau kata saat jawaban benar.',
+            settings.playAnswerAudio,
+            (v) => updateSettings({ playAnswerAudio: v })
+          )}
 
-        {toggleRow(
-          'Efek suara antarmuka (SFX)',
-          'Nada umpan balik halus untuk jawaban benar, combo, goresan tepat, dan lencana.',
-          settings.sfxEnabled,
-          (v) => updateSettings({ sfxEnabled: v })
-        )}
+          {toggleRow(
+            'Efek suara antarmuka (SFX)',
+            'Nada umpan balik halus untuk jawaban benar, combo, goresan tepat, dan lencana.',
+            settings.sfxEnabled,
+            (v) => updateSettings({ sfxEnabled: v })
+          )}
+        </div>
 
-        <div className="pt-3 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-[var(--text-primary)]">Suara Jepang &amp; Kecepatan</div>
-              <div className="text-xs text-[var(--text-muted)]">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {jaVoices.length > 0
                   ? `${jaVoices.length} suara Jepang (ja-JP) terdeteksi di browser.`
                   : 'Menggunakan mesin pelafalan bahasa Jepang (ja-JP) bawaan browser.'}
@@ -222,7 +224,7 @@ export const SettingsPage: React.FC = () => {
                   type="button"
                   onClick={() => updateSettings({ voiceGender: g })}
                   title="Suara bawaan untuk Tabel Kana & Kuis"
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                     settings.voiceGender === g
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
@@ -235,46 +237,48 @@ export const SettingsPage: React.FC = () => {
               <select
                 value={settings.voiceRate}
                 onChange={(e) => updateSettings({ voiceRate: Number(e.target.value) })}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
               >
                 <option value={0.75}>Pelan (0.75×)</option>
                 <option value={1}>Normal (1×)</option>
                 <option value={1.15}>Cepat (1.15×)</option>
               </select>
-
-              <button
-                type="button"
-                onClick={() =>
-                  speakJapanese('おはようございます。はじめまして。私は田中です。', {
-                    gender: 'female',
-                    preferredVoiceName: settings.femaleVoiceName,
-                    rate: settings.voiceRate,
-                    force: true,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                <Play className="w-3 h-3 fill-current" />
-                Tes Wanita
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  speakJapanese('おはようございます。私はインドネシアから来ました。', {
-                    gender: 'male',
-                    preferredVoiceName: settings.maleVoiceName,
-                    rate: settings.voiceRate,
-                    force: true,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-              >
-                <Play className="w-3 h-3 fill-current text-sky-400" />
-                Tes Pria
-              </button>
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                speakJapanese('おはようございます。はじめまして。私は田中です。', {
+                  gender: 'female',
+                  preferredVoiceName: settings.femaleVoiceName,
+                  rate: settings.voiceRate,
+                  force: true,
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <Play className="w-3 h-3 fill-current" />
+              Tes Wanita
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                speakJapanese('おはようございます。私はインドネシアから来ました。', {
+                  gender: 'male',
+                  preferredVoiceName: settings.maleVoiceName,
+                  rate: settings.voiceRate,
+                  force: true,
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+            >
+              <Play className="w-3 h-3 fill-current text-sky-400" />
+              Tes Pria
+            </button>
           </div>
 
           {/* Dedicated Female & Male Voice Selection */}
@@ -329,7 +333,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Pengaturan Font Jepang */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-3">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Type className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Gaya Font Jepang</h2>
@@ -362,49 +366,51 @@ export const SettingsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Pengaturan Latihan & Target */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-2 divide-y divide-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 pb-2">
+      {/* Pengaturan Latihan & Target — clean symmetrical divide-y */}
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5">
+        <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-subtle)]">
           <Sliders className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Latihan &amp; Target Harian</h2>
         </div>
 
-        {toggleRow(
-          'Sorot jawaban saat karakter baru pertama muncul',
-          'Menandai opsi benar saat huruf belum pernah dijawab sebelumnya.',
-          settings.showFirstAppearanceHint,
-          (v) => updateSettings({ showFirstAppearanceHint: v })
-        )}
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {toggleRow(
+            'Sorot jawaban saat karakter baru pertama muncul',
+            'Menandai opsi benar saat huruf belum pernah dijawab sebelumnya.',
+            settings.showFirstAppearanceHint,
+            (v) => updateSettings({ showFirstAppearanceHint: v })
+          )}
 
-        {toggleRow(
-          'Kirim jawaban ketik otomatis tanpa Enter',
-          'Langsung lanjut ke soal berikutnya begitu romaji sesuai.',
-          settings.autoSubmitTyping,
-          (v) => updateSettings({ autoSubmitTyping: v })
-        )}
+          {toggleRow(
+            'Kirim jawaban ketik otomatis tanpa Enter',
+            'Langsung lanjut ke soal berikutnya begitu romaji sesuai.',
+            settings.autoSubmitTyping,
+            (v) => updateSettings({ autoSubmitTyping: v })
+          )}
 
-        {toggleRow(
-          'Gunakan 3 opsi pada pilihan ganda',
-          'Lebih cepat untuk latihan refleks dengan tombol 1–3.',
-          settings.threeOptionMc,
-          (v) => updateSettings({ threeOptionMc: v })
-        )}
+          {toggleRow(
+            'Gunakan 3 opsi pada pilihan ganda',
+            'Lebih cepat untuk latihan refleks dengan tombol 1–3.',
+            settings.threeOptionMc,
+            (v) => updateSettings({ threeOptionMc: v })
+          )}
 
-        {toggleRow(
-          'Beri kesempatan coba ulang saat salah',
-          'Kesempatan 1 kali perbaikan sebelum berpindah ke soal berikutnya.',
-          settings.retryEnabled,
-          (v) => updateSettings({ retryEnabled: v })
-        )}
+          {toggleRow(
+            'Beri kesempatan coba ulang saat salah',
+            'Kesempatan 1 kali perbaikan sebelum berpindah ke soal berikutnya.',
+            settings.retryEnabled,
+            (v) => updateSettings({ retryEnabled: v })
+          )}
 
-        {toggleRow(
-          'Tampilkan Romaji pada modul Materi N5',
-          'Matikan untuk melatih membaca Hiragana & Katakana murni.',
-          settings.showRomajiInLpk,
-          (v) => updateSettings({ showRomajiInLpk: v })
-        )}
+          {toggleRow(
+            'Tampilkan Romaji pada modul Materi N5',
+            'Matikan untuk melatih membaca Hiragana & Katakana murni.',
+            settings.showRomajiInLpk,
+            (v) => updateSettings({ showRomajiInLpk: v })
+          )}
+        </div>
 
-        <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-[var(--text-secondary)]">Target harian</span>
             <input
@@ -445,7 +451,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Cadangan & Reset */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-3">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
         <h2 className="text-base font-bold text-[var(--text-primary)]">Data &amp; Cadangan</h2>
         <p className="text-xs text-[var(--text-muted)]">
           Seluruh kemajuan tersimpan lokal di perangkatmu. Gunakan ekspor/impor JSON untuk memindahkan data antar perangkat.

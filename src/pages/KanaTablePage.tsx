@@ -101,10 +101,10 @@ export const KanaTablePage: React.FC = () => {
 
   return (
     <div className="print-full max-w-5xl mx-auto space-y-5">
-      <div className="kana-table-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 sm:p-6">
-        {/* Header & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3.5 mb-4 sm:mb-5">
-          <div>
+      <div className="nd-card kana-table-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5">
+        {/* Header & Actions — stacks cleanly on mobile & 768px tablet with open sidebar */}
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3.5 mb-4 sm:mb-5">
+          <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
               Tabel Kana (Hiragana &amp; Katakana)
             </h1>
@@ -113,7 +113,7 @@ export const KanaTablePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="no-print grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <div className="no-print grid grid-cols-2 lg:flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
@@ -148,30 +148,31 @@ export const KanaTablePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Script View Switcher — Full-width segmented control on mobile, compact on desktop */}
-        <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
-          <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] w-full sm:w-auto">
+        {/* Script View Switcher — zero horizontal overflow on 360px phones AND 768px tablets */}
+        <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-4">
+          <div className="grid grid-cols-3 lg:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] w-full lg:w-auto">
             {([
-              ['hiragana', 'Hiragana'],
-              ['katakana', 'Katakana'],
-              ['both', 'Berdampingan'],
-            ] as const).map(([mode, label]) => (
+              ['hiragana', 'Hiragana', 'Hiragana'],
+              ['katakana', 'Katakana', 'Katakana'],
+              ['both', 'Keduanya', 'Berdampingan'],
+            ] as const).map(([mode, shortLabel, fullLabel]) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setScriptView(mode)}
-                className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`px-2 sm:px-3.5 py-2 lg:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer ${
                   scriptView === mode
                     ? 'bg-[var(--accent)] text-white shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {label}
+                <span className="min-[420px]:hidden">{shortLabel}</span>
+                <span className="hidden min-[420px]:inline">{fullLabel}</span>
               </button>
             ))}
           </div>
 
-          <div className="flex items-center justify-center sm:justify-end gap-3.5 text-[11px] sm:text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center justify-center lg:justify-end gap-x-3.5 gap-y-1 text-[11px] sm:text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400" /> Dikuasai
             </span>
@@ -301,7 +302,7 @@ export const KanaTablePage: React.FC = () => {
       </div>
 
       {/* Special Characters */}
-      <div className="kana-table-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-6">
+      <div className="nd-card kana-table-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5">
         <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-3.5">Karakter khusus</h2>
         <div className="space-y-2.5">
           {SPECIAL_KANA_INFO.map((sp) => (

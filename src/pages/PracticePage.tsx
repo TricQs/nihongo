@@ -313,7 +313,7 @@ export const PracticePage: React.FC = () => {
 
       {/* TAB 1: SENTENCE BUILDER */}
       {tab === 'builder' && (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-5">
+        <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-xs font-bold text-[var(--accent)]">
@@ -415,16 +415,16 @@ export const PracticePage: React.FC = () => {
             </div>
           )}
 
-          {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <div className="flex gap-2">
+          {/* Action buttons — balanced mobile 2-col pairs & clean desktop split */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+            <div className="grid grid-cols-2 sm:flex gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setPickedIndices([]);
                   setSbStatus('idle');
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset
               </button>
@@ -432,17 +432,17 @@ export const PracticePage: React.FC = () => {
                 type="button"
                 disabled={pickedIndices.length !== shuffledTokens.length}
                 onClick={checkSentence}
-                className="px-5 py-2 rounded-xl text-sm font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white disabled:opacity-40 cursor-pointer"
+                className="px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white disabled:opacity-40 cursor-pointer"
               >
                 Periksa Jawaban
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => selectSb((sbIdx - 1 + SENTENCE_BUILDERS.length) % SENTENCE_BUILDERS.length)}
-                className="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
+                className="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 Sebelumnya
               </button>
@@ -518,7 +518,7 @@ export const PracticePage: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
+          <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-[var(--text-primary)]">{activeKaiwa.title}</h2>
@@ -751,27 +751,27 @@ export const PracticePage: React.FC = () => {
           {/* Nikki Editor */}
           <form
             onSubmit={handleSaveNikki}
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4"
+            className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-[var(--text-primary)]">Tulis Catatan Harian (日記 · Nikki)</h2>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">Tulis Catatan Harian (日記 · Nikki)</h2>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   Ketik huruf romaji biasa — otomatis berubah jadi Hiragana/Katakana!
                 </p>
               </div>
 
-              <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs">
+              <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] sm:text-xs w-full sm:w-auto shrink-0">
                 {(['hiragana', 'katakana', 'off'] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setImeMode(m)}
-                    className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                    className={`px-2 sm:px-3 py-1.5 rounded-lg font-semibold text-center whitespace-nowrap transition cursor-pointer ${
                       imeMode === m ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
                     }`}
                   >
-                    {m === 'hiragana' ? 'あ Hiragana' : m === 'katakana' ? 'ア Katakana' : 'Keyboard Asli'}
+                    {m === 'hiragana' ? 'あ Hiragana' : m === 'katakana' ? 'ア Katakana' : 'Keyboard'}
                   </button>
                 ))}
               </div>
@@ -853,7 +853,7 @@ export const PracticePage: React.FC = () => {
           </form>
 
           {/* Saved Nikki Archive */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3">
+          <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
             <h3 className="text-base font-bold text-[var(--text-primary)]">
               Arsip Nikki ({progress.lpk.nikkiEntries.length})
             </h3>

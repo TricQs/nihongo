@@ -161,7 +161,7 @@ export const VocabPage: React.FC = () => {
       </div>
 
       {/* Chapter Card + Mode Tabs */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-[var(--text-primary)]">{chapter.title}</h2>

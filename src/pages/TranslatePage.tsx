@@ -187,7 +187,7 @@ export const TranslatePage: React.FC = () => {
       </div>
 
       {/* Main Google-Translate-Style Dual Card */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden">
         {/* Language Bar */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center px-3 sm:px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45">
           <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -391,7 +391,7 @@ export const TranslatePage: React.FC = () => {
       </div>
 
       {/* Quick Daily Phrases */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
         <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
           Coba Frasa Cepat Sehari-hari
         </div>

@@ -203,7 +203,7 @@ export const LpkRoadmapPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       {/* Overall Mastery Header */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
@@ -228,11 +228,13 @@ export const LpkRoadmapPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="shrink-0 flex flex-col items-center justify-center px-5 py-3.5 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]">
+          <div className="shrink-0 flex flex-row sm:flex-col items-center justify-between sm:justify-center px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Total Progres
             </span>
-            <span className="text-3xl font-extrabold text-[var(--accent)] mt-0.5">{metrics.overall}%</span>
+            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--accent)] sm:mt-0.5">
+              {metrics.overall}%
+            </span>
           </div>
         </div>
 
@@ -274,34 +276,33 @@ export const LpkRoadmapPage: React.FC = () => {
         {steps.map((s) => (
           <div
             key={s.num}
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3.5"
+            className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3.5"
           >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="flex items-start gap-3.5">
-                <div
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 font-bold ${
-                    s.pct >= 100
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                      : 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]'
-                  }`}
-                >
-                  {s.pct >= 100 ? <CheckCircle2 className="w-5 h-5" /> : s.icon}
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-start gap-3 sm:gap-3.5">
+              <div
+                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 font-bold ${
+                  s.pct >= 100
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                    : 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]'
+                }`}
+              >
+                {s.pct >= 100 ? <CheckCircle2 className="w-5 h-5" /> : s.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                     <span className="text-xs font-bold text-[var(--accent)]">LANGKAH {s.num}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] truncate">
                       {s.tag}
                     </span>
                   </div>
-                  <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mt-0.5">{s.title}</h2>
-                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">{s.desc}</p>
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-[var(--text-primary)] shrink-0">
+                    {s.pct}%
+                  </span>
                 </div>
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mt-1 leading-snug">{s.title}</h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">{s.desc}</p>
               </div>
-
-              <span className="text-sm font-bold text-[var(--text-primary)] shrink-0 sm:pl-4">
-                {s.pct}%
-              </span>
             </div>
 
             <div className="space-y-1.5">
@@ -340,7 +341,7 @@ export const LpkRoadmapPage: React.FC = () => {
       </div>
 
       {/* Quick Utility & Daily Routine */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
             <Sparkles className="w-4 h-4 text-[var(--accent)]" />

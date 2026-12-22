@@ -112,8 +112,8 @@ export const StatisticsPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       {/* 1. Aktivitas */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
-        <h1 className="text-xl font-bold text-[var(--text-primary)]">Aktivitas</h1>
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">Aktivitas</h1>
 
         <div className="flex flex-col lg:flex-row gap-5">
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-3.5 shrink-0 lg:w-44">
@@ -199,7 +199,7 @@ export const StatisticsPage: React.FC = () => {
       </section>
 
       {/* 2. Kemajuan */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-[var(--accent)]" />
@@ -310,7 +310,7 @@ export const StatisticsPage: React.FC = () => {
       </section>
 
       {/* 3. Koleksi */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-[var(--text-primary)]">Koleksi</h2>
           <div className="inline-flex p-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
@@ -404,7 +404,7 @@ export const StatisticsPage: React.FC = () => {
       </section>
 
       {/* 4. Karakter yang paling sering salah */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
         <div>
           <h2 className="text-lg font-bold text-[var(--text-primary)]">Karakter yang paling sering salah</h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -427,12 +427,12 @@ export const StatisticsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openKanaModal(id)}
-                    className="w-11 text-center shrink-0 hover:text-[var(--accent)] transition cursor-pointer"
+                    className="w-9 sm:w-11 text-center shrink-0 hover:text-[var(--accent)] transition cursor-pointer"
                   >
-                    <div className="font-jp text-xl font-bold text-[var(--text-primary)] leading-tight">
+                    <div className="font-jp text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-tight">
                       {item.kana}
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)]">{item.romaji}</div>
+                    <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)]">{item.romaji}</div>
                   </button>
 
                   <div className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0">
@@ -441,7 +441,7 @@ export const StatisticsPage: React.FC = () => {
                       return (
                         <span
                           key={idx}
-                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] flex items-center justify-center text-[9px] sm:text-[10px] font-bold shrink-0 ${
+                          className={`w-3 h-3 sm:w-4 sm:h-4 rounded-[3px] sm:rounded-[4px] flex items-center justify-center text-[8px] sm:text-[10px] font-bold shrink-0 ${
                             entry === true
                               ? 'bg-emerald-500 text-white'
                               : entry === false
@@ -482,7 +482,7 @@ export const StatisticsPage: React.FC = () => {
       </section>
 
       {/* 5. Lencana */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-5">
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Award className="w-5 h-5 text-amber-400" />

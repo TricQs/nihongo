@@ -57,7 +57,7 @@ export const GrammarPage: React.FC = () => {
       </div>
 
       {/* Active Chapter Header */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-5">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-[var(--text-primary)]">{chapter.title}</h2>

@@ -194,48 +194,49 @@ export const HomePage: React.FC = () => {
     const selectedCount = groups.filter((g) => settings.selectedGroupIds.includes(g.id)).length;
     return (
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between px-3 sm:px-3.5 py-2.5 sm:py-3 gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-3.5 py-3 gap-2.5">
           <button
             type="button"
             onClick={() => toggleOpen(key)}
-            className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-[170px] text-left cursor-pointer"
+            className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0 text-left cursor-pointer"
           >
             <span className="w-7 h-7 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] shrink-0">
               <ChevronRight
                 className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
               />
             </span>
-            <div>
-              <div className="text-sm font-semibold text-[var(--text-primary)]">{title}</div>
-              <div className="text-xs text-[var(--text-muted)]">{subtitle}</div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-[var(--text-primary)] leading-snug">{title}</div>
+              <div className="text-xs text-[var(--text-muted)] leading-snug mt-0.5">{subtitle}</div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 text-xs shrink-0">
-            <span className="text-[var(--text-muted)] hidden sm:inline">
-              {selectedCount}/{groups.length}
+          <div className="flex items-center justify-between sm:justify-end gap-2 text-xs shrink-0 pl-9 sm:pl-0">
+            <span className="text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+              {selectedCount}/{groups.length} aktif
             </span>
-            <button
-              type="button"
-              onClick={() => setSectionGroups(groups, true)}
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium cursor-pointer"
-            >
-              Semua
-            </button>
-            <span className="text-[var(--text-muted)]">·</span>
-            <button
-              type="button"
-              onClick={() => setSectionGroups(groups, false)}
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium cursor-pointer"
-            >
-              Tidak ada
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSectionGroups(groups, true)}
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-canvas)]/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
+              >
+                Semua
+              </button>
+              <button
+                type="button"
+                onClick={() => setSectionGroups(groups, false)}
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-canvas)]/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
+              >
+                Tidak ada
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="accordion-content" data-open={isOpen}>
           <div className="accordion-inner">
-            <div className="px-3.5 pb-3.5">{renderGroupList(groups)}</div>
+            <div className="px-3.5 pb-3.5 pt-1 border-t border-[var(--border-subtle)]/70">{renderGroupList(groups)}</div>
           </div>
         </div>
       </div>
@@ -246,7 +247,7 @@ export const HomePage: React.FC = () => {
     <div className="max-w-3xl mx-auto space-y-5">
       {/* Compact Welcome Banner */}
       {!progress.welcomeDismissed && (
-        <div className="nd-card relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 overflow-hidden">
+        <div className="nd-card relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 overflow-hidden">
           <div
             className="absolute inset-x-0 top-0 h-[2px]"
             style={{ background: 'linear-gradient(90deg, var(--accent), transparent)' }}
@@ -272,8 +273,8 @@ export const HomePage: React.FC = () => {
                 onClick={() => navigate('lpk-roadmap')}
                 className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] cursor-pointer"
               >
-                <Compass className="w-3.5 h-3.5" />
-                Buka Jalur Belajar (Dari Nol → Master)
+                <Compass className="w-3.5 h-3.5 shrink-0" />
+                <span>Buka Jalur Belajar</span>
               </button>
               <button
                 type="button"
@@ -315,9 +316,9 @@ export const HomePage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
-            <div className="flex items-center justify-between text-xs mb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs mb-2.5">
               <span className="font-semibold text-[var(--text-primary)]">Login harian (Sen–Min)</span>
-              <span className="text-[var(--text-muted)]">
+              <span className="text-[var(--text-muted)] tabular-nums">
                 Beruntun <strong className="text-amber-400">{openStreak.current}</strong> · terbaik {openStreak.best}
               </span>
             </div>
@@ -347,12 +348,12 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
-            <div className="flex items-center justify-between text-xs mb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs mb-2.5">
               <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)]">
                 <Target className="w-3.5 h-3.5 text-emerald-400" />
                 Target tercapai
               </span>
-              <span className="text-[var(--text-muted)]">
+              <span className="text-[var(--text-muted)] tabular-nums">
                 Beruntun <strong className="text-emerald-400">{targetStreak.current}</strong> · terbaik {targetStreak.best}
               </span>
             </div>
@@ -385,21 +386,21 @@ export const HomePage: React.FC = () => {
 
       {/* Pilih Karakter */}
       <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-[var(--text-primary)]">Pilih karakter</h2>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {settings.selectionMode === 'auto'
                 ? `Mode otomatis memilih ${selectedChars.length} huruf adaptif sesuai progresmu.`
                 : `${selectedChars.length} karakter dipilih untuk latihan.`}
             </p>
           </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+          <div className="grid grid-cols-2 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => updateSettings({ selectionMode: 'auto' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 settings.selectionMode === 'auto'
                   ? 'bg-[var(--accent)] text-white'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -411,7 +412,7 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => updateSettings({ selectionMode: 'manual' })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 settings.selectionMode === 'manual'
                   ? 'bg-[var(--accent)] text-white'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -462,36 +463,36 @@ export const HomePage: React.FC = () => {
           <div className="space-y-3">
             {/* Hiragana Accordion */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[var(--bg-elevated)]/40">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 bg-[var(--bg-elevated)]/40">
                 <button
                   type="button"
                   onClick={() => toggleOpen('hiragana')}
-                  className="flex items-center gap-3 flex-1 text-left cursor-pointer"
+                  className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
                 >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)]">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] shrink-0">
                     <ChevronRight
                       className={`w-4 h-4 transition-transform duration-200 ${openSection.hiragana ? 'rotate-90' : ''}`}
                     />
                   </span>
-                  <div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">Hiragana</div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[var(--text-primary)] leading-snug">Hiragana</div>
                     <div className="text-xs text-[var(--text-muted)] font-jp">
                       ひらがな · {hiraganaMasteredPct}% dikuasai
                     </div>
                   </div>
                 </button>
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex items-center justify-end gap-1.5 text-xs shrink-0 pl-11 sm:pl-0">
                   <button
                     type="button"
                     onClick={() => setScriptGroups('hiragana', true)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                   >
                     Semua
                   </button>
                   <button
                     type="button"
                     onClick={() => setScriptGroups('hiragana', false)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                   >
                     Nonaktifkan
                   </button>
@@ -500,7 +501,7 @@ export const HomePage: React.FC = () => {
 
               <div className="accordion-content" data-open={!!openSection.hiragana}>
                 <div className="accordion-inner">
-                  <div className="p-3 space-y-2.5">
+                  <div className="p-3 space-y-2.5 border-t border-[var(--border-subtle)]">
                     {renderSubSection('h-basic', 'Set Dasar', '46 karakter inti untuk hiragana.', hBasic)}
                     {renderSubSection('h-advanced', 'Set Lanjutan', 'Termasuk bunyi bersuara (dakuten) dan gabungan (yōon).', hAdv)}
                   </div>
@@ -510,36 +511,36 @@ export const HomePage: React.FC = () => {
 
             {/* Katakana Accordion */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[var(--bg-elevated)]/40">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 sm:px-4 py-3 bg-[var(--bg-elevated)]/40">
                 <button
                   type="button"
                   onClick={() => toggleOpen('katakana')}
-                  className="flex items-center gap-3 flex-1 text-left cursor-pointer"
+                  className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
                 >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-sky-400">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-sky-400 shrink-0">
                     <ChevronRight
                       className={`w-4 h-4 transition-transform duration-200 ${openSection.katakana ? 'rotate-90' : ''}`}
                     />
                   </span>
-                  <div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">Katakana</div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[var(--text-primary)] leading-snug">Katakana</div>
                     <div className="text-xs text-[var(--text-muted)] font-jp">
                       カタカナ · {katakanaMasteredPct}% dikuasai
                     </div>
                   </div>
                 </button>
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex items-center justify-end gap-1.5 text-xs shrink-0 pl-11 sm:pl-0">
                   <button
                     type="button"
                     onClick={() => setScriptGroups('katakana', true)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                   >
                     Semua
                   </button>
                   <button
                     type="button"
                     onClick={() => setScriptGroups('katakana', false)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                   >
                     Nonaktifkan
                   </button>
@@ -548,7 +549,7 @@ export const HomePage: React.FC = () => {
 
               <div className="accordion-content" data-open={!!openSection.katakana}>
                 <div className="accordion-inner">
-                  <div className="p-3 space-y-2.5">
+                  <div className="p-3 space-y-2.5 border-t border-[var(--border-subtle)]">
                     {renderSubSection('k-basic', 'Set Dasar', '46 karakter inti untuk katakana.', kBasic)}
                     {renderSubSection('k-advanced', 'Set Lanjutan', 'Termasuk bunyi bersuara, gabungan yōon, dan serapan asing.', kAdv)}
                     {renderSubSection('k-similar', 'Mirip', 'Karakter yang tampak serupa dan mudah tertukar (シ ツ ソ ン).', kSim)}
@@ -619,44 +620,43 @@ export const HomePage: React.FC = () => {
         )}
       </div>
 
-      {/* Pilih Tahap */}
-      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
+      {/* Pilih Tahap — exact symmetrical vertical padding when collapsed & clean responsive action row */}
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5">
           <button
             type="button"
             onClick={() => toggleOpen('stages')}
-            className="flex items-center gap-3 flex-1 text-left cursor-pointer"
+            className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)]">
+            <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] shrink-0">
               <ChevronRight
                 className={`w-4 h-4 transition-transform duration-200 ${openSection.stages ? 'rotate-90' : ''}`}
               />
             </span>
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">Pilih tahap</h2>
-              <p className="text-xs text-[var(--text-muted)]">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[var(--text-primary)] leading-snug">Pilih tahap</h2>
+              <p className="text-xs text-[var(--text-muted)] leading-snug mt-0.5">
                 Pilih 1 atau lebih tahap — pilihan ganda, ketik, audio, hingga menggambar goresan.
               </p>
             </div>
           </button>
 
-          <div className="text-right shrink-0">
-            <div className="text-xs font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-subtle)] shrink-0">
+            <span className="text-xs font-bold tabular-nums text-[var(--text-primary)]">
               {settings.enabledStages.length} dipilih
-            </div>
-            <div className="text-xs text-[var(--text-secondary)] space-x-1.5">
+            </span>
+            <div className="flex items-center gap-1.5 text-xs">
               <button
                 type="button"
                 onClick={() => updateSettings({ enabledStages: [1, 2, 3, 4, 5, 6, 7, 8, 9] })}
-                className="hover:text-[var(--accent)] cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
               >
                 Semua
               </button>
-              <span>·</span>
               <button
                 type="button"
                 onClick={() => updateSettings({ enabledStages: [] })}
-                className="hover:text-[var(--accent)] cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition cursor-pointer"
               >
                 Tidak ada
               </button>
@@ -666,7 +666,7 @@ export const HomePage: React.FC = () => {
 
         <div className="accordion-content" data-open={!!openSection.stages}>
           <div className="accordion-inner">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-[var(--border-subtle)]">
               {QUIZ_STAGES.map((st) => {
                 const active = settings.enabledStages.includes(st.id);
                 return (

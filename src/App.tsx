@@ -145,11 +145,13 @@ const AppShell: React.FC = () => {
     }
 
     return (
-      <div className="flex items-center gap-2 md:hidden min-w-0">
-        <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-sm font-extrabold text-[var(--accent)] leading-none shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 md:hidden min-w-0">
+        <span className="w-6 h-6 min-[390px]:w-7 min-[390px]:h-7 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center font-jp text-xs min-[390px]:text-sm font-extrabold text-[var(--accent)] leading-none shrink-0">
           あ
         </span>
-        <span className="font-bold text-[13px] sm:text-sm text-[var(--text-primary)] truncate">Nihongo Desu</span>
+        <span className="font-bold text-[12px] min-[390px]:text-sm text-[var(--text-primary)] whitespace-nowrap">
+          Nihongo Desu
+        </span>
       </div>
     );
   };
@@ -191,21 +193,21 @@ const AppShell: React.FC = () => {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean Sticky Top Bar (no heavy backdrop-blur for 60–120fps scroll on low-end devices) */}
-        <header className="no-print sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-2 bg-[var(--bg-sidebar)]/[0.97] border-b border-[var(--border-subtle)]">
+        <header className="no-print sticky top-0 z-30 h-14 px-3 min-[390px]:px-4 sm:px-6 flex items-center justify-between gap-2 bg-[var(--bg-sidebar)]/[0.97] border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2 min-w-0">{renderTopLeft()}</div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 min-[390px]:gap-1.5 sm:gap-2 shrink-0">
             {/* Persistent Creator Instagram Credit */}
             <a
               href="https://www.instagram.com/ferndaryzt/"
               target="_blank"
               rel="noopener noreferrer"
               title="Instagram @ferndaryzt"
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 min-[390px]:px-2 sm:px-2.5 h-[30px] min-[390px]:h-[32px] sm:h-auto sm:py-1.5 rounded-xl text-[10px] min-[390px]:text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
             >
-              <Instagram className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+              <Instagram className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 text-[var(--accent)] shrink-0" />
               <span>
-                <span className="hidden min-[400px]:inline">By </span>
+                <span className="hidden min-[430px]:inline">By </span>
                 <span className="text-[var(--text-primary)]">@ferndaryzt</span>
               </span>
             </a>
@@ -216,13 +218,13 @@ const AppShell: React.FC = () => {
               onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
               title={settings.soundEnabled ? 'Nonaktifkan suara otomatis' : 'Aktifkan suara otomatis'}
               aria-label={settings.soundEnabled ? 'Nonaktifkan suara' : 'Aktifkan suara'}
-              className={`inline-flex items-center justify-center gap-1.5 min-w-[34px] h-[34px] sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
                 settings.soundEnabled
                   ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
               }`}
             >
-              {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-[var(--accent)]" /> : <VolumeX className="w-4 h-4" />}
+              {settings.soundEnabled ? <Volume2 className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4 text-[var(--accent)]" /> : <VolumeX className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4" />}
               <span className="hidden sm:inline">{settings.soundEnabled ? 'Suara Aktif' : 'Suara Mati'}</span>
             </button>
 
@@ -230,9 +232,9 @@ const AppShell: React.FC = () => {
               type="button"
               onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
               aria-label="Ubah tema"
-              className="md:hidden inline-flex items-center justify-center w-[34px] h-[34px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] active:scale-95 cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] active:scale-95 cursor-pointer"
             >
-              {settings.theme === 'dark' ? <Moon className="w-4 h-4 text-[var(--accent)]" /> : <Sun className="w-4 h-4 text-amber-500" />}
+              {settings.theme === 'dark' ? <Moon className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4 text-[var(--accent)]" /> : <Sun className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4 text-amber-500" />}
             </button>
 
             <button
@@ -240,7 +242,7 @@ const AppShell: React.FC = () => {
               onClick={() => setMobileMenuOpen((o) => !o)}
               aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
               aria-expanded={mobileMenuOpen}
-              className="md:hidden inline-flex flex-col items-center justify-center gap-[4px] w-[34px] h-[34px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95 transition cursor-pointer"
+              className="md:hidden inline-flex flex-col items-center justify-center gap-[3.5px] w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95 transition cursor-pointer"
             >
               <span
                 className={`block w-4 h-[1.75px] rounded-full bg-current transition-transform duration-200 ${

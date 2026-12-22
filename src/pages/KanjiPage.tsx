@@ -113,7 +113,7 @@ export const KanjiPage: React.FC = () => {
       </div>
 
       {/* Mastery Summary Bar */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 space-y-2">
+      <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-[var(--text-secondary)]">Progres Kanji Dasar</span>
           <span className="font-bold text-[var(--text-primary)]">
@@ -159,7 +159,7 @@ export const KanjiPage: React.FC = () => {
 
       {/* QUIZ MODE OR KANJI GRID */}
       {quizActive ? (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-5">
+        <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-5">
           {currentQuiz ? (
             <>
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
