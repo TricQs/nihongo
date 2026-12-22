@@ -15,11 +15,11 @@ import { AccentColor, JapaneseFont } from '../types';
 import { getJapaneseVoices, speakJapanese } from '../utils/audio';
 
 const ACCENTS: { id: AccentColor; label: string; swatch: string }[] = [
-  { id: 'indigo', label: 'Ai-iro (Indigo)', swatch: '#6366f1' },
-  { id: 'matcha', label: 'Matcha', swatch: '#10b981' },
-  { id: 'sky', label: 'Sora (Biru)', swatch: '#0ea5e9' },
-  { id: 'sakura', label: 'Sakura', swatch: '#ec4899' },
-  { id: 'amber', label: 'Hinoki (Amber)', swatch: '#f59e0b' },
+  { id: 'emerald', label: 'Emerald (Bawaan)', swatch: '#10b981' },
+  { id: 'sky', label: 'Biru Langit', swatch: '#0ea5e9' },
+  { id: 'crimson', label: 'Crimson', swatch: '#e11d48' },
+  { id: 'amber', label: 'Amber', swatch: '#f59e0b' },
+  { id: 'teal', label: 'Teal', swatch: '#14b8a6' },
 ];
 
 const FONTS: { id: JapaneseFont; label: string; sampleFont: string }[] = [
@@ -100,7 +100,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Tema & Warna Aksen */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Palette className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Tampilan &amp; Warna Aksen</h2>
@@ -108,8 +108,8 @@ export const SettingsPage: React.FC = () => {
 
         <div className="flex flex-wrap gap-2">
           {([
-            ['dark', 'Sumi (Gelap)'],
-            ['light', 'Washi (Terang)'],
+            ['dark', 'Tema: Malam'],
+            ['light', 'Tema: Siang'],
           ] as const).map(([mode, label]) => (
             <button
               key={mode}
@@ -146,7 +146,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Pengaturan Suara */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-2 divide-y divide-[var(--border-subtle)]">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-2 divide-y divide-[var(--border-subtle)]">
         <div className="flex items-center gap-2 pb-2">
           <Volume2 className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Suara &amp; Pelafalan</h2>
@@ -229,7 +229,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Pengaturan Font Jepang */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-3">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2">
           <Type className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Gaya Font Jepang</h2>
@@ -263,7 +263,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Pengaturan Latihan & Target */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-2 divide-y divide-[var(--border-subtle)]">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-2 divide-y divide-[var(--border-subtle)]">
         <div className="flex items-center gap-2 pb-2">
           <Sliders className="w-5 h-5 text-[var(--accent)]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">Latihan &amp; Target Harian</h2>
@@ -345,7 +345,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Cadangan & Reset */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-3">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-3">
         <h2 className="text-base font-bold text-[var(--text-primary)]">Data &amp; Cadangan</h2>
         <p className="text-xs text-[var(--text-muted)]">
           Seluruh kemajuan tersimpan lokal di perangkatmu. Gunakan ekspor/impor JSON untuk memindahkan data antar perangkat.

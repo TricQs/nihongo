@@ -353,11 +353,12 @@ export const SPECIAL_KANA_INFO = [
 export interface KanaTableRow {
   hiragana: (string | null)[];
   katakana: (string | null)[];
+  cols?: 3 | 5;
   stackedKatakana?: boolean;
 }
 
 export const KANA_TABLE_ROWS: KanaTableRow[] = [
-  // Basic 10 rows
+  // Basic 10 rows — vowel-aligned (ya/yu/yo and wa/wo/n aligned on cols 1, 3, 5 under a, u, o!)
   { hiragana: ['あ', 'い', 'う', 'え', 'お'], katakana: ['ア', 'イ', 'ウ', 'エ', 'オ'] },
   { hiragana: ['か', 'き', 'く', 'け', 'こ'], katakana: ['カ', 'キ', 'ク', 'ケ', 'コ'] },
   { hiragana: ['さ', 'し', 'す', 'せ', 'そ'], katakana: ['サ', 'シ', 'ス', 'セ', 'ソ'] },
@@ -365,9 +366,9 @@ export const KANA_TABLE_ROWS: KanaTableRow[] = [
   { hiragana: ['な', 'に', 'ぬ', 'ね', 'の'], katakana: ['ナ', 'ニ', 'ヌ', 'ネ', 'ノ'] },
   { hiragana: ['は', 'ひ', 'ふ', 'へ', 'ほ'], katakana: ['ハ', 'ヒ', 'フ', 'ヘ', 'ホ'] },
   { hiragana: ['ま', 'み', 'む', 'め', 'も'], katakana: ['マ', 'ミ', 'ム', 'メ', 'モ'] },
-  { hiragana: ['や', 'ゆ', 'よ', null, null], katakana: ['ヤ', 'ユ', 'ヨ', null, null] },
+  { hiragana: ['や', null, 'ゆ', null, 'よ'], katakana: ['ヤ', null, 'ユ', null, 'ヨ'] },
   { hiragana: ['ら', 'り', 'る', 'れ', 'ろ'], katakana: ['ラ', 'リ', 'ル', 'レ', 'ロ'] },
-  { hiragana: ['わ', 'を', 'ん', null, null], katakana: ['ワ', 'ヲ', 'ン', null, null] },
+  { hiragana: ['わ', null, 'を', null, 'ん'], katakana: ['ワ', null, 'ヲ', null, 'ン'] },
 
   // Dakuten & Handakuten (5 rows)
   { hiragana: ['が', 'ぎ', 'ぐ', 'げ', 'ご'], katakana: ['ガ', 'ギ', 'グ', 'ゲ', 'ゴ'] },
@@ -376,48 +377,48 @@ export const KANA_TABLE_ROWS: KanaTableRow[] = [
   { hiragana: ['ば', 'び', 'ぶ', 'べ', 'ぼ'], katakana: ['バ', 'ビ', 'ブ', 'ベ', 'ボ'] },
   { hiragana: ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ'], katakana: ['パ', 'ピ', 'プ', 'ペ', 'ポ'] },
 
-  // Yōon (11 rows, 3 items per side)
-  { hiragana: ['きゃ', 'きゅ', 'きょ', null, null], katakana: ['キャ', 'キュ', 'キョ', null, null] },
-  { hiragana: ['しゃ', 'しゅ', 'しょ', null, null], katakana: ['シャ', 'シュ', 'ショ', null, null] },
-  { hiragana: ['ちゃ', 'ちゅ', 'ちょ', null, null], katakana: ['チャ', 'チュ', 'チョ', null, null] },
-  { hiragana: ['にゃ', 'にゅ', 'にょ', null, null], katakana: ['ニャ', 'ニュ', 'ニョ', null, null] },
-  { hiragana: ['ひゃ', 'ひゅ', 'ひょ', null, null], katakana: ['ヒャ', 'ヒュ', 'ヒョ', null, null] },
-  { hiragana: ['みゃ', 'みゅ', 'みょ', null, null], katakana: ['ミャ', 'ミュ', 'ミョ', null, null] },
-  { hiragana: ['りゃ', 'りゅ', 'りょ', null, null], katakana: ['リャ', 'リュ', 'リョ', null, null] },
-  { hiragana: ['ぎゃ', 'ぎゅ', 'ぎょ', null, null], katakana: ['ギャ', 'ギュ', 'ギョ', null, null] },
-  { hiragana: ['じゃ', 'じゅ', 'じょ', null, null], katakana: ['ジャ', 'ジュ', 'ジョ', null, null] },
-  { hiragana: ['びゃ', 'びゅ', 'びょ', null, null], katakana: ['ビャ', 'ビュ', 'ビョ', null, null] },
-  { hiragana: ['ぴゃ', 'ぴゅ', 'ぴょ', null, null], katakana: ['ピャ', 'ピュ', 'ピョ', null, null] },
+  // Yōon (11 rows — 3 balanced columns aligned under a / u / o)
+  { hiragana: ['きゃ', 'きゅ', 'きょ'], katakana: ['キャ', 'キュ', 'キョ'], cols: 3 },
+  { hiragana: ['しゃ', 'しゅ', 'しょ'], katakana: ['シャ', 'シュ', 'ショ'], cols: 3 },
+  { hiragana: ['ちゃ', 'ちゅ', 'ちょ'], katakana: ['チャ', 'チュ', 'チョ'], cols: 3 },
+  { hiragana: ['にゃ', 'にゅ', 'にょ'], katakana: ['ニャ', 'ニュ', 'ニョ'], cols: 3 },
+  { hiragana: ['ひゃ', 'ひゅ', 'ひょ'], katakana: ['ヒャ', 'ヒュ', 'ヒョ'], cols: 3 },
+  { hiragana: ['みゃ', 'みゅ', 'みょ'], katakana: ['ミャ', 'ミュ', 'ミョ'], cols: 3 },
+  { hiragana: ['りゃ', 'りゅ', 'りょ'], katakana: ['リャ', 'リュ', 'リョ'], cols: 3 },
+  { hiragana: ['ぎゃ', 'ぎゅ', 'ぎょ'], katakana: ['ギャ', 'ギュ', 'ギョ'], cols: 3 },
+  { hiragana: ['じゃ', 'じゅ', 'じょ'], katakana: ['ジャ', 'ジュ', 'ジョ'], cols: 3 },
+  { hiragana: ['びゃ', 'びゅ', 'びょ'], katakana: ['ビャ', 'ビュ', 'ビョ'], cols: 3 },
+  { hiragana: ['ぴゃ', 'ぴゅ', 'ぴょ'], katakana: ['ピャ', 'ピュ', 'ピョ'], cols: 3 },
 
-  // Katakana Extended Foreign Digraphs (stacked display matching kana.pro)
+  // Katakana Extended Foreign Digraphs (vowel-aligned a, i, u, e, o)
   {
     hiragana: [null, null, null, null, null],
-    katakana: ['ファ', 'フィ', 'フェ', 'フォ', 'フュ'],
+    katakana: ['ファ', 'フィ', 'フュ', 'フェ', 'フォ'],
     stackedKatakana: true,
   },
   {
     hiragana: [null, null, null, null, null],
-    katakana: ['ウィ', 'ウェ', 'ウォ', 'ヴァ', 'ヴィ'],
+    katakana: ['ヴァ', 'ヴィ', null, 'ヴェ', 'ヴォ'],
     stackedKatakana: true,
   },
   {
     hiragana: [null, null, null, null, null],
-    katakana: ['ヴェ', 'ヴォ', null, null, null],
+    katakana: [null, 'ウィ', null, 'ウェ', 'ウォ'],
     stackedKatakana: true,
   },
   {
     hiragana: [null, null, null, null, null],
-    katakana: ['ツァ', 'ツィ', 'ツェ', 'ツォ', null],
+    katakana: ['ツァ', 'ツィ', null, 'ツェ', 'ツォ'],
     stackedKatakana: true,
   },
   {
     hiragana: [null, null, null, null, null],
-    katakana: ['チェ', 'シェ', 'ジェ', null, null],
+    katakana: [null, 'ティ', 'トゥ', 'チェ', null],
     stackedKatakana: true,
   },
   {
     hiragana: [null, null, null, null, null],
-    katakana: ['ティ', 'ディ', 'デュ', 'トゥ', null],
+    katakana: [null, 'ディ', 'デュ', 'シェ', 'ジェ'],
     stackedKatakana: true,
   },
 ];

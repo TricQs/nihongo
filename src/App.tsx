@@ -1,27 +1,30 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import {
-  ArrowLeft,
   BarChart3,
   BookOpen,
+  ChevronLeft,
   Compass,
   GraduationCap,
   Grid3X3,
+  Home,
   Instagram,
-  Layers,
+  Menu,
   MessageSquareText,
   Moon,
   Settings,
   Sun,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { BadgeToast } from './components/BadgeToast';
 import { KanaDetailModal } from './components/KanaDetailModal';
+import { Sidebar } from './components/Sidebar';
 import { AppProvider, useApp } from './context/AppContext';
 import { HomePage } from './pages/HomePage';
 import { KanaTablePage } from './pages/KanaTablePage';
 import { QuizPage } from './pages/QuizPage';
-import { AccentColor, AppRoute } from './types';
+import { AppRoute } from './types';
 
 const StatisticsPage = lazy(() =>
   import('./pages/StatisticsPage').then((m) => ({ default: m.StatisticsPage }))
@@ -42,17 +45,62 @@ const PracticePage = lazy(() =>
   import('./pages/PracticePage').then((m) => ({ default: m.PracticePage }))
 );
 
-const ACCENT_CYCLE: AccentColor[] = ['indigo', 'matcha', 'sky', 'sakura', 'amber'];
-const LPK_ROUTES = new Set<AppRoute>(['lpk-roadmap', 'vocab', 'grammar', 'practice']);
-
 const AppShell: React.FC = () => {
   const { route, navigate, activeQuiz, settings, updateSettings } = useApp();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isLpkRoute = LPK_ROUTES.has(route);
+  const handleMobileNav = (next: AppRoute) => {
+    navigate(next);
+    setMobileMenuOpen(false);
+  };
 
-  const cycleAccent = () => {
-    const idx = ACCENT_CYCLE.indexOf(settings.accent);
-    updateSettings({ accent: ACCENT_CYCLE[(idx + 1) % ACCENT_CYCLE.length] });
+  const renderTopLeft = () => {
+    if (route === 'quiz') {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4 text-[var(--accent)]" />
+          Beranda
+        </button>
+      );
+    }
+
+    if (route !== 'home' && activeQuiz) {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('quiz')}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4 text-[var(--accent)]" />
+          Kembali ke Tahap
+        </button>
+      );
+    }
+
+    if (route !== 'home') {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4 text-[var(--accent)]" />
+          Beranda
+        </button>
+      );
+    }
+
+    return (
+      <div className="flex items-center gap-2 md:hidden">
+        <span className="font-jp text-xl font-extrabold text-[var(--accent)]">あ</span>
+        <span className="font-bold text-sm text-[var(--text-primary)] whitespace-nowrap">Nihongo Desu</span>
+      </div>
+    );
   };
 
   const renderPage = () => {
@@ -81,272 +129,182 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Original Modern Frosted Top Navigation Bar */}
-      <header
-        className="no-print sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--border-subtle)]"
-        style={{ backgroundColor: 'var(--bg-sidebar)' }}
-      >
-        <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
-          {/* Brand Emblem + Creator Credit */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            {route === 'quiz' ? (
-              <button
-                type="button"
-                onClick={() => navigate('home')}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4 text-[var(--accent)]" />
-                Keluar Kuis
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => navigate('home')}
-                className="flex items-center gap-2.5 group cursor-pointer shrink-0"
-              >
-                <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center font-jp text-lg font-bold text-white shadow-sm transition-transform group-hover:scale-105"
-                  style={{
-                    backgroundColor: 'var(--accent)',
-                    boxShadow: '0 6px 18px -6px var(--accent-glow)',
-                  }}
-                >
-                  日
-                </span>
-                <div className="text-left leading-tight">
-                  <div className="text-sm sm:text-[15px] font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-                    Nihongo Desu
-                  </div>
-                  <div className="text-[10px] font-medium text-[var(--text-muted)] hidden sm:block">
-                    Kana &amp; Persiapan LPK N5
-                  </div>
-                </div>
-              </button>
-            )}
+    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Desktop Sticky Left Sidebar */}
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed((c) => !c)} />
 
-            {/* Persistent Creator Instagram Link */}
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Clean Sticky Top Bar */}
+        <header className="no-print sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between bg-[var(--bg-sidebar)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-3">{renderTopLeft()}</div>
+
+          <div className="flex items-center gap-2">
+            {/* Persistent Creator Instagram Credit */}
             <a
               href="https://www.instagram.com/ferndaryzt/"
               target="_blank"
               rel="noopener noreferrer"
               title="Instagram @ferndaryzt"
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
             >
               <Instagram className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
               <span>
                 By <span className="text-[var(--text-primary)]">@ferndaryzt</span>
               </span>
             </a>
-          </div>
 
-          {/* Center Desktop Segmented Pill Nav */}
-          {route !== 'quiz' && (
-            <nav
-              aria-label="Navigasi utama"
-              className="hidden md:flex items-center gap-1 p-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70"
-            >
-              {([
-                { id: 'home', label: 'Beranda', active: route === 'home', icon: Layers },
-                { id: 'kana-table', label: 'Tabel Kana', active: route === 'kana-table', icon: Grid3X3 },
-                { id: 'lpk-roadmap', label: 'LPK N5', active: isLpkRoute, icon: Compass },
-                { id: 'statistics', label: 'Statistik', active: route === 'statistics', icon: BarChart3 },
-              ] as const).map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(item.id)}
-                    className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                      item.active
-                        ? 'bg-[var(--accent)] text-white shadow-sm'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-
-          {/* Right Utility Controls */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {route !== 'quiz' && activeQuiz && (
-              <button
-                type="button"
-                onClick={() => navigate('quiz')}
-                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/30 hover:brightness-110 transition cursor-pointer"
-              >
-                Lanjut Kuis →
-              </button>
-            )}
-
+            {/* Quick Global Audio Toggle */}
             <button
               type="button"
               onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
-              title={settings.soundEnabled ? 'Suara otomatis aktif (klik untuk matikan)' : 'Suara dimatikan (klik untuk aktifkan)'}
+              title={settings.soundEnabled ? 'Nonaktifkan suara otomatis' : 'Aktifkan suara otomatis'}
               aria-label={settings.soundEnabled ? 'Nonaktifkan suara' : 'Aktifkan suara'}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
                 settings.soundEnabled
-                  ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
               }`}
             >
-              {settings.soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-[var(--accent)]" />
-              ) : (
-                <VolumeX className="w-4 h-4" />
-              )}
-              <span className="hidden xl:inline">{settings.soundEnabled ? 'Suara' : 'Bisu'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={cycleAccent}
-              title={`Ganti warna aksen (${settings.accent})`}
-              aria-label="Ubah warna aksen"
-              className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 hover:border-[var(--border-strong)] transition cursor-pointer"
-            >
-              <span
-                className="w-4 h-4 rounded-full ring-2 ring-white/25 transition-colors"
-                style={{ backgroundColor: 'var(--accent)' }}
-              />
+              {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-[var(--accent)]" /> : <VolumeX className="w-4 h-4" />}
+              <span className="hidden sm:inline">{settings.soundEnabled ? 'Suara Aktif' : 'Suara Mati'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
-              title={settings.theme === 'dark' ? 'Beralih ke tema Terang (Washi)' : 'Beralih ke tema Gelap (Sumi)'}
               aria-label="Ubah tema"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+              className="md:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
             >
-              {settings.theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-[var(--accent)]" />
-              )}
+              {settings.theme === 'dark' ? <Moon className="w-4 h-4 text-[var(--accent)]" /> : <Sun className="w-4 h-4 text-amber-500" />}
             </button>
 
             <button
               type="button"
-              onClick={() => navigate('settings')}
-              title="Pengaturan"
-              aria-label="Pengaturan"
-              className={`hidden md:inline-flex items-center justify-center w-9 h-9 rounded-full border transition cursor-pointer ${
-                route === 'settings'
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Buka menu"
+              className="md:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
             >
-              <Settings className="w-4 h-4" />
+              <Menu className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Contextual LPK N5 Sub-Navigation Bar */}
-        {isLpkRoute && (
-          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto">
-              {([
-                { id: 'lpk-roadmap', label: 'Peta Jalur LPK', icon: Compass },
-                { id: 'vocab', label: 'Kosakata Bab 0–10', icon: BookOpen },
-                { id: 'grammar', label: 'Pola Kalimat N5', icon: GraduationCap },
-                { id: 'practice', label: 'Susun Kalimat, Kaiwa & Nikki', icon: MessageSquareText },
-              ] as const).map((sub) => {
-                const Icon = sub.icon;
-                const active = route === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => navigate(sub.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                      active
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/60 border border-transparent'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {sub.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-12">
-        <Suspense
-          fallback={
-            <div className="py-20 text-center text-sm text-[var(--text-muted)]">
-              Memuat halaman...
-            </div>
-          }
-        >
-          {renderPage()}
-        </Suspense>
-      </main>
-
-      {/* Minimal Editorial Footer (Desktop) */}
-      <footer className="no-print hidden md:block border-t border-[var(--border-subtle)] mt-auto">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between text-xs text-[var(--text-muted)]">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-[var(--text-secondary)]">Nihongo Desu</span>
-            <span>·</span>
-            <a
-              href="https://www.instagram.com/ferndaryzt/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[var(--accent)] transition"
+        {/* Smooth Page Transition Container */}
+        <main className="flex-1 px-4 sm:px-6 pt-5 pb-20 md:pb-10">
+          <div key={route} className="animate-page-enter">
+            <Suspense
+              fallback={
+                <div className="max-w-3xl mx-auto py-16 text-center text-sm text-[var(--text-muted)]">
+                  Memuat halaman...
+                </div>
+              }
             >
-              By @ferndaryzt
-            </a>
+              {renderPage()}
+            </Suspense>
           </div>
-          <div>Urutan goresan vektor bersumber dari KanjiVG (CC BY-SA 3.0) · 100% Gratis &amp; Mandiri</div>
-        </div>
-      </footer>
+        </main>
+      </div>
 
-      {/* Mobile Floating Frosted Bottom Dock */}
-      <nav
-        aria-label="Navigasi mobile"
-        className="no-print md:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl border border-[var(--border-strong)] backdrop-blur-xl shadow-2xl px-1.5 py-1.5 grid grid-cols-5 items-center"
-        style={{ backgroundColor: 'var(--bg-sidebar)' }}
-      >
+      {/* Mobile Bottom Nav */}
+      <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 h-16 px-2 bg-[var(--bg-sidebar)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] grid grid-cols-5 items-center">
         {([
-          { id: 'home', label: 'Beranda', active: route === 'home' || route === 'quiz', icon: Layers },
-          { id: 'kana-table', label: 'Tabel', active: route === 'kana-table', icon: Grid3X3 },
-          { id: 'lpk-roadmap', label: 'LPK N5', active: isLpkRoute, icon: Compass },
-          { id: 'statistics', label: 'Statistik', active: route === 'statistics', icon: BarChart3 },
-          { id: 'settings', label: 'Atur', active: route === 'settings', icon: Settings },
+          { id: 'home', label: 'Kuis', icon: Home },
+          { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
+          { id: 'lpk-roadmap', label: 'LPK N5', icon: Compass },
+          { id: 'statistics', label: 'Statistik', icon: BarChart3 },
+          { id: 'settings', label: 'Atur', icon: Settings },
         ] as const).map((item) => {
           const Icon = item.icon;
+          const active = route === item.id || (item.id === 'home' && route === 'quiz');
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => navigate(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
-                item.active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'text-[var(--text-muted)]'
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition active:scale-95 cursor-pointer ${
+                active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
               }`}
             >
-              <Icon className="w-[18px] h-[18px]" />
+              <Icon className="w-5 h-5" />
               <span className="text-[10px] font-semibold">{item.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Global Modern Split Character Modal */}
-      <KanaDetailModal />
+      {/* Mobile Menu Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="no-print md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-72 max-w-[85vw] h-full bg-[var(--bg-sidebar)] border-l border-[var(--border-subtle)] p-4 flex flex-col gap-2 overflow-y-auto animate-pop-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2">
+                <span className="font-jp text-2xl font-extrabold text-[var(--accent)]">あ</span>
+                <span className="font-bold text-base">Nihongo Desu</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg text-[var(--text-secondary)]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-      {/* Global Badge Toast */}
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 pt-2">
+              Kana
+            </div>
+            {([
+              ['home', 'Latihan Kana', Home],
+              ['kana-table', 'Tabel kana', Grid3X3],
+              ['statistics', 'Statistik', BarChart3],
+              ['settings', 'Pengaturan', Settings],
+            ] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleMobileNav(id)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                  route === id ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon className="w-4 h-4 text-[var(--accent)]" />
+                {label}
+              </button>
+            ))}
+
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 pt-3 border-t border-[var(--border-subtle)]">
+              Persiapan LPK Jepang (N5)
+            </div>
+            {([
+              ['lpk-roadmap', 'Jalur LPK', Compass],
+              ['vocab', 'Kosakata Bab', BookOpen],
+              ['grammar', 'Pola Kalimat', GraduationCap],
+              ['practice', 'Kalimat, Kaiwa & Nikki', MessageSquareText],
+            ] as const).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleMobileNav(id)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                  route === id ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon className="w-4 h-4 text-[var(--accent)]" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <KanaDetailModal />
       <BadgeToast />
     </div>
   );

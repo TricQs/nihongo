@@ -12,7 +12,7 @@ const PROGRESS_KEY = 'nihongo_pro_progress_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
-  accent: 'indigo',
+  accent: 'emerald',
   font: 'noto-sans',
   dailyTarget: 50,
   soundEnabled: true,
@@ -87,9 +87,11 @@ export function loadSettings(): AppSettings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
     const legacyAccentMap: Record<string, AppSettings['accent']> = {
-      coral: 'indigo',
-      emerald: 'matcha',
-      violet: 'indigo',
+      coral: 'crimson',
+      indigo: 'emerald',
+      matcha: 'emerald',
+      sakura: 'crimson',
+      violet: 'emerald',
     };
     const rawAccent = parsed.accent as string | undefined;
     const mappedAccent =
