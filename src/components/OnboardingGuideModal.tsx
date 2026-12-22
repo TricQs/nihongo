@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -16,6 +15,9 @@ interface OnboardingSlide {
   tag: string;
   title: string;
   body: string;
+  artwork: string;
+  artworkAlt: string;
+  motionVariant: 'a' | 'b';
   highlights: { label: string; value: string }[];
 }
 
@@ -25,6 +27,9 @@ const SLIDES: OnboardingSlide[] = [
     tag: '01 · Motivasi',
     title: 'Alasan Belajar Bahasa Jepang',
     body: 'Bahasa Jepang semakin populer di Indonesia karena berbagai alasan — mulai dari menyukai bahasa dan budayanya, pop culture seperti anime dan manga, sekadar menambah soft skill baru, melanjutkan sekolah atau studi, hingga ingin bekerja di Jepang bergaji yen.',
+    artwork: './onboarding/slide-1.webp',
+    artworkAlt: 'Ilustrasi Gunung Fuji, gerbang Torii, Shinkansen, dan kelopak sakura',
+    motionVariant: 'a',
     highlights: [
       { label: 'Budaya & Pop Culture', value: 'Anime, manga, tradisi & kuliner' },
       { label: 'Studi & Karier', value: 'Soft skill, beasiswa & kerja bergaji yen' },
@@ -35,6 +40,9 @@ const SLIDES: OnboardingSlide[] = [
     tag: '02 · Sistem Tulisan',
     title: 'Keunikan & Empat Jenis Huruf Jepang',
     body: 'Keunikan bahasa Jepang yang paling mencolok terlihat dari sistem tulisannya yang memadukan empat jenis huruf sekaligus: Hiragana, Katakana, Kanji, dan Romaji. Masing-masing punya peran berbeda dalam satu kalimat — mari bahas satu per satu.',
+    artwork: './onboarding/slide-2.webp',
+    artworkAlt: 'Ilustrasi meja tulis Jepang dengan kertas washi, kuas kaligrafi, pena, dan stempel hanko',
+    motionVariant: 'b',
     highlights: [
       { label: 'Hiragana & Katakana', value: 'Huruf bunyi (Kana) — fondasi utama' },
       { label: 'Kanji & Romaji', value: 'Simbol makna & jembatan baca pemula' },
@@ -45,6 +53,9 @@ const SLIDES: OnboardingSlide[] = [
     tag: '03 · Huruf 1 dari 4',
     title: 'Hiragana (ひらがな) — Fondasi Utama',
     body: 'Ciri khas Hiragana adalah garisnya yang bulat dan melengkung lembut. Dipakai untuk kosakata asli Jepang, partikel tata bahasa (は・を・に), dan akhiran kata kerja. Kuasai 46 huruf dasarnya terlebih dahulu sebelum melangkah ke materi lain.',
+    artwork: './onboarding/slide-3.webp',
+    artworkAlt: 'Ilustrasi sapuan kuas tinta sumi melengkung lembut dan bunga plum',
+    motionVariant: 'a',
     highlights: [
       { label: 'Karakter Bentuk', value: 'Melengkung halus (あ い う え お)' },
       { label: 'Peran Utama', value: 'Kosakata asli Jepang & tata bahasa' },
@@ -55,6 +66,9 @@ const SLIDES: OnboardingSlide[] = [
     tag: '04 · Huruf 2 dari 4',
     title: 'Katakana (カタカナ) — Kata Serapan',
     body: 'Berbeda dari Hiragana, Katakana bergaris lurus, tegas, dan bersudut. Dipakai untuk kata serapan bahasa asing (seperti コーヒー kopi, カメラ kamera, アニメ anime), nama negara seperti インドネシア, hingga efek suara di komik.',
+    artwork: './onboarding/slide-4.webp',
+    artworkAlt: 'Ilustrasi kafe modern Tokyo dengan secangkir kopi dan kamera di depan siluet kota',
+    motionVariant: 'b',
     highlights: [
       { label: 'Karakter Bentuk', value: 'Lurus & bersudut (ア イ ウ エ オ)' },
       { label: 'Peran Utama', value: 'Kata serapan asing & nama luar Jepang' },
@@ -65,6 +79,9 @@ const SLIDES: OnboardingSlide[] = [
     tag: '05 · Huruf 3 & 4',
     title: 'Kanji (漢字) & Romaji (ローマ字)',
     body: 'Kanji berasal dari bentuk benda nyata sehingga satu huruf langsung membawa makna (山 gunung, 日 matahari, 木 pohon, 川 sungai). Sementara Romaji adalah ejaan alfabet latin yang berguna sebagai jembatan sementara di awal — setelah lancar Kana, biasakan membaca tanpa Romaji.',
+    artwork: './onboarding/slide-5.webp',
+    artworkAlt: 'Ilustrasi lanskap Jepang dengan pohon pinus, pegunungan, matahari terbit, dan sungai',
+    motionVariant: 'a',
     highlights: [
       { label: 'Kanji (漢字)', value: '1 huruf = 1 makna, kalimat jadi ringkas' },
       { label: 'Romaji (A–Z)', value: 'Penuntun baca awal, lepas setelah hafal Kana' },
@@ -75,6 +92,9 @@ const SLIDES: OnboardingSlide[] = [
     tag: '06 · Mulai dari Nol',
     title: 'Alur Belajar Santai tapi Konsisten',
     body: 'Tidak perlu bingung mulai dari mana. Buka Jalur Belajar, latih 5 huruf dulu lewat Mode Otomatis (SRS), hafalkan Kosakata per Bab, pahami Pola Kalimat N5, praktik Percakapan 2 suara & Nikki, lalu kenali 50 Kanji Dasar.',
+    artwork: './onboarding/slide-6.webp',
+    artworkAlt: 'Ilustrasi jalan batu taman bambu Jepang dengan lentera menyala menuju pagoda di fajar',
+    motionVariant: 'b',
     highlights: [
       { label: 'Ritme Ideal', value: '10–15 menit rutin setiap hari' },
       { label: 'Tonton Ulang', value: 'Tersedia kapan saja di menu Pengaturan' },
@@ -88,9 +108,8 @@ function easeOutQuart(t: number): number {
 }
 
 /**
- * Authentic KanjiVG SVG Stroke-by-Stroke Calligraphic Renderer.
- * Runs at native display refresh rate (60–144Hz) via requestAnimationFrame
- * with zero layout thrashing and crisp vector fidelity on every DPI.
+ * Authentic KanjiVG SVG Stroke-by-Stroke Calligraphic Overlay.
+ * Runs cleanly on requestAnimationFrame at native 60–144Hz.
  */
 interface StrokeFilmProps {
   char: string;
@@ -105,7 +124,7 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
   playing,
   angular = false,
   onLoopDone,
-  sizeClass = 'w-28 h-28 sm:w-32 sm:h-32',
+  sizeClass = 'w-20 h-20 sm:w-24 sm:h-24',
 }) => {
   const strokes = useMemo(() => getKanaRenderStrokes(char), [char]);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
@@ -117,7 +136,6 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
     const count = strokes.length;
     if (count === 0) return;
 
-    // Reset all strokes to hidden immediately on character change
     for (let i = 0; i < count; i++) {
       const el = pathRefs.current[i];
       if (el) {
@@ -142,11 +160,10 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
       };
     }
 
-    const strokeSec = angular ? 0.38 : 0.48;
-    const gapSec = angular ? 0.08 : 0.11;
-    const holdSec = 1.05; // Deliberate Japanese "Ma" (pause) after completion
-    const totalDrawSec = count * (strokeSec + gapSec);
-    const totalCycleSec = totalDrawSec + holdSec;
+    const strokeSec = angular ? 0.36 : 0.46;
+    const gapSec = angular ? 0.08 : 0.1;
+    const holdSec = 1.1;
+    const totalCycleSec = count * (strokeSec + gapSec) + holdSec;
 
     let elapsed = 0;
     let lastTs = performance.now();
@@ -224,26 +241,24 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
       translate="no"
       className={`notranslate relative shrink-0 ${sizeClass} ${
         angular ? 'rounded-xl' : 'rounded-2xl'
-      } border border-[var(--border-strong)] bg-[var(--bg-card)] flex items-center justify-center overflow-hidden`}
+      } border border-white/20 bg-[#0d1016]/85 flex items-center justify-center overflow-hidden shadow-lg`}
     >
-      {/* Subtle architectural corner marks for Katakana */}
       {angular && (
         <>
-          <span className="pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 border-[var(--accent)]/60" />
-          <span className="pointer-events-none absolute top-1.5 right-1.5 w-2.5 h-2.5 border-t-2 border-r-2 border-[var(--accent)]/60" />
-          <span className="pointer-events-none absolute bottom-1.5 left-1.5 w-2.5 h-2.5 border-b-2 border-l-2 border-[var(--accent)]/60" />
-          <span className="pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 border-[var(--accent)]/60" />
+          <span className="pointer-events-none absolute top-1 left-1 w-2 h-2 border-t-2 border-l-2 border-[var(--accent)]" />
+          <span className="pointer-events-none absolute top-1 right-1 w-2 h-2 border-t-2 border-r-2 border-[var(--accent)]" />
+          <span className="pointer-events-none absolute bottom-1 left-1 w-2 h-2 border-b-2 border-l-2 border-[var(--accent)]" />
+          <span className="pointer-events-none absolute bottom-1 right-1 w-2 h-2 border-b-2 border-r-2 border-[var(--accent)]" />
         </>
       )}
 
-      {/* Authentic Genko Yoshi dashed crosshair guides */}
-      <svg viewBox="0 0 109 109" className="w-full h-full p-2.5" aria-hidden="true">
+      <svg viewBox="0 0 109 109" className="w-full h-full p-2" aria-hidden="true">
         <line
           x1="54.5"
           y1="6"
           x2="54.5"
           y2="103"
-          stroke="var(--border-subtle)"
+          stroke="rgba(255,255,255,0.12)"
           strokeWidth="1"
           strokeDasharray="3 3"
         />
@@ -252,27 +267,24 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
           y1="54.5"
           x2="103"
           y2="54.5"
-          stroke="var(--border-subtle)"
+          stroke="rgba(255,255,255,0.12)"
           strokeWidth="1"
           strokeDasharray="3 3"
         />
 
-        {/* Quiet ghost under-strokes */}
         {strokes.map((st, i) => (
           <path
             key={`ghost-${char}-${i}`}
             d={st.d}
             transform={st.transform}
             fill="none"
-            stroke="var(--text-muted)"
-            strokeOpacity="0.16"
-            strokeWidth={6.5 * st.strokeScale}
+            stroke="rgba(255,255,255,0.18)"
+            strokeWidth={7 * st.strokeScale}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         ))}
 
-        {/* Live animated ink strokes */}
         {strokes.map((st, i) => (
           <path
             key={`ink-${char}-${i}`}
@@ -283,8 +295,8 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
             transform={st.transform}
             pathLength={100}
             fill="none"
-            stroke="var(--text-primary)"
-            strokeWidth={6.8 * st.strokeScale}
+            stroke="#ffffff"
+            strokeWidth={7.2 * st.strokeScale}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray="100"
@@ -292,12 +304,11 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
           />
         ))}
 
-        {/* Crisp accent brush nib indicator */}
         <circle
           ref={nibRef}
           cx="54.5"
           cy="54.5"
-          r="3.8"
+          r="4.2"
           fill="var(--accent)"
           style={{ opacity: 0 }}
         />
@@ -307,107 +318,65 @@ const StrokeFilm: React.FC<StrokeFilmProps> = ({
 };
 
 /* ============================================================================
-   SCENE 0: Alasan Belajar Bahasa Jepang — Minimalist Japanese Poster Motion
+   OVERLAY 0: Alasan Belajar — Bottom Editorial Caption Bar (leaves Fuji & Torii unobstructed!)
    ============================================================================ */
 const REASONS = [
-  { num: '01', cat: 'BUDAYA', title: 'Bahasa & Budaya', sub: 'Tradisi, kuliner & etika khas Jepang', jp: '文化' },
-  { num: '02', cat: 'POP CULTURE', title: 'Anime & Manga', sub: 'Menikmati karya asli tanpa terjemahan', jp: 'アニメ' },
-  { num: '03', cat: 'SOFT SKILL', title: 'Keahlian Baru', sub: 'Nilai tambah unik di dunia modern', jp: 'スキル' },
-  { num: '04', cat: 'STUDI', title: 'Sekolah & Beasiswa', sub: 'Melanjutkan pendidikan di Jepang', jp: '留学' },
-  { num: '05', cat: 'KARIER', title: 'Bekerja Bergaji Yen', sub: 'Peluang karier profesional di Jepang (¥)', jp: '仕事' },
+  { num: '01', jp: '文化', title: 'Bahasa & Budaya', sub: 'Tradisi, kuliner & etika khas Jepang' },
+  { num: '02', jp: 'アニメ', title: 'Anime & Manga', sub: 'Menikmati pop culture asli tanpa subtitle' },
+  { num: '03', jp: 'スキル', title: 'Soft Skill Baru', sub: 'Nilai tambah unik di dunia modern' },
+  { num: '04', jp: '留学', title: 'Sekolah & Studi', sub: 'Peluang kuliah & beasiswa ke Jepang' },
+  { num: '05', jp: '¥ 仕事', title: 'Kerja Bergaji Yen', sub: 'Karier profesional di perusahaan Jepang' },
 ];
 
-const SceneReasons: React.FC<{ playing: boolean }> = ({ playing }) => {
+const OverlayReasons: React.FC<{ playing: boolean }> = ({ playing }) => {
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => {
-      setIdx((i) => (i + 1) % REASONS.length);
-    }, 2500);
+    const id = window.setInterval(() => setIdx((i) => (i + 1) % REASONS.length), 2400);
     return () => window.clearInterval(id);
   }, [playing]);
 
   const item = REASONS[idx];
 
   return (
-    <div
-      className={`w-full max-w-md mx-auto flex items-center gap-5 sm:gap-8 ${
-        playing ? '' : 'nd-paused'
-      }`}
-    >
-      {/* Left Anchor: Minimalist Hinomaru Circle + Vertical Japanese Typographic Mark */}
-      <div className="relative flex items-center gap-2.5 shrink-0">
-        <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="nd-ripple-1 absolute inset-0 rounded-full border border-[var(--accent)]/45"
-          />
-          <span
-            aria-hidden="true"
-            className="nd-ripple-2 absolute inset-0 rounded-full border border-[var(--accent)]/35"
-          />
-          <div
-            className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-jp text-xs sm:text-sm font-bold text-white shadow-sm"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <span key={item.jp} className="nd-editorial-reveal">
-              {item.jp}
-            </span>
-          </div>
+    <div className="w-full flex items-end justify-between gap-3">
+      <div key={item.num} className="nd-editorial-reveal min-w-0">
+        <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
+          <span className="px-1.5 py-0.5 rounded bg-[var(--accent)] text-white font-jp">{item.jp}</span>
+          <span>{item.num} / 05</span>
         </div>
-
-        <span
-          translate="no"
-          aria-hidden="true"
-          className="hidden min-[380px]:block font-jp text-[11px] font-semibold tracking-[0.28em] text-[var(--text-muted)] select-none"
-          style={{ writingMode: 'vertical-rl' }}
-        >
-          日本語
-        </span>
+        <div className="text-base sm:text-lg font-extrabold text-white leading-tight mt-1 drop-shadow-sm">
+          {item.title}
+        </div>
+        <div className="text-[11px] sm:text-xs text-white/80 truncate">{item.sub}</div>
       </div>
 
-      {/* Right Stage: Masked Editorial Kinetic Typography (zero overlap!) */}
-      <div className="flex-1 min-w-0 space-y-2.5">
-        <div key={item.num} className="nd-editorial-reveal space-y-1">
-          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)] tabular-nums">
-            {item.num} · {item.cat}
-          </div>
-          <div className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-            {item.title}
-          </div>
-          <div className="text-xs text-[var(--text-secondary)] leading-snug">
-            {item.sub}
-          </div>
-        </div>
-
-        {/* Interactive 5-beat minimalist rail */}
-        <div className="flex items-center gap-1.5 pt-1">
-          {REASONS.map((r, i) => (
-            <button
-              key={r.num}
-              type="button"
-              onClick={() => setIdx(i)}
-              aria-label={r.title}
-              className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
-                i === idx ? 'w-7 bg-[var(--accent)]' : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-muted)]'
-              }`}
-            />
-          ))}
-        </div>
+      <div className="flex items-center gap-1 shrink-0 pb-1">
+        {REASONS.map((r, i) => (
+          <button
+            key={r.num}
+            type="button"
+            onClick={() => setIdx(i)}
+            aria-label={r.title}
+            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              i === idx ? 'w-5 bg-[var(--accent)]' : 'w-1.5 bg-white/35 hover:bg-white/60'
+            }`}
+          />
+        ))}
       </div>
     </div>
   );
 };
 
 /* ============================================================================
-   SCENE 1: 4 Jenis Huruf Jepang — Crisp Flexbox Sentence Deconstruction
+   OVERLAY 1: 4 Jenis Huruf Jepang — Crisp Translucent Sentence Deconstruction
    ============================================================================ */
 const SCRIPT_STEPS = [
-  { id: 'hiragana', num: '01', label: 'Hiragana', note: 'Partikel & kata asli (melengkung)' },
-  { id: 'katakana', num: '02', label: 'Katakana', note: 'Kata serapan asing (tegas)' },
-  { id: 'kanji', num: '03', label: 'Kanji', note: 'Satu huruf membawa makna' },
-  { id: 'romaji', num: '04', label: 'Romaji', note: 'Ejaan huruf latin untuk pemula' },
+  { id: 'hiragana', label: 'Hiragana' },
+  { id: 'katakana', label: 'Katakana' },
+  { id: 'kanji', label: 'Kanji' },
+  { id: 'romaji', label: 'Romaji' },
 ] as const;
 
 const SENTENCE_TOKENS: { text: string; script: 'kanji' | 'hiragana' | 'katakana'; badge: string }[] = [
@@ -417,50 +386,43 @@ const SENTENCE_TOKENS: { text: string; script: 'kanji' | 'hiragana' | 'katakana'
   { text: 'がすき', script: 'hiragana', badge: 'Hiragana' },
 ];
 
-const SceneFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
+const OverlayFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
   const [stepIdx, setStepIdx] = useState(0);
 
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => {
-      setStepIdx((i) => (i + 1) % SCRIPT_STEPS.length);
-    }, 2100);
+    const id = window.setInterval(() => setStepIdx((i) => (i + 1) % SCRIPT_STEPS.length), 2100);
     return () => window.clearInterval(id);
   }, [playing]);
 
   const active = SCRIPT_STEPS[stepIdx];
 
   return (
-    <div className="w-full max-w-lg mx-auto flex flex-col items-center gap-4">
-      {/* Real Sentence Row — responsive flexbox, generous mobile spacing, zero pixel hardcoding */}
-      <div translate="no" className="notranslate flex flex-wrap items-end justify-center gap-x-3.5 sm:gap-x-5 gap-y-2">
+    <div className="w-full rounded-xl border border-white/15 bg-[#0d1016]/82 px-3.5 py-3 space-y-2.5 shadow-xl">
+      <div translate="no" className="notranslate flex flex-wrap items-end justify-center gap-x-3.5 sm:gap-x-5 gap-y-1.5">
         {SENTENCE_TOKENS.map((tok, i) => {
           const isFocus = active.id === tok.script;
           const isRomajiMode = active.id === 'romaji';
           return (
             <div
               key={i}
-              className={`flex flex-col items-center transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                isFocus
-                  ? 'opacity-100 -translate-y-1'
-                  : isRomajiMode
-                  ? 'opacity-45 translate-y-0'
-                  : 'opacity-28 translate-y-0'
+              className={`flex flex-col items-center transition-all duration-300 ${
+                isFocus ? 'opacity-100 -translate-y-0.5' : isRomajiMode ? 'opacity-50' : 'opacity-30'
               }`}
             >
               <span
-                className={`text-[9px] font-bold uppercase tracking-wider mb-1 transition-colors ${
-                  isFocus ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                className={`text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
+                  isFocus ? 'text-[var(--accent)]' : 'text-white/60'
                 }`}
               >
                 {tok.badge}
               </span>
-              <span className="font-jp text-2xl sm:text-3xl font-bold text-[var(--text-primary)] leading-none">
+              <span className="font-jp text-xl sm:text-2xl font-bold text-white leading-none">
                 {tok.text}
               </span>
               <span
-                className={`mt-1.5 h-[2px] rounded-full transition-all duration-300 ${
-                  isFocus ? 'w-full bg-[var(--accent)]' : 'w-0 bg-transparent'
+                className={`mt-1 h-[2px] rounded-full transition-all duration-300 ${
+                  isFocus ? 'w-full bg-[var(--accent)]' : 'w-0'
                 }`}
               />
             </div>
@@ -468,45 +430,36 @@ const SceneFourScripts: React.FC<{ playing: boolean }> = ({ playing }) => {
         })}
       </div>
 
-      {/* Aligned Romaji Subtitle Pill */}
-      <div
-        className={`px-3.5 py-1.5 rounded-xl border text-center transition-all duration-300 ${
-          active.id === 'romaji'
-            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)] scale-[1.03]'
-            : 'border-[var(--border-subtle)] bg-[var(--bg-card)]/70 text-[var(--text-muted)]'
-        }`}
-      >
-        <span className="text-xs sm:text-sm font-semibold">Watashi wa anime ga suki</span>
-        <span className="mx-2 opacity-40">·</span>
-        <span className="text-[11px] sm:text-xs">“Saya suka anime”</span>
-      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+        <span
+          className={`text-[11px] sm:text-xs font-semibold transition-colors ${
+            active.id === 'romaji' ? 'text-[var(--accent)]' : 'text-white/75'
+          }`}
+        >
+          Watashi wa anime ga suki <span className="text-white/45 font-normal">· Saya suka anime</span>
+        </span>
 
-      {/* 4 Clean Interactive Script Tabs */}
-      <div className="w-full grid grid-cols-4 gap-1.5 pt-0.5">
-        {SCRIPT_STEPS.map((st, i) => {
-          const on = i === stepIdx;
-          return (
+        <div className="flex items-center gap-1">
+          {SCRIPT_STEPS.map((st, i) => (
             <button
               key={st.id}
               type="button"
               onClick={() => setStepIdx(i)}
-              className={`px-1.5 py-1.5 rounded-lg border text-center transition-all duration-200 cursor-pointer ${
-                on
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)]/50 text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                i === stepIdx ? 'bg-[var(--accent)] text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'
               }`}
             >
-              <div className="text-[10px] sm:text-[11px] font-bold truncate">{st.label}</div>
+              {st.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </div>
   );
 };
 
 /* ============================================================================
-   SCENE 2: Hiragana — Real KanjiVG Calligraphy Film (あ い う え お)
+   OVERLAY 2: Hiragana — Real KanjiVG Calligraphy floating on Sumi-e Artwork
    ============================================================================ */
 const HIRA_DEMO = [
   { char: 'あ', romaji: 'a', word: 'あめ', reading: 'ame', meaning: 'hujan' },
@@ -516,39 +469,32 @@ const HIRA_DEMO = [
   { char: 'お', romaji: 'o', word: 'おちゃ', reading: 'ocha', meaning: 'teh' },
 ];
 
-const SceneHiragana: React.FC<{ playing: boolean }> = ({ playing }) => {
+const OverlayHiragana: React.FC<{ playing: boolean }> = ({ playing }) => {
   const [idx, setIdx] = useState(0);
   const item = HIRA_DEMO[idx];
 
   return (
-    <div className="w-full max-w-md mx-auto flex items-center justify-center gap-5 sm:gap-7">
+    <div className="w-full flex items-end gap-3.5 sm:gap-4">
       <StrokeFilm
         char={item.char}
         playing={playing}
         onLoopDone={() => setIdx((i) => (i + 1) % HIRA_DEMO.length)}
       />
 
-      <div className="flex-1 min-w-0 space-y-2.5">
-        <div key={item.char} className="nd-editorial-reveal space-y-1">
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
+      <div className="flex-1 min-w-0 space-y-2 pb-0.5">
+        <div key={item.char} className="nd-editorial-reveal">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
             Hiragana · Garis Melengkung
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] leading-none">
-              {item.romaji}
+          <div className="flex items-baseline gap-2 mt-0.5">
+            <span className="text-xl sm:text-2xl font-extrabold text-white leading-none">{item.romaji}</span>
+            <span className="text-xs text-white/80 truncate">
+              <span translate="no" className="font-jp font-bold text-white">{item.word}</span> ({item.reading}) = {item.meaning}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">vokal dasar</span>
-          </div>
-          <div className="text-xs text-[var(--text-secondary)] pt-0.5">
-            Contoh:{' '}
-            <span translate="no" className="font-jp font-bold text-[var(--text-primary)]">
-              {item.word}
-            </span>{' '}
-            ({item.reading}) = {item.meaning}
           </div>
         </div>
 
-        <div translate="no" className="notranslate flex items-center gap-1.5 pt-0.5">
+        <div translate="no" className="notranslate flex items-center gap-1.5">
           {HIRA_DEMO.map((d, i) => (
             <button
               key={d.char}
@@ -556,8 +502,8 @@ const SceneHiragana: React.FC<{ playing: boolean }> = ({ playing }) => {
               onClick={() => setIdx(i)}
               className={`w-7 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${
                 i === idx
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-white/15 bg-[#0d1016]/75 text-white/75 hover:text-white'
               }`}
             >
               {d.char}
@@ -570,22 +516,22 @@ const SceneHiragana: React.FC<{ playing: boolean }> = ({ playing }) => {
 };
 
 /* ============================================================================
-   SCENE 3: Katakana — Geometric KanjiVG Film + Everyday Loanwords
+   OVERLAY 3: Katakana — Geometric KanjiVG + Tokyo Café Loanwords
    ============================================================================ */
 const KATA_DEMO = [
-  { char: 'ア', word: 'アニメ', reading: 'anime', meaning: 'Anime' },
-  { char: 'カ', word: 'カメラ', reading: 'kamera', meaning: 'Kamera' },
   { char: 'コ', word: 'コーヒー', reading: 'kōhī', meaning: 'Kopi' },
+  { char: 'カ', word: 'カメラ', reading: 'kamera', meaning: 'Kamera' },
+  { char: 'ア', word: 'アニメ', reading: 'anime', meaning: 'Anime' },
   { char: 'サ', word: 'サッカー', reading: 'sakkā', meaning: 'Sepak bola' },
   { char: 'イ', word: 'インドネシア', reading: 'Indoneshia', meaning: 'Indonesia' },
 ];
 
-const SceneKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
+const OverlayKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
   const [idx, setIdx] = useState(0);
   const item = KATA_DEMO[idx];
 
   return (
-    <div className="w-full max-w-md mx-auto flex items-center justify-center gap-5 sm:gap-7">
+    <div className="w-full flex items-end gap-3.5 sm:gap-4">
       <StrokeFilm
         char={item.char}
         playing={playing}
@@ -593,21 +539,22 @@ const SceneKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
         onLoopDone={() => setIdx((i) => (i + 1) % KATA_DEMO.length)}
       />
 
-      <div className="flex-1 min-w-0 space-y-2.5">
-        <div key={item.char} className="nd-editorial-reveal space-y-1">
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-            Katakana · Garis Tegas
+      <div className="flex-1 min-w-0 space-y-2 pb-0.5">
+        <div key={item.char} className="nd-editorial-reveal">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-400">
+            Katakana · Kata Serapan
           </div>
-          <div translate="no" className="notranslate font-jp text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-tight truncate">
-            {item.word}
-          </div>
-          <div className="text-xs text-[var(--text-secondary)]">
-            {item.reading} <span className="mx-1 opacity-40">·</span>{' '}
-            <strong className="text-[var(--text-primary)]">{item.meaning}</strong>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-0.5">
+            <span translate="no" className="notranslate font-jp text-lg sm:text-xl font-bold text-white leading-tight">
+              {item.word}
+            </span>
+            <span className="text-xs text-white/80">
+              {item.reading} · <strong className="text-white">{item.meaning}</strong>
+            </span>
           </div>
         </div>
 
-        <div translate="no" className="notranslate flex items-center gap-1.5 pt-0.5">
+        <div translate="no" className="notranslate flex items-center gap-1.5">
           {KATA_DEMO.map((d, i) => (
             <button
               key={d.char}
@@ -615,8 +562,8 @@ const SceneKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
               onClick={() => setIdx(i)}
               className={`w-7 h-7 rounded-md font-jp text-xs font-bold border transition cursor-pointer ${
                 i === idx
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'border-sky-400 bg-sky-500 text-white'
+                  : 'border-white/15 bg-[#0d1016]/75 text-white/75 hover:text-white'
               }`}
             >
               {d.char}
@@ -629,121 +576,82 @@ const SceneKatakana: React.FC<{ playing: boolean }> = ({ playing }) => {
 };
 
 /* ============================================================================
-   SCENE 4: Kanji (Pictograph -> Real KanjiVG) & Romaji Bridge
+   OVERLAY 4: Kanji & Romaji — Live KanjiVG Drawing directly over Nature Landscape!
    ============================================================================ */
 const KANJI_DEMO = [
-  { char: '山', romaji: 'yama', meaning: 'Gunung', kind: 'mountain' as const },
-  { char: '日', romaji: 'hi / nichi', meaning: 'Matahari / Hari', kind: 'sun' as const },
-  { char: '木', romaji: 'ki', meaning: 'Pohon', kind: 'tree' as const },
-  { char: '川', romaji: 'kawa', meaning: 'Sungai', kind: 'river' as const },
+  { char: '山', romaji: 'yama', meaning: 'Gunung' },
+  { char: '日', romaji: 'hi / nichi', meaning: 'Matahari / Hari' },
+  { char: '木', romaji: 'ki', meaning: 'Pohon' },
+  { char: '川', romaji: 'kawa', meaning: 'Sungai' },
 ];
 
-const MinimalPictograph: React.FC<{ kind: 'mountain' | 'sun' | 'tree' | 'river' }> = ({ kind }) => (
-  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-center p-4 shrink-0">
-    <svg viewBox="0 0 64 64" className="w-full h-full nd-editorial-reveal" fill="none" aria-hidden="true">
-      {kind === 'mountain' && (
-        <>
-          <path
-            d="M8 48 L21 26 L28 36 L34 15 L44 35 L49 28 L56 48 Z"
-            stroke="var(--accent)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <line x1="6" y1="48" x2="58" y2="48" stroke="var(--text-muted)" strokeWidth="1.6" strokeLinecap="round" />
-        </>
-      )}
-      {kind === 'sun' && (
-        <>
-          <circle cx="32" cy="32" r="13" stroke="var(--accent)" strokeWidth="2.4" />
-          <line x1="12" y1="45" x2="52" y2="45" stroke="var(--text-muted)" strokeWidth="1.6" strokeLinecap="round" />
-          <line x1="32" y1="9" x2="32" y2="14" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="50" y1="32" x2="55" y2="32" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="9" y1="32" x2="14" y2="32" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="45" y1="19" x2="48.5" y2="15.5" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
-          <line x1="19" y1="19" x2="15.5" y2="15.5" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
-        </>
-      )}
-      {kind === 'tree' && (
-        <>
-          <line x1="32" y1="12" x2="32" y2="52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M16 28 L32 16 L48 28" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M14 40 L32 26 L50 40" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      )}
-      {kind === 'river' && (
-        <>
-          <path d="M18 12 C21 26, 15 38, 14 52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M32 12 C35 26, 29 38, 30 52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M46 12 C49 26, 43 38, 46 52" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
-  </div>
-);
-
-const SceneKanjiRomaji: React.FC<{ playing: boolean }> = ({ playing }) => {
+const OverlayKanjiRomaji: React.FC<{ playing: boolean }> = ({ playing }) => {
   const [idx, setIdx] = useState(0);
   const item = KANJI_DEMO[idx];
 
   return (
-    <div className={`w-full max-w-md mx-auto flex flex-col items-center gap-4 ${playing ? '' : 'nd-paused'}`}>
-      {/* Pictograph -> Kanji Transformation Row */}
-      <div className="flex items-center justify-center gap-3 sm:gap-5">
-        <MinimalPictograph key={item.kind} kind={item.kind} />
+    <div className="w-full flex items-end gap-3.5 sm:gap-4">
+      <StrokeFilm
+        char={item.char}
+        playing={playing}
+        sizeClass="w-[74px] h-[74px] sm:w-[88px] sm:h-[88px]"
+        onLoopDone={() => setIdx((i) => (i + 1) % KANJI_DEMO.length)}
+      />
 
-        {/* Clean animated hairline connector */}
-        <div className="flex flex-col items-center gap-1 shrink-0 w-10 sm:w-14">
-          <div className="relative w-full h-[2px] bg-[var(--border-subtle)] rounded-full overflow-hidden">
-            <span className="nd-pulse-line absolute inset-y-0 left-0 w-1/2 bg-[var(--accent)] rounded-full" />
+      <div className="flex-1 min-w-0 space-y-2 pb-0.5">
+        <div key={item.char} className="nd-editorial-reveal">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">
+            Alam Menjadi Kanji
           </div>
-          <ArrowRight className="w-3.5 h-3.5 text-[var(--accent)]" />
+          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+            <span className="px-2 py-0.5 rounded-md bg-[#0d1016]/80 border border-white/15 text-xs font-bold text-white">
+              Kanji: {item.meaning}
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/40 text-xs font-bold text-amber-200">
+              Romaji: {item.romaji}
+            </span>
+          </div>
         </div>
 
-        <StrokeFilm
-          char={item.char}
-          playing={playing}
-          sizeClass="w-24 h-24 sm:w-28 sm:h-28"
-          onLoopDone={() => setIdx((i) => (i + 1) % KANJI_DEMO.length)}
-        />
-      </div>
-
-      {/* Clean Aligned Meaning + Romaji Bridge Footer */}
-      <div
-        key={item.char}
-        className="nd-editorial-reveal flex flex-wrap items-center justify-center gap-2 text-xs"
-      >
-        <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-semibold">
-          Kanji: {item.meaning}
-        </span>
-        <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] font-bold">
-          Romaji: {item.romaji}
-        </span>
+        <div translate="no" className="notranslate flex items-center gap-1.5">
+          {KANJI_DEMO.map((d, i) => (
+            <button
+              key={d.char}
+              type="button"
+              onClick={() => setIdx(i)}
+              className={`px-2.5 h-7 rounded-lg font-jp text-xs font-bold border transition cursor-pointer ${
+                i === idx
+                  ? 'border-amber-400 bg-amber-500 text-zinc-950'
+                  : 'border-white/15 bg-[#0d1016]/75 text-white/80 hover:text-white'
+              }`}
+            >
+              {d.char}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
 };
 
 /* ============================================================================
-   SCENE 5: 6-Step Zero -> Master Linear Progress Rail
+   OVERLAY 5: 6-Step Zero -> Master Rail anchored over Dawn Pagoda Path
    ============================================================================ */
 const ROADMAP_BEATS = [
-  { short: 'Hira', title: '01 · Hiragana Dasar', desc: 'Mulai cukup 5 huruf dulu lewat Mode Otomatis (SRS).' },
-  { short: 'Kata', title: '02 · Katakana & Lanjutan', desc: 'Kuasai huruf kata serapan, dakuten & bunyi gabungan.' },
-  { short: 'Kosa', title: '03 · Kosakata per Bab', desc: 'Hafalkan kosakata inti N5 lewat flashcard & kuis.' },
-  { short: 'Pola', title: '04 · Pola Kalimat N5', desc: 'Pahami struktur partikel は・を・に & bentuk ます.' },
-  { short: 'Kaiwa', title: '05 · Dialog & Nikki', desc: 'Praktik percakapan 2 suara dan catatan harian.' },
+  { short: 'Hira', title: '01 · Hiragana Dasar', desc: 'Mulai 5 huruf dulu lewat Mode Otomatis (SRS).' },
+  { short: 'Kata', title: '02 · Katakana & Lanjutan', desc: 'Kuasai kata serapan, dakuten & bunyi gabungan.' },
+  { short: 'Kosa', title: '03 · Kosakata per Bab', desc: 'Hafalkan kosakata inti N5 lewat flashcard.' },
+  { short: 'Pola', title: '04 · Pola Kalimat N5', desc: 'Pahami partikel は・を・に & bentuk ます.' },
+  { short: 'Kaiwa', title: '05 · Dialog & Nikki', desc: 'Praktik percakapan 2 suara & catatan harian.' },
   { short: 'Kanji', title: '06 · 50 Kanji Dasar', desc: 'Kenali Kanji penting lengkap animasi goresan.' },
 ];
 
-const SceneRoadmap: React.FC<{ playing: boolean }> = ({ playing }) => {
+const OverlayRoadmap: React.FC<{ playing: boolean }> = ({ playing }) => {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => {
-      setStep((s) => (s + 1) % ROADMAP_BEATS.length);
-    }, 2000);
+    const id = window.setInterval(() => setStep((s) => (s + 1) % ROADMAP_BEATS.length), 2000);
     return () => window.clearInterval(id);
   }, [playing]);
 
@@ -751,58 +659,46 @@ const SceneRoadmap: React.FC<{ playing: boolean }> = ({ playing }) => {
   const pct = (step / (ROADMAP_BEATS.length - 1)) * 100;
 
   return (
-    <div className="w-full max-w-md mx-auto flex flex-col items-center gap-5">
-      {/* Editorial Focus Card */}
-      <div className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3.5 text-center min-h-[76px] flex flex-col justify-center">
-        <div key={current.title} className="nd-editorial-reveal space-y-1">
-          <div className="text-sm sm:text-base font-bold text-[var(--text-primary)]">{current.title}</div>
-          <div className="text-xs text-[var(--text-secondary)]">{current.desc}</div>
-        </div>
+    <div className="w-full rounded-xl border border-white/15 bg-[#0d1016]/80 px-3.5 py-3 space-y-3 shadow-xl">
+      <div key={current.title} className="nd-editorial-reveal flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="text-xs sm:text-sm font-bold text-white">{current.title}</span>
+        <span className="text-[11px] text-white/75">{current.desc}</span>
       </div>
 
-      {/* Crisp 6-Node Linear Rail */}
-      <div className="w-full px-1">
-        <div className="relative flex items-center justify-between">
-          {/* Track background */}
-          <div className="absolute left-3 right-3 top-3.5 h-[2px] bg-[var(--border-subtle)] rounded-full" />
-          {/* Active smooth fill */}
-          <div
-            className="absolute left-3 top-3.5 h-[2px] bg-[var(--accent)] rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-            style={{ width: `calc((100% - 24px) * ${pct / 100})` }}
-          />
+      <div className="relative flex items-center justify-between px-1">
+        <div className="absolute left-3 right-3 top-3 h-[2px] bg-white/18 rounded-full" />
+        <div
+          className="absolute left-3 top-3 h-[2px] bg-[var(--accent)] rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ width: `calc((100% - 24px) * ${pct / 100})` }}
+        />
 
-          {ROADMAP_BEATS.map((b, i) => {
-            const reached = i <= step;
-            const active = i === step;
-            return (
-              <button
-                key={b.short}
-                type="button"
-                onClick={() => setStep(i)}
-                className="relative z-10 flex flex-col items-center gap-1.5 cursor-pointer group"
+        {ROADMAP_BEATS.map((b, i) => {
+          const reached = i <= step;
+          const active = i === step;
+          return (
+            <button
+              key={b.short}
+              type="button"
+              onClick={() => setStep(i)}
+              className="relative z-10 flex flex-col items-center gap-1 cursor-pointer"
+            >
+              <span
+                className={`w-6 h-6 rounded-full text-[10px] font-bold tabular-nums flex items-center justify-center border transition-all duration-300 ${
+                  active
+                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-110'
+                    : reached
+                    ? 'bg-[#0d1016] border-[var(--accent)] text-[var(--accent)]'
+                    : 'bg-[#0d1016] border-white/25 text-white/60'
+                }`}
               >
-                <span
-                  className={`w-7 h-7 rounded-full text-[11px] font-bold tabular-nums flex items-center justify-center border transition-all duration-300 ${
-                    active
-                      ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-110'
-                      : reached
-                      ? 'bg-[var(--bg-card)] border-[var(--accent)] text-[var(--accent)]'
-                      : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-muted)]'
-                  }`}
-                >
-                  {i + 1}
-                </span>
-                <span
-                  className={`text-[10px] font-semibold transition-colors ${
-                    active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-                  }`}
-                >
-                  {b.short}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                {i + 1}
+              </span>
+              <span className={`text-[9px] font-semibold ${active ? 'text-white' : 'text-white/60'}`}>
+                {b.short}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -817,6 +713,7 @@ export const OnboardingGuideModal: React.FC = () => {
   const [playing, setPlaying] = useState(true);
   const touchStartX = useRef<number | null>(null);
 
+  // Lock both <html> & <body> scroll while open
   useEffect(() => {
     if (!onboardingOpen) return;
     const prevHtml = document.documentElement.style.overflow;
@@ -829,11 +726,15 @@ export const OnboardingGuideModal: React.FC = () => {
     };
   }, [onboardingOpen]);
 
+  // Reset to slide 0 and silently preload next WebP artworks for zero-flicker transitions
   useEffect(() => {
-    if (onboardingOpen) {
-      setSlideIdx(0);
-      setPlaying(true);
-    }
+    if (!onboardingOpen) return;
+    setSlideIdx(0);
+    setPlaying(true);
+    SLIDES.forEach((s) => {
+      const img = new Image();
+      img.src = s.artwork;
+    });
   }, [onboardingOpen]);
 
   useEffect(() => {
@@ -857,20 +758,20 @@ export const OnboardingGuideModal: React.FC = () => {
     if (goRoadmap) navigate('lpk-roadmap');
   };
 
-  const renderVisual = () => {
+  const renderOverlay = () => {
     switch (slideIdx) {
       case 0:
-        return <SceneReasons playing={playing} />;
+        return <OverlayReasons playing={playing} />;
       case 1:
-        return <SceneFourScripts playing={playing} />;
+        return <OverlayFourScripts playing={playing} />;
       case 2:
-        return <SceneHiragana playing={playing} />;
+        return <OverlayHiragana playing={playing} />;
       case 3:
-        return <SceneKatakana playing={playing} />;
+        return <OverlayKatakana playing={playing} />;
       case 4:
-        return <SceneKanjiRomaji playing={playing} />;
+        return <OverlayKanjiRomaji playing={playing} />;
       default:
-        return <SceneRoadmap playing={playing} />;
+        return <OverlayRoadmap playing={playing} />;
     }
   };
 
@@ -929,32 +830,59 @@ export const OnboardingGuideModal: React.FC = () => {
           </button>
         </div>
 
-        {/* Scrollable Content (Visual Stage + Editorial Copy) */}
+        {/* Scrollable Content (Full-Bleed Illustrated Cinema Stage + Copy) */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-          {/* Minimalist Motion Graphic Stage — adapts cleanly to Dark & Light themes */}
-          <div className="relative bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-4 sm:px-7 pt-10 pb-11 min-h-[232px] sm:min-h-[252px] flex items-center justify-center overflow-hidden">
-            {/* Quiet Editorial Frame Index */}
-            <div className="absolute top-3 left-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)] tabular-nums">
-              0{slideIdx + 1} / 0{SLIDES.length}
+          {/* Full-Bleed Cinema Visual Frame with Smooth GPU Ken Burns Motion */}
+          <div
+            className={`relative w-full h-[248px] sm:h-[304px] bg-[#0d1016] border-b border-[var(--border-subtle)] overflow-hidden ${
+              playing ? '' : 'nd-paused'
+            }`}
+          >
+            {/* Animated Editorial Artwork Layer */}
+            <img
+              key={slide.artwork}
+              src={slide.artwork}
+              alt={slide.artworkAlt}
+              decoding="async"
+              className={`absolute inset-0 w-full h-full object-cover select-none pointer-events-none ${
+                slide.motionVariant === 'a' ? 'nd-ken-burns-a' : 'nd-ken-burns-b'
+              }`}
+            />
+
+            {/* Balanced Cinema Scrim — lets top artwork breathe while keeping bottom overlay razor-sharp */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(10,12,18,0.42) 0%, rgba(10,12,18,0.08) 38%, rgba(10,12,18,0.78) 82%, rgba(10,12,18,0.94) 100%)',
+              }}
+            />
+
+            {/* Top Controls: Quiet Index + Play/Pause */}
+            <div className="absolute top-3 inset-x-3.5 z-10 flex items-center justify-between">
+              <span className="px-2 py-0.5 rounded-md bg-black/55 border border-white/12 text-[10px] font-bold tracking-[0.14em] text-white/90 tabular-nums">
+                0{slideIdx + 1} / 0{SLIDES.length}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                aria-label={playing ? 'Jeda animasi' : 'Putar animasi'}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/15 bg-black/55 hover:bg-black/75 text-[11px] font-semibold text-white transition cursor-pointer"
+              >
+                {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current text-[var(--accent)]" />}
+                {playing ? 'Jeda' : 'Putar'}
+              </button>
             </div>
 
-            {/* Minimal Play/Pause Control */}
-            <button
-              type="button"
-              onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? 'Jeda animasi' : 'Putar animasi'}
-              className="absolute top-2.5 right-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 hover:border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
-            >
-              {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current text-[var(--accent)]" />}
-              {playing ? 'Jeda' : 'Putar'}
-            </button>
-
-            <div key={slide.id} className="w-full nd-editorial-reveal">
-              {renderVisual()}
+            {/* Bottom Anchored Kinetic Motion Graphic Overlay */}
+            <div key={`ov-${slide.id}`} className="absolute inset-x-3.5 sm:inset-x-5 bottom-3.5 sm:bottom-4 z-10 nd-editorial-reveal">
+              {renderOverlay()}
             </div>
           </div>
 
-          {/* Editorial Description */}
+          {/* Clean Editorial Description */}
           <div className="p-4 sm:p-5 space-y-3.5">
             <div key={`copy-${slide.id}`} className="nd-editorial-reveal space-y-1.5">
               <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">

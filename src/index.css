@@ -340,6 +340,40 @@ body {
   }
 }
 
+@keyframes ndKenBurnsA {
+  0% {
+    transform: scale(1.02) translate3d(-1.2%, -0.6%, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(1.2%, 0.8%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(-1.2%, -0.6%, 0);
+  }
+}
+
+@keyframes ndKenBurnsB {
+  0% {
+    transform: scale(1.08) translate3d(1.0%, -0.8%, 0);
+  }
+  50% {
+    transform: scale(1.02) translate3d(-1.0%, 0.8%, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(1.0%, -0.8%, 0);
+  }
+}
+
+.nd-ken-burns-a {
+  animation: ndKenBurnsA 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nd-ken-burns-b {
+  animation: ndKenBurnsB 18s ease-in-out infinite;
+  will-change: transform;
+}
+
 .nd-editorial-reveal {
   animation: ndEditorialReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -364,7 +398,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nd-ripple-1,
   .nd-ripple-2,
-  .nd-pulse-line {
+  .nd-pulse-line,
+  .nd-ken-burns-a,
+  .nd-ken-burns-b {
     animation: none !important;
   }
 }
