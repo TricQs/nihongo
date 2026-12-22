@@ -64,10 +64,23 @@ export function convertRomajiToKana(input: string, mode: 'hiragana' | 'katakana'
   const lower = input.toLowerCase();
 
   while (i < lower.length) {
-    // Check double consonant -> small tsu (っ / ッ)
+    // Handle 'n' + 'n' + vowel/y (e.g. "minna" -> みんな, "konnichiwa" -> こんにちわ)
+    if (
+      lower[i] === 'n' &&
+      lower[i + 1] === 'n' &&
+      i + 2 < lower.length &&
+      ['a', 'i', 'u', 'e', 'o', 'y'].includes(lower[i + 2])
+    ) {
+      out += mode === 'katakana' ? 'ン' : 'ん';
+      i += 1;
+      continue;
+    }
+
+    // Check double consonant -> small tsu (っ / ッ), excluding 'nn'
     if (
       i + 1 < lower.length &&
       lower[i] === lower[i + 1] &&
+      lower[i] !== 'n' &&
       DOUBLE_CONSONANTS.has(lower[i])
     ) {
       out += mode === 'katakana' ? 'ッ' : 'っ';

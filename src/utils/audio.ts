@@ -1,7 +1,15 @@
-// Hybrid Japanese Speech Synthesis + Lightweight WebAudio Micro-SFX Engine
+// Native Japanese Neural Voice Engine (Distinct Female & Male) + WebAudio Micro-SFX
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let audioCtx: AudioContext | null = null;
+let activePlayToken = 0;
+let defaultFemaleVoiceName = '';
+let defaultMaleVoiceName = '';
+
+export function setDefaultPreferredVoices(femaleName: string, maleName: string): void {
+  defaultFemaleVoiceName = femaleName;
+  defaultMaleVoiceName = maleName;
+}
 
 function loadVoices(): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
@@ -24,38 +32,151 @@ export function getJapaneseVoices(): SpeechSynthesisVoice[] {
   return all.filter((v) => v.lang.toLowerCase().startsWith('ja'));
 }
 
-function pickBestJapaneseVoice(gender: 'female' | 'male'): SpeechSynthesisVoice | null {
-  const jaVoices = getJapaneseVoices();
-  if (jaVoices.length === 0) return null;
+const FEMALE_NAME_HINTS = [
+  'nanami',
+  'shiori',
+  'mayu',
+  'aoi',
+  'kyoko',
+  'o-ren',
+  'google 日本語',
+  'google japanese',
+  'sayaka',
+  'ayumi',
+  'haruka',
+  'female',
+  'woman',
+];
 
-  const maleHints = ['ichiro', 'keita', 'otoya', 'daichi', 'naoki', 'male', 'man', 'takumi'];
-  const femaleHints = ['haruka', 'ayumi', 'nanami', 'kyoko', 'sayaka', 'shiori', 'mayu', 'female', 'woman', 'google'];
+const MALE_NAME_HINTS = [
+  'keita',
+  'daichi',
+  'naoki',
+  'otoya',
+  'hattori',
+  'ichiro',
+  'takumi',
+  'kenji',
+  'male',
+  'man',
+];
 
-  const hints = gender === 'male' ? maleHints : femaleHints;
+function scoreVoiceQuality(v: SpeechSynthesisVoice): number {
+  const name = v.name.toLowerCase();
+  let score = 0;
 
-  for (const hint of hints) {
-    const found = jaVoices.find((v) => v.name.toLowerCase().includes(hint));
-    if (found) return found;
+  // Tier 1: Cloud Neural / Natural voices (Edge Nanami & Keita, Siri Enhanced, etc.)
+  if (name.includes('natural') || name.includes('neural') || name.includes('online')) score += 100;
+  // Tier 2: Google native Japanese voice (Chrome / Android)
+  if (name.includes('google')) score += 85;
+  // Tier 3: Apple native Japanese voices (macOS / iOS)
+  if (name.includes('kyoko') || name.includes('otoya') || name.includes('o-ren') || name.includes('hattori')) {
+    score += 75;
   }
+  // Tier 4: Modern Microsoft voices over older Haruka
+  if (name.includes('nanami') || name.includes('keita') || name.includes('daichi') || name.includes('shiori')) {
+    score += 30;
+  }
+  if (name.includes('sayaka') || name.includes('ayumi') || name.includes('ichiro')) score += 20;
+  if (name.includes('haruka')) score += 10;
 
-  return jaVoices[0];
+  // Slight bonus for exact ja-JP locale
+  if (v.lang.toLowerCase() === 'ja-jp') score += 5;
+
+  return score;
 }
 
-// Single kana reading tweaks so Japanese TTS pronounces the pure syllable instead of grammatical particles
+function isLikelyMaleVoice(v: SpeechSynthesisVoice): boolean {
+  const name = v.name.toLowerCase();
+  return MALE_NAME_HINTS.some((h) => name.includes(h));
+}
+
+function isLikelyFemaleVoice(v: SpeechSynthesisVoice): boolean {
+  const name = v.name.toLowerCase();
+  return FEMALE_NAME_HINTS.some((h) => name.includes(h)) && !isLikelyMaleVoice(v);
+}
+
+export interface VoiceSelectionResult {
+  voice: SpeechSynthesisVoice | null;
+  isDistinctGenderMatch: boolean;
+}
+
+export function pickBestJapaneseVoice(
+  gender: 'female' | 'male',
+  preferredVoiceName?: string
+): VoiceSelectionResult {
+  const jaVoices = getJapaneseVoices();
+  if (jaVoices.length === 0) return { voice: null, isDistinctGenderMatch: false };
+
+  const effectivePreferred =
+    preferredVoiceName || (gender === 'male' ? defaultMaleVoiceName : defaultFemaleVoiceName);
+
+  if (effectivePreferred) {
+    const exact = jaVoices.find((v) => v.name === effectivePreferred);
+    if (exact) return { voice: exact, isDistinctGenderMatch: true };
+  }
+
+  const sorted = [...jaVoices].sort((a, b) => scoreVoiceQuality(b) - scoreVoiceQuality(a));
+
+  if (gender === 'male') {
+    const maleMatch = sorted.find(isLikelyMaleVoice);
+    if (maleMatch) return { voice: maleMatch, isDistinctGenderMatch: true };
+    // No dedicated male JP voice installed -> pick highest-quality neural voice and apply deeper pitch
+    return { voice: sorted[0], isDistinctGenderMatch: false };
+  }
+
+  const femaleMatch = sorted.find(isLikelyFemaleVoice);
+  if (femaleMatch) return { voice: femaleMatch, isDistinctGenderMatch: true };
+
+  // Fallback to non-male or top voice
+  const nonMale = sorted.find((v) => !isLikelyMaleVoice(v));
+  return { voice: nonMale ?? sorted[0], isDistinctGenderMatch: Boolean(nonMale) };
+}
+
+export function getVoiceCapabilities(): {
+  totalJaVoices: number;
+  hasDedicatedFemale: boolean;
+  hasDedicatedMale: boolean;
+  bestFemaleName: string | null;
+  bestMaleName: string | null;
+} {
+  const ja = getJapaneseVoices();
+  const female = pickBestJapaneseVoice('female');
+  const male = pickBestJapaneseVoice('male');
+  return {
+    totalJaVoices: ja.length,
+    hasDedicatedFemale: female.isDistinctGenderMatch && female.voice !== null,
+    hasDedicatedMale: male.isDistinctGenderMatch && male.voice !== null,
+    bestFemaleName: female.voice?.name ?? null,
+    bestMaleName: male.voice?.name ?? null,
+  };
+}
+
+// Pure kana syllable mapping so single characters never get misread as grammatical particles
 const SINGLE_KANA_TTS_MAP: Record<string, string> = {
-  'は': 'はっ',
-  'へ': 'へっ',
-  'を': 'お',
-  'ハ': 'はっ',
-  'ヘ': 'へっ',
-  'ヲ': 'お',
-  'っ': 'つ',
-  'ッ': 'つ',
-  'ー': 'あー',
+  'は': 'ハ',
+  'へ': 'ヘ',
+  'を': 'オ',
+  'ん': 'ン',
+  'ぢ': 'ジ',
+  'づ': 'ズ',
+  'っ': 'ツ',
+  'ッ': 'ツ',
+  'ー': 'アー',
 };
+
+function prepareJapaneseForTts(text: string, isSingleKana: boolean): string {
+  const trimmed = text.trim();
+  if (isSingleKana && SINGLE_KANA_TTS_MAP[trimmed]) {
+    return SINGLE_KANA_TTS_MAP[trimmed];
+  }
+  // Remove artificial learner spaces inside Japanese sentences so pitch accent & rhythm flow naturally!
+  return trimmed.replace(/[ \u3000]+/g, '');
+}
 
 export interface SpeakOptions {
   gender?: 'female' | 'male';
+  preferredVoiceName?: string;
   rate?: number;
   force?: boolean;
   soundEnabled?: boolean;
@@ -63,48 +184,107 @@ export interface SpeakOptions {
 }
 
 export function stopSpeaking(): void {
+  activePlayToken++;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
 }
 
 export function speakJapanese(text: string, opts: SpeakOptions = {}): void {
+  void speakJapaneseAsync(text, opts);
+}
+
+/**
+ * Promise-based Japanese speech synthesis for reliable turn-by-turn roleplay & dialogue sequencing.
+ * Automatically picks the highest-quality native ja-JP neural voice for Female vs Male.
+ */
+export function speakJapaneseAsync(text: string, opts: SpeakOptions = {}): Promise<void> {
   const {
     gender = 'female',
+    preferredVoiceName,
     rate = 1.0,
     force = false,
     soundEnabled = true,
     isSingleKana = false,
   } = opts;
 
-  if (!force && !soundEnabled) return;
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  if (!text.trim()) return;
+  if (!force && !soundEnabled) return Promise.resolve();
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return Promise.resolve();
+  if (!text.trim()) return Promise.resolve();
 
-  try {
-    window.speechSynthesis.cancel();
+  const token = ++activePlayToken;
 
-    const speakText = isSingleKana && SINGLE_KANA_TTS_MAP[text] ? SINGLE_KANA_TTS_MAP[text] : text;
-    const utterance = new SpeechSynthesisUtterance(speakText);
-    utterance.lang = 'ja-JP';
-    utterance.rate = Math.min(1.4, Math.max(0.55, rate));
-    utterance.pitch = gender === 'male' ? 0.92 : 1.04;
+  return new Promise<void>((resolve) => {
+    try {
+      window.speechSynthesis.cancel();
 
-    const voice = pickBestJapaneseVoice(gender);
-    if (voice) {
-      utterance.voice = voice;
+      const speakText = prepareJapaneseForTts(text, isSingleKana);
+      const utterance = new SpeechSynthesisUtterance(speakText);
+      utterance.lang = 'ja-JP';
+
+      const picked = pickBestJapaneseVoice(gender, preferredVoiceName);
+      if (picked.voice) {
+        utterance.voice = picked.voice;
+      }
+
+      const clampedRate = Math.min(1.35, Math.max(0.55, rate));
+      if (picked.isDistinctGenderMatch) {
+        // Real dedicated male or female Japanese voice -> keep natural native pitch!
+        utterance.rate = clampedRate;
+        utterance.pitch = 1.0;
+      } else if (gender === 'male') {
+        // Single-voice browser fallback: noticeably deeper calm male pitch so 2 speakers stay distinct
+        utterance.rate = Math.max(0.65, clampedRate * 0.94);
+        utterance.pitch = 0.78;
+      } else {
+        utterance.rate = clampedRate;
+        utterance.pitch = 1.06;
+      }
+
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+
+      utterance.onend = done;
+      utterance.onerror = done;
+
+      // Safety fallback timeout in case browser speechSynthesis drops onend event
+      const maxWaitMs = Math.max(3500, speakText.length * 420 + 2500);
+      const fallbackTimer = window.setTimeout(done, maxWaitMs);
+
+      utterance.onend = () => {
+        window.clearTimeout(fallbackTimer);
+        done();
+      };
+      utterance.onerror = () => {
+        window.clearTimeout(fallbackTimer);
+        done();
+      };
+
+      // Tiny micro-delay after cancel() prevents Chrome from occasionally swallowing speech
+      window.setTimeout(() => {
+        if (token !== activePlayToken) {
+          window.clearTimeout(fallbackTimer);
+          done();
+          return;
+        }
+        window.speechSynthesis.speak(utterance);
+      }, 25);
+    } catch {
+      resolve();
     }
-
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Gracefully ignore speech errors in headless/restricted environments
-  }
+  });
 }
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return null;
     audioCtx = new Ctx();
   }
@@ -114,14 +294,23 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-export function playSfx(kind: 'correct' | 'wrong' | 'combo' | 'badge' | 'stroke', enabled: boolean): void {
+export function playSfx(
+  kind: 'correct' | 'wrong' | 'combo' | 'badge' | 'stroke',
+  enabled: boolean
+): void {
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
 
   const now = ctx.currentTime;
 
-  const playTone = (freq: number, start: number, duration: number, type: OscillatorType, gainPeak: number) => {
+  const playTone = (
+    freq: number,
+    start: number,
+    duration: number,
+    type: OscillatorType,
+    gainPeak: number
+  ) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
@@ -136,8 +325,8 @@ export function playSfx(kind: 'correct' | 'wrong' | 'combo' | 'badge' | 'stroke'
   };
 
   if (kind === 'correct') {
-    playTone(587.33, now, 0.11, 'sine', 0.09); // D5
-    playTone(880, now + 0.07, 0.16, 'sine', 0.1); // A5
+    playTone(587.33, now, 0.11, 'sine', 0.09);
+    playTone(880, now + 0.07, 0.16, 'sine', 0.1);
   } else if (kind === 'combo') {
     playTone(659.25, now, 0.09, 'triangle', 0.09);
     playTone(880, now + 0.06, 0.1, 'triangle', 0.1);

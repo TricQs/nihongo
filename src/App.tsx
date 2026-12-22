@@ -8,6 +8,7 @@ import {
   Grid3X3,
   Home,
   Instagram,
+  Languages,
   Menu,
   MessageSquareText,
   Moon,
@@ -43,6 +44,9 @@ const GrammarPage = lazy(() =>
 );
 const PracticePage = lazy(() =>
   import('./pages/PracticePage').then((m) => ({ default: m.PracticePage }))
+);
+const TranslatePage = lazy(() =>
+  import('./pages/TranslatePage').then((m) => ({ default: m.TranslatePage }))
 );
 
 const AppShell: React.FC = () => {
@@ -123,6 +127,8 @@ const AppShell: React.FC = () => {
         return <GrammarPage />;
       case 'practice':
         return <PracticePage />;
+      case 'translate':
+        return <TranslatePage />;
       default:
         return <HomePage />;
     }
@@ -214,8 +220,8 @@ const AppShell: React.FC = () => {
             { id: 'home', label: 'Kuis', icon: Home },
             { id: 'kana-table', label: 'Tabel', icon: Grid3X3 },
             { id: 'lpk-roadmap', label: 'LPK N5', icon: Compass },
+            { id: 'translate', label: 'Translate', icon: Languages },
             { id: 'statistics', label: 'Statistik', icon: BarChart3 },
-            { id: 'settings', label: 'Atur', icon: Settings },
           ] as const).map((item) => {
             const Icon = item.icon;
             const active = route === item.id || (item.id === 'home' && route === 'quiz');
@@ -290,6 +296,7 @@ const AppShell: React.FC = () => {
               ['vocab', 'Kosakata Bab', BookOpen],
               ['grammar', 'Pola Kalimat', GraduationCap],
               ['practice', 'Kalimat, Kaiwa & Nikki', MessageSquareText],
+              ['translate', 'Terjemahan ID ⇄ JP', Languages],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}

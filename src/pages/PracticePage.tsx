@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BookMarked,
   CheckCircle2,
   Eye,
@@ -9,17 +10,20 @@ import {
   Puzzle,
   RotateCcw,
   Save,
+  Square,
   Trash2,
+  Users,
   Volume2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   KAIWA_SCENARIOS,
+  KaiwaLine,
   NIKKI_PROMPTS,
   NIKKI_QUICK_PHRASES,
   SENTENCE_BUILDERS,
 } from '../data/lpkData';
-import { playSfx, speakJapanese, stopSpeaking } from '../utils/audio';
+import { playSfx, speakJapanese, speakJapaneseAsync, stopSpeaking } from '../utils/audio';
 import { convertRomajiToKana } from '../utils/romajiToKana';
 import { getDateKey } from '../utils/storage';
 
@@ -84,41 +88,133 @@ export const PracticePage: React.FC = () => {
     }
   };
 
-  // --- Kaiwa state ---
+  // --- Kaiwa state (2 distinct voices + interactive turn-by-turn Roleplay) ---
   const [kaiwaId, setKaiwaId] = useState(KAIWA_SCENARIOS[0].id);
+  const [swapVoices, setSwapVoices] = useState(false); // default: A (Sensei/Lawan) = Female, B (Kamu) = Male
   const [roleplayMode, setRoleplayMode] = useState(false);
+  const [roleplayStep, setRoleplayStep] = useState(0);
   const [revealedLines, setRevealedLines] = useState<Record<number, boolean>>({});
   const [playingDialog, setPlayingDialog] = useState(false);
+  const [speakingLineIdx, setSpeakingLineIdx] = useState<number | null>(null);
+  const dialogRunRef = useRef(0);
 
   const activeKaiwa = useMemo(
     () => KAIWA_SCENARIOS.find((k) => k.id === kaiwaId) ?? KAIWA_SCENARIOS[0],
     [kaiwaId]
   );
 
-  const playFullDialog = () => {
-    stopSpeaking();
-    setPlayingDialog(true);
-    let idx = 0;
-
-    const next = () => {
-      if (idx >= activeKaiwa.lines.length) {
-        setPlayingDialog(false);
-        return;
-      }
-      const line = activeKaiwa.lines[idx];
-      idx++;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        const utt = new SpeechSynthesisUtterance(line.jp);
-        utt.lang = 'ja-JP';
-        utt.rate = settings.voiceRate;
-        utt.onend = () => window.setTimeout(next, 450);
-        utt.onerror = () => setPlayingDialog(false);
-        window.speechSynthesis.speak(utt);
-      } else {
-        setPlayingDialog(false);
-      }
+  // Clean up speech when unmounting or switching tabs
+  useEffect(() => {
+    return () => {
+      dialogRunRef.current++;
+      stopSpeaking();
     };
-    next();
+  }, []);
+
+  const getSpeakerGender = useCallback(
+    (speaker: 'A' | 'B'): 'female' | 'male' => {
+      const isUser = speaker === 'B';
+      if (swapVoices) return isUser ? 'female' : 'male';
+      return isUser ? 'male' : 'female';
+    },
+    [swapVoices]
+  );
+
+  const speakKaiwaLine = useCallback(
+    async (line: KaiwaLine, idx: number, runId?: number) => {
+      const gender = getSpeakerGender(line.speaker);
+      const preferredVoiceName = gender === 'male' ? settings.maleVoiceName : settings.femaleVoiceName;
+      setSpeakingLineIdx(idx);
+      await speakJapaneseAsync(line.ttsJp, {
+        gender,
+        preferredVoiceName,
+        rate: settings.voiceRate,
+        force: true,
+      });
+      if (runId === undefined || dialogRunRef.current === runId) {
+        setSpeakingLineIdx((cur) => (cur === idx ? null : cur));
+      }
+    },
+    [getSpeakerGender, settings.femaleVoiceName, settings.maleVoiceName, settings.voiceRate]
+  );
+
+  const stopKaiwaAudio = useCallback(() => {
+    dialogRunRef.current++;
+    stopSpeaking();
+    setPlayingDialog(false);
+    setSpeakingLineIdx(null);
+  }, []);
+
+  // Normal mode: play entire dialog sequentially with distinct Female (A) & Male (B) voices
+  const playFullDialog = async () => {
+    stopKaiwaAudio();
+    const runId = ++dialogRunRef.current;
+    setPlayingDialog(true);
+
+    for (let i = 0; i < activeKaiwa.lines.length; i++) {
+      if (dialogRunRef.current !== runId) return;
+      await speakKaiwaLine(activeKaiwa.lines[i], i, runId);
+      if (dialogRunRef.current !== runId) return;
+      if (i < activeKaiwa.lines.length - 1) {
+        await new Promise((r) => window.setTimeout(r, 420));
+      }
+    }
+
+    if (dialogRunRef.current === runId) {
+      setPlayingDialog(false);
+      setSpeakingLineIdx(null);
+    }
+  };
+
+  // Interactive Roleplay turn driver:
+  // Auto-speaks Lawan Bicara (speaker A, Female) and PAUSES at Kamu's turn (speaker B) WITHOUT reading Kamu!
+  const runRoleplayFromStep = useCallback(
+    async (startIdx: number, lines: KaiwaLine[]) => {
+      stopKaiwaAudio();
+      const runId = ++dialogRunRef.current;
+      let cursor = startIdx;
+
+      while (cursor < lines.length) {
+        if (dialogRunRef.current !== runId) return;
+        setRoleplayStep(cursor);
+        const line = lines[cursor];
+
+        if (line.speaker === 'B') {
+          // Stop on Kamu's turn — wait for user to speak aloud & click reveal!
+          return;
+        }
+
+        // Lawan bicara (Sensei / Penguji / Kasir) speaks automatically in Female voice
+        await speakKaiwaLine(line, cursor, runId);
+        if (dialogRunRef.current !== runId) return;
+
+        cursor += 1;
+        if (cursor < lines.length) {
+          await new Promise((r) => window.setTimeout(r, 300));
+        }
+      }
+
+      if (dialogRunRef.current === runId) {
+        setRoleplayStep(lines.length - 1);
+      }
+    },
+    [speakKaiwaLine, stopKaiwaAudio]
+  );
+
+  const startRoleplay = useCallback(
+    (scenarioLines = activeKaiwa.lines) => {
+      setRoleplayMode(true);
+      setRevealedLines({});
+      setRoleplayStep(0);
+      void runRoleplayFromStep(0, scenarioLines);
+    },
+    [activeKaiwa.lines, runRoleplayFromStep]
+  );
+
+  const handleRevealUserLine = (line: KaiwaLine, idx: number) => {
+    setRevealedLines((prev) => ({ ...prev, [idx]: true }));
+    // ONLY NOW play Kamu's answer in Male voice after user clicks to check!
+    void speakKaiwaLine(line, idx);
   };
 
   // --- Nikki (Daily Journal) state ---
@@ -168,7 +264,10 @@ export const PracticePage: React.FC = () => {
         <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] w-full sm:w-auto shrink-0">
           <button
             type="button"
-            onClick={() => setTab('builder')}
+            onClick={() => {
+              stopKaiwaAudio();
+              setTab('builder');
+            }}
             aria-pressed={tab === 'builder'}
             className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'builder'
@@ -180,7 +279,10 @@ export const PracticePage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setTab('kaiwa')}
+            onClick={() => {
+              stopKaiwaAudio();
+              setTab('kaiwa');
+            }}
             aria-pressed={tab === 'kaiwa'}
             className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'kaiwa'
@@ -192,7 +294,10 @@ export const PracticePage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setTab('nikki')}
+            onClick={() => {
+              stopKaiwaAudio();
+              setTab('nikki');
+            }}
             aria-pressed={tab === 'nikki'}
             className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === 'nikki'
@@ -376,7 +481,7 @@ export const PracticePage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: KAIWA (INTERACTIVE CONVERSATION) */}
+      {/* TAB 2: KAIWA (INTERACTIVE 2-VOICE CONVERSATION & ROLEPLAY) */}
       {tab === 'kaiwa' && (
         <div className="space-y-4">
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -388,10 +493,13 @@ export const PracticePage: React.FC = () => {
                   key={k.id}
                   type="button"
                   onClick={() => {
-                    stopSpeaking();
-                    setPlayingDialog(false);
+                    stopKaiwaAudio();
                     setKaiwaId(k.id);
                     setRevealedLines({});
+                    setRoleplayStep(0);
+                    if (roleplayMode) {
+                      void runRoleplayFromStep(0, k.lines);
+                    }
                   }}
                   className={`shrink-0 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer ${
                     active
@@ -409,90 +517,155 @@ export const PracticePage: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-[var(--text-primary)]">{activeKaiwa.title}</h2>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">{activeKaiwa.context}</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={playingDialog ? () => { stopSpeaking(); setPlayingDialog(false); } : playFullDialog}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-white cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  {playingDialog ? 'Hentikan Audio' : 'Putar Seluruh Dialog'}
-                </button>
+                {roleplayMode ? (
+                  <button
+                    type="button"
+                    onClick={() => startRoleplay(activeKaiwa.lines)}
+                    className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-white cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Ulangi Roleplay
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={playingDialog ? stopKaiwaAudio : () => void playFullDialog()}
+                    className="tactile-tile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] text-white cursor-pointer"
+                  >
+                    {playingDialog ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                    {playingDialog ? 'Hentikan Audio' : 'Putar Seluruh Dialog'}
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={() => {
-                    setRoleplayMode((r) => !r);
-                    setRevealedLines({});
+                    if (roleplayMode) {
+                      stopKaiwaAudio();
+                      setRoleplayMode(false);
+                      setRevealedLines({});
+                    } else {
+                      startRoleplay(activeKaiwa.lines);
+                    }
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                  className={`tactile-tile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                     roleplayMode
                       ? 'border-amber-500 bg-amber-500/15 text-amber-400'
-                      : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {roleplayMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  {roleplayMode ? 'Mode Roleplay: Aktif' : 'Latihan Peran (Roleplay)'}
+                  {roleplayMode ? 'Keluar Roleplay' : 'Latihan Peran (Roleplay)'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSwapVoices((s) => !s)}
+                  title="Tukar suara Wanita & Pria antara lawan bicara dan kamu"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  {swapVoices ? 'Lawan: Pria · Kamu: Wanita' : 'Lawan: Wanita · Kamu: Pria'}
                 </button>
               </div>
             </div>
 
             {roleplayMode && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300">
-                Mode Roleplay aktif: Baca arti Indonesia pada giliran <strong>Kamu</strong> lalu ucapkan bahasa Jepangnya dengan suara lantang. Klik bubble untuk mengecek teks Jepangnya!
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                <strong>Mode Roleplay Aktif:</strong> Lawan bicara akan berbicara otomatis ({swapVoices ? 'suara Pria' : 'suara Wanita'}), lalu berhenti di giliran <strong>Kamu</strong>. Ucapkan jawabanmu dulu, kemudian klik kartu <strong>Kamu</strong> untuk membuka teks &amp; memutar contoh suara ({swapVoices ? 'Wanita' : 'Pria'}).
               </div>
             )}
 
             <div className="space-y-3 pt-1">
               {activeKaiwa.lines.map((line, idx) => {
                 const isUser = line.speaker === 'B';
-                const hidden = roleplayMode && isUser && !revealedLines[idx];
+                const gender = getSpeakerGender(line.speaker);
+                const isFutureInRoleplay = roleplayMode && idx > roleplayStep;
+                const isHiddenUserTurn = roleplayMode && isUser && !revealedLines[idx];
+                const isSpeaking = speakingLineIdx === idx;
+                const isCurrentWaitingUser = roleplayMode && isUser && idx === roleplayStep;
+                const hasNextLine = idx < activeKaiwa.lines.length - 1;
+
+                if (isFutureInRoleplay) {
+                  return (
+                    <div key={idx} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                      <div className="px-4 py-2.5 rounded-2xl border border-dashed border-[var(--border-subtle)] text-xs text-[var(--text-muted)] opacity-55">
+                        {isUser ? 'Giliran Kamu berikutnya...' : 'Respon lawan bicara berikutnya...'}
+                      </div>
+                    </div>
+                  );
+                }
 
                 return (
-                  <div key={idx} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                  <div
+                    key={idx}
+                    className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} gap-2 animate-pop-in`}
+                  >
                     <div
-                      onClick={() => hidden && setRevealedLines((prev) => ({ ...prev, [idx]: true }))}
-                      className={`max-w-[88%] sm:max-w-[78%] rounded-2xl p-4 border space-y-1.5 ${
+                      onClick={() => isHiddenUserTurn && handleRevealUserLine(line, idx)}
+                      className={`max-w-[92%] sm:max-w-[80%] rounded-2xl p-4 border space-y-1.5 transition-all ${
                         isUser
-                          ? 'bg-[var(--accent-soft)] border-[var(--accent)]/35'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40'
                           : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
-                      } ${hidden ? 'cursor-pointer hover:brightness-110' : ''}`}
+                      } ${isSpeaking ? 'ring-2 ring-[var(--accent)] shadow-lg' : ''} ${
+                        isHiddenUserTurn ? 'cursor-pointer hover:border-[var(--accent)]' : ''
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-4">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          {line.speakerName}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            speakJapanese(line.jp, {
-                              gender: isUser ? settings.voiceGender : settings.voiceGender === 'female' ? 'male' : 'female',
-                              rate: settings.voiceRate,
-                              force: true,
-                            });
-                          }}
-                          className="p-1 rounded-lg text-[var(--accent)] hover:bg-[var(--bg-hover)] cursor-pointer"
-                          aria-label="Putar baris ini"
-                        >
-                          <Volume2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                            {line.speakerName.replace(/\s*\((Wanita|Pria)\)/, '')}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                              gender === 'female'
+                                ? 'bg-pink-500/15 text-pink-400'
+                                : 'bg-sky-500/15 text-sky-400'
+                            }`}
+                          >
+                            {gender === 'female' ? 'Suara Wanita' : 'Suara Pria'}
+                          </span>
+                          {isSpeaking && (
+                            <span className="text-[10px] font-bold text-[var(--accent)] animate-pulse">
+                              Berbicara...
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Hide replay speaker button while Kamu's answer is hidden in Roleplay so it never spoils audio */}
+                        {!isHiddenUserTurn && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void speakKaiwaLine(line, idx);
+                            }}
+                            className={`p-1.5 rounded-lg text-[var(--accent)] hover:bg-[var(--bg-hover)] active:scale-90 transition cursor-pointer ${
+                              isSpeaking ? 'animate-audio-pulse' : ''
+                            }`}
+                            aria-label="Putar baris ini"
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
 
-                      {hidden ? (
-                        <div className="space-y-1">
-                          <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      {isHiddenUserTurn ? (
+                        <div className="space-y-2.5 pt-0.5">
+                          <div className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
                             “{line.id}”
                           </div>
-                          <div className="text-[11px] text-amber-400">
-                            Coba ucapkan dalam bahasa Jepang, lalu klik untuk melihat jawaban →
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent)] text-white text-xs font-bold">
+                            <Eye className="w-3.5 h-3.5" />
+                            Lihat Jawaban &amp; Putar Suara ({gender === 'male' ? 'Pria' : 'Wanita'})
                           </div>
                         </div>
                       ) : (
@@ -501,12 +674,25 @@ export const PracticePage: React.FC = () => {
                             {line.jp}
                           </div>
                           {settings.showRomajiInLpk && (
-                            <div className="text-xs text-[var(--accent)]">{line.romaji}</div>
+                            <div className="text-xs text-[var(--accent)] font-medium">{line.romaji}</div>
                           )}
                           <div className="text-xs text-[var(--text-secondary)]">{line.id}</div>
                         </>
                       )}
                     </div>
+
+                    {/* Next Turn Button in Roleplay right after Kamu reveals & hears their own line */}
+                    {isCurrentWaitingUser && revealedLines[idx] && hasNextLine && (
+                      <button
+                        type="button"
+                        onClick={() => void runRoleplayFromStep(idx + 1, activeKaiwa.lines)}
+                        className="tactile-tile inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer animate-pop-in"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        Lanjut ke Respon Lawan Bicara
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
               })}

@@ -70,6 +70,8 @@ export interface AppSettings {
   /** Subtle WebAudio UI chimes for correct/wrong/badge */
   sfxEnabled: boolean;
   voiceGender: 'female' | 'male';
+  femaleVoiceName: string;
+  maleVoiceName: string;
   voiceRate: number;
   playAnswerAudio: boolean;
   showFirstAppearanceHint: boolean;
@@ -143,7 +145,8 @@ export type AppRoute =
   | 'lpk-roadmap'
   | 'vocab'
   | 'grammar'
-  | 'practice';
+  | 'practice'
+  | 'translate';
 
 export interface ActiveQuizConfig {
   chars: string[];

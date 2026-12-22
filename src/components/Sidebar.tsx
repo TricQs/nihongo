@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Grid3X3,
   Home,
+  Languages,
   Lightbulb,
   MessageSquareText,
   Moon,
@@ -61,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
       { id: 'vocab', label: 'Kosakata Bab', icon: <BookOpen className="w-[18px] h-[18px]" /> },
       { id: 'grammar', label: 'Pola Kalimat', icon: <GraduationCap className="w-[18px] h-[18px]" /> },
       { id: 'practice', label: 'Kalimat & Nikki', icon: <MessageSquareText className="w-[18px] h-[18px]" /> },
+      { id: 'translate', label: 'Terjemahan', icon: <Languages className="w-[18px] h-[18px]" /> },
     ],
     []
   );

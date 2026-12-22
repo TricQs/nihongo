@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   sfxEnabled: true,
   voiceGender: 'female',
+  femaleVoiceName: '',
+  maleVoiceName: '',
   voiceRate: 1.0,
   playAnswerAudio: true,
   showFirstAppearanceHint: true,

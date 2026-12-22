@@ -10,7 +10,7 @@ import {
   QuizStageId,
   UserProgress,
 } from '../types';
-import { playSfx } from '../utils/audio';
+import { playSfx, setDefaultPreferredVoices } from '../utils/audio';
 import {
   countMastered,
   createEmptyProgress,
@@ -66,6 +66,7 @@ const VALID_ROUTES = new Set<AppRoute>([
   'vocab',
   'grammar',
   'practice',
+  'translate',
 ]);
 
 function readInitialHashRoute(): AppRoute {
@@ -92,6 +93,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     html.classList.add(settings.theme);
     html.setAttribute('data-accent', settings.accent);
     html.setAttribute('data-jp-font', settings.font);
+    setDefaultPreferredVoices(settings.femaleVoiceName, settings.maleVoiceName);
     saveSettings(settings);
   }, [settings]);
 

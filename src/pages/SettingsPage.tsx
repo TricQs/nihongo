@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AccentColor, JapaneseFont } from '../types';
-import { getJapaneseVoices, speakJapanese } from '../utils/audio';
+import { getJapaneseVoices, getVoiceCapabilities, speakJapanese } from '../utils/audio';
 
 const ACCENTS: { id: AccentColor; label: string; swatch: string }[] = [
   { id: 'emerald', label: 'Emerald (Bawaan)', swatch: '#10b981' },
@@ -43,6 +43,7 @@ export const SettingsPage: React.FC = () => {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const jaVoices = getJapaneseVoices();
+  const voiceCaps = getVoiceCapabilities();
 
   const handleExport = () => {
     const json = exportBackupJson();
@@ -173,58 +174,125 @@ export const SettingsPage: React.FC = () => {
           (v) => updateSettings({ sfxEnabled: v })
         )}
 
-        <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-sm font-semibold text-[var(--text-primary)]">Preferensi suara &amp; kecepatan</div>
-            <div className="text-xs text-[var(--text-muted)]">
-              {jaVoices.length > 0
-                ? `${jaVoices.length} suara Jepang terdeteksi di browser.`
-                : 'Menggunakan pelafalan bawaan perangkat (ja-JP).'}
+        <div className="pt-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-[var(--text-primary)]">Suara Jepang &amp; Kecepatan</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {jaVoices.length > 0
+                  ? `${jaVoices.length} suara Jepang (ja-JP) terdeteksi di browser.`
+                  : 'Menggunakan mesin pelafalan bahasa Jepang (ja-JP) bawaan browser.'}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(['female', 'male'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => updateSettings({ voiceGender: g })}
+                  title="Suara bawaan untuk Tabel Kana & Kuis"
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                    settings.voiceGender === g
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  Default: {g === 'female' ? 'Wanita' : 'Pria'}
+                </button>
+              ))}
+
+              <select
+                value={settings.voiceRate}
+                onChange={(e) => updateSettings({ voiceRate: Number(e.target.value) })}
+                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+              >
+                <option value={0.75}>Pelan (0.75×)</option>
+                <option value={1}>Normal (1×)</option>
+                <option value={1.15}>Cepat (1.15×)</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() =>
+                  speakJapanese('おはようございます。はじめまして。私は田中です。', {
+                    gender: 'female',
+                    preferredVoiceName: settings.femaleVoiceName,
+                    rate: settings.voiceRate,
+                    force: true,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <Play className="w-3 h-3 fill-current" />
+                Tes Wanita
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  speakJapanese('おはようございます。私はインドネシアから来ました。', {
+                    gender: 'male',
+                    preferredVoiceName: settings.maleVoiceName,
+                    rate: settings.voiceRate,
+                    force: true,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+              >
+                <Play className="w-3 h-3 fill-current text-sky-400" />
+                Tes Pria
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(['female', 'male'] as const).map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => updateSettings({ voiceGender: g })}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                  settings.voiceGender === g
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
-                }`}
-              >
-                {g === 'female' ? 'Wanita' : 'Pria'}
-              </button>
-            ))}
+          {/* Dedicated Female & Male Voice Selection */}
+          {jaVoices.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                  Suara Wanita (Sensei / Lawan Bicara)
+                </span>
+                <select
+                  value={settings.femaleVoiceName}
+                  onChange={(e) => updateSettings({ femaleVoiceName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl text-xs border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
+                >
+                  <option value="">Otomatis terbaik ({voiceCaps.bestFemaleName ?? 'ja-JP'})</option>
+                  {jaVoices.map((v) => (
+                    <option key={`f-${v.name}`} value={v.name}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <select
-              value={settings.voiceRate}
-              onChange={(e) => updateSettings({ voiceRate: Number(e.target.value) })}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-            >
-              <option value={0.75}>Pelan (0.75×)</option>
-              <option value={1}>Normal (1×)</option>
-              <option value={1.15}>Cepat (1.15×)</option>
-            </select>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                  Suara Pria (Kamu / Roleplay)
+                </span>
+                <select
+                  value={settings.maleVoiceName}
+                  onChange={(e) => updateSettings({ maleVoiceName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl text-xs border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
+                >
+                  <option value="">
+                    Otomatis terbaik ({voiceCaps.hasDedicatedMale ? voiceCaps.bestMaleName : 'Simulasi Pria dari ' + (voiceCaps.bestMaleName ?? 'ja-JP')})
+                  </option>
+                  {jaVoices.map((v) => (
+                    <option key={`m-${v.name}`} value={v.name}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() =>
-                speakJapanese('あいうえお。おはようございます。', {
-                  gender: settings.voiceGender,
-                  rate: settings.voiceRate,
-                  force: true,
-                })
-              }
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              Pratinjau
-            </button>
-          </div>
+          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+            Info aksen: Audio memakai mesin suara asli bahasa Jepang (`ja-JP`) di perangkatmu. Untuk aksen paling natural dengan suara Wanita (Nanami) &amp; Pria (Keita) terpisah, browser Microsoft Edge atau perangkat dengan paket suara Jepang memberikan hasil paling alami.
+          </p>
         </div>
       </section>
 
