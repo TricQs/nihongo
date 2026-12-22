@@ -1,20 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlignLeft,
+  BookText,
   Check,
-  ChevronDown,
-  ChevronRight,
   Compass,
   Flame,
+  Grid3X3,
+  Headphones,
+  Keyboard,
+  Link2,
+  ListChecks,
+  PenTool,
   Play,
   Plus,
+  Shuffle,
   Sparkles,
   Target,
   Trash2,
-  X,
 } from 'lucide-react';
 import { CustomGroupModal } from '../components/CustomGroupModal';
 import { useApp } from '../context/AppContext';
 import {
+  ALL_KANA_ITEMS,
   HIRAGANA_ITEMS,
   KANA_GROUPS,
   KATAKANA_ITEMS,
@@ -25,11 +32,20 @@ import {
   computeStreaks,
   countMastered,
   getDateKey,
-  getPastDateKeys,
   resolveSelectedCharacters,
 } from '../utils/storage';
 
-const DAY_LABELS = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
+const STAGE_ICONS: Record<QuizStageId, React.ReactNode> = {
+  1: <ListChecks className="w-4 h-4" />,
+  2: <Shuffle className="w-4 h-4" />,
+  3: <Link2 className="w-4 h-4" />,
+  4: <Keyboard className="w-4 h-4" />,
+  5: <BookText className="w-4 h-4" />,
+  6: <AlignLeft className="w-4 h-4" />,
+  7: <Headphones className="w-4 h-4" />,
+  8: <Compass className="w-4 h-4" />,
+  9: <PenTool className="w-4 h-4" />,
+};
 
 export const HomePage: React.FC = () => {
   const {
@@ -40,24 +56,11 @@ export const HomePage: React.FC = () => {
     navigate,
     addCustomGroup,
     deleteCustomGroup,
-    dismissWelcome,
   } = useApp();
 
-  const [openSection, setOpenSection] = useState<Record<string, boolean>>({
-    hiragana: true,
-    'h-basic': true,
-    'h-advanced': false,
-    katakana: true,
-    'k-basic': false,
-    'k-advanced': false,
-    'k-similar': false,
-    stages: false,
-  });
+  const [pickerTab, setPickerTab] = useState<'hiragana' | 'katakana' | 'custom'>('hiragana');
+  const [subCategory, setSubCategory] = useState<'basic' | 'advanced' | 'similar'>('basic');
   const [customModalOpen, setCustomModalOpen] = useState(false);
-
-  const toggleOpen = (key: string) => {
-    setOpenSection((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const todayKey = getDateKey();
   const todayCorrect = progress.dailyActivity[todayKey]?.correct ?? 0;
@@ -65,22 +68,27 @@ export const HomePage: React.FC = () => {
 
   const openStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
   const targetStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
-  const last7Keys = useMemo(() => getPastDateKeys(7), []);
 
-  const hiraganaMasteredPct = useMemo(() => {
-    const m = countMastered(progress.kanaStats, HIRAGANA_ITEMS.map((i) => i.id));
-    return Math.round((m / HIRAGANA_ITEMS.length) * 100);
-  }, [progress.kanaStats]);
-
-  const katakanaMasteredPct = useMemo(() => {
-    const m = countMastered(progress.kanaStats, KATAKANA_ITEMS.map((i) => i.id));
-    return Math.round((m / KATAKANA_ITEMS.length) * 100);
-  }, [progress.kanaStats]);
+  const totalMastered = useMemo(() => countMastered(progress.kanaStats), [progress.kanaStats]);
+  const hiraganaMastered = useMemo(
+    () => countMastered(progress.kanaStats, HIRAGANA_ITEMS.map((i) => i.id)),
+    [progress.kanaStats]
+  );
+  const katakanaMastered = useMemo(
+    () => countMastered(progress.kanaStats, KATAKANA_ITEMS.map((i) => i.id)),
+    [progress.kanaStats]
+  );
 
   const selectedChars = useMemo(
     () => resolveSelectedCharacters(settings, progress),
     [settings, progress]
   );
+
+  const visibleGroups: KanaGroupDef[] = useMemo(() => {
+    if (pickerTab === 'custom') return [];
+    const safeCat = pickerTab === 'hiragana' && subCategory === 'similar' ? 'basic' : subCategory;
+    return KANA_GROUPS.filter((g) => g.script === pickerTab && g.section === safeCat);
+  }, [pickerTab, subCategory]);
 
   const toggleGroup = (groupId: string) => {
     const has = settings.selectedGroupIds.includes(groupId);
@@ -92,21 +100,12 @@ export const HomePage: React.FC = () => {
     });
   };
 
-  const setScriptGroups = (script: 'hiragana' | 'katakana', selectAll: boolean) => {
-    const scriptIds = KANA_GROUPS.filter((g) => g.script === script && g.section !== 'similar').map((g) => g.id);
-    const otherIds = settings.selectedGroupIds.filter((id) => !scriptIds.includes(id));
+  const setVisibleSelection = (selectAll: boolean) => {
+    const ids = visibleGroups.map((g) => g.id);
+    const others = settings.selectedGroupIds.filter((id) => !ids.includes(id));
     updateSettings({
       selectionMode: 'manual',
-      selectedGroupIds: selectAll ? [...otherIds, ...scriptIds] : otherIds,
-    });
-  };
-
-  const setSectionGroups = (groups: KanaGroupDef[], selectAll: boolean) => {
-    const ids = groups.map((g) => g.id);
-    const other = settings.selectedGroupIds.filter((id) => !ids.includes(id));
-    updateSettings({
-      selectionMode: 'manual',
-      selectedGroupIds: selectAll ? [...other, ...ids] : other,
+      selectedGroupIds: selectAll ? [...others, ...ids] : others,
     });
   };
 
@@ -136,506 +135,443 @@ export const HomePage: React.FC = () => {
       chars: selectedChars,
       stages: settings.enabledStages,
       startStage: settings.enabledStages[0],
-      label: settings.selectionMode === 'auto' ? 'Mode Otomatis' : 'Latihan Kana',
+      label: settings.selectionMode === 'auto' ? 'Adaptif Otomatis' : 'Latihan Pilihan',
     });
   };
 
-  const hBasic = KANA_GROUPS.filter((g) => g.script === 'hiragana' && g.section === 'basic');
-  const hAdv = KANA_GROUPS.filter((g) => g.script === 'hiragana' && g.section === 'advanced');
-  const kBasic = KANA_GROUPS.filter((g) => g.script === 'katakana' && g.section === 'basic');
-  const kAdv = KANA_GROUPS.filter((g) => g.script === 'katakana' && g.section === 'advanced');
-  const kSim = KANA_GROUPS.filter((g) => g.script === 'katakana' && g.section === 'similar');
-
-  const renderGroupList = (groups: KanaGroupDef[]) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2">
-      {groups.map((g) => {
-        const checked = settings.selectedGroupIds.includes(g.id);
-        const mastered = countMastered(progress.kanaStats, g.chars);
-        return (
-          <button
-            key={g.id}
-            type="button"
-            onClick={() => toggleGroup(g.id)}
-            className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
-              checked
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 hover:bg-[var(--bg-hover)]/70'
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="font-jp text-sm font-semibold text-[var(--text-primary)] tracking-wider truncate">
-                {g.label}
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                {g.romajiPreview} · {mastered}/{g.chars.length} dikuasai
-              </div>
-            </div>
-            <div
-              className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ml-2 border transition ${
-                checked
-                  ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
-                  : 'border-[var(--border-strong)] bg-transparent'
-              }`}
-            >
-              {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-            </div>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderSubSection = (
-    key: string,
-    title: string,
-    subtitle: string,
-    groups: KanaGroupDef[]
-  ) => {
-    const isOpen = !!openSection[key];
-    const selectedCount = groups.filter((g) => settings.selectedGroupIds.includes(g.id)).length;
-    return (
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 overflow-hidden">
-        <div className="flex items-center justify-between px-3.5 py-3 gap-2">
-          <button
-            type="button"
-            onClick={() => toggleOpen(key)}
-            className="flex items-center gap-3 flex-1 text-left cursor-pointer"
-          >
-            <span className="w-7 h-7 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] shrink-0">
-              {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </span>
-            <div>
-              <div className="text-sm font-semibold text-[var(--text-primary)]">{title}</div>
-              <div className="text-xs text-[var(--text-muted)]">{subtitle}</div>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-2 text-xs shrink-0">
-            <span className="text-[var(--text-muted)] hidden sm:inline">
-              {selectedCount}/{groups.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => setSectionGroups(groups, true)}
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium cursor-pointer"
-            >
-              Semua
-            </button>
-            <span className="text-[var(--text-muted)]">·</span>
-            <button
-              type="button"
-              onClick={() => setSectionGroups(groups, false)}
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium cursor-pointer"
-            >
-              Tidak ada
-            </button>
-          </div>
-        </div>
-
-        {isOpen && <div className="px-3.5 pb-3.5">{renderGroupList(groups)}</div>}
-      </div>
-    );
-  };
+  // Circular SVG Ring metrics
+  const ringR = 46;
+  const ringCircumference = 2 * Math.PI * ringR;
+  const ringDashOffset = ringCircumference * (1 - targetPct / 100);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 pb-28">
-      {/* Welcome / LPK Intro Banner */}
-      {!progress.welcomeDismissed && (
-        <div className="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 overflow-hidden">
+    <div className="space-y-6">
+      {/* TOP BENTO HERO: Left Launch Studio | Right Daily Progress Ring */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Hero Launch Card */}
+        <div className="lg:col-span-8 surface-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 relative overflow-hidden">
           <div
-            className="absolute inset-x-0 top-0 h-[2px]"
-            style={{ background: 'linear-gradient(90deg, var(--accent), transparent)' }}
+            className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full opacity-15 blur-3xl"
+            style={{ backgroundColor: 'var(--accent)' }}
           />
-          <button
-            type="button"
-            onClick={dismissWelcome}
-            aria-label="Tutup sambutan"
-            className="absolute top-3.5 right-3.5 p-1 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-          <div className="pr-8">
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">
-              Belajar Hiragana, Katakana &amp; Persiapan LPK Jepang
+
+          <div className="space-y-3 relative z-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Sparkles className="w-3.5 h-3.5" />
+              Semua 9 Mode Latihan &amp; Materi LPK N5 — 100% Gratis
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              Latihan Hiragana, Katakana &amp; Persiapan LPK Jepang
             </h1>
-            <p className="text-sm text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-              Semua 9 tahap kuis (termasuk Mendengarkan, Urutan Guratan, dan Gambar Kana) terbuka 100% gratis tanpa batasan. Setelah lancar kana, lanjutkan ke Kosakata, Pola Kalimat Minna no Nihongo N5, dan Latihan Nikki!
+            <p className="text-sm text-[var(--text-secondary)] max-w-xl leading-relaxed">
+              Pilih kelompok huruf dan mode kuis di bawah — mulai dari pilihan ganda, audio pelafalan, hingga menggambar urutan goresan asli secara interaktif.
             </p>
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => navigate('kana-table')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
-              >
-                Buka Tabel Kana Beranimasi
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('lpk-roadmap')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] hover:brightness-110 transition cursor-pointer"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                Lihat Jalur Persiapan LPK
-              </button>
-            </div>
+          </div>
+
+          <div className="relative z-10 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={!canStart}
+              onClick={handleStart}
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl text-sm font-bold text-white transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              style={{
+                backgroundColor: 'var(--accent)',
+                boxShadow: canStart ? '0 12px 28px -10px var(--accent-glow)' : undefined,
+              }}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Mulai Latihan
+              {canStart && (
+                <span className="px-2 py-0.5 rounded-full bg-white/20 text-xs font-semibold">
+                  {selectedChars.length} huruf
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('kana-table')}
+              className="inline-flex items-center gap-2 px-4 py-3.5 rounded-2xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)]/70 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition cursor-pointer"
+            >
+              <Grid3X3 className="w-4 h-4 text-[var(--accent)]" />
+              Tabel Kana
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('lpk-roadmap')}
+              className="inline-flex items-center gap-2 px-4 py-3.5 rounded-2xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)]/70 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition cursor-pointer"
+            >
+              <Compass className="w-4 h-4 text-[var(--accent)]" />
+              Jalur LPK N5
+            </button>
           </div>
         </div>
-      )}
 
-      {/* Rentetan (Streak) & Daily Target Card */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Flame className="w-5 h-5 text-[var(--accent)]" />
-            <h2 className="text-base font-bold text-[var(--text-primary)]">Rentetan</h2>
-          </div>
-          <div className="text-xs font-semibold text-[var(--text-secondary)]">
-            Target hari ini:{' '}
-            <span className="text-[var(--text-primary)]">
-              {todayCorrect} / {settings.dailyTarget}
-            </span>{' '}
-            jawaban benar
-          </div>
-        </div>
-
-        {/* Daily Progress Bar */}
-        <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-300"
-            style={{
-              width: `${targetPct}%`,
-              backgroundColor: targetPct >= 100 ? '#10b981' : 'var(--accent)',
-            }}
-          />
-        </div>
-
-        {/* 7-day trackers: Buka aplikasi & Target tercapai */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
-            <div className="flex items-center justify-between text-xs mb-2.5">
-              <span className="font-semibold text-[var(--text-primary)]">Buka aplikasi</span>
-              <span className="text-[var(--text-muted)]">
-                Rentetan <strong className="text-amber-400">{openStreak.current}</strong> · terbaik {openStreak.best}
-              </span>
+        {/* Right Circular Daily Target & Streak Ring Card */}
+        <div className="lg:col-span-4 surface-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Target Hari Ini
+              </div>
+              <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
+                {todayCorrect} / {settings.dailyTarget} benar
+              </div>
             </div>
-            <div className="grid grid-cols-7 gap-1.5">
-              {last7Keys.map((key) => {
-                const d = new Date(`${key}T00:00:00`);
-                const label = DAY_LABELS[d.getDay()];
-                const active = !!progress.dailyActivity[key]?.opened;
-                const isToday = key === todayKey;
-                return (
-                  <div key={key} className="flex flex-col items-center gap-1">
-                    <span className="text-[10px] text-[var(--text-muted)]">{label}</span>
-                    <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border ${
-                        active
-                          ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
-                          : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
-                      } ${isToday ? 'ring-1 ring-amber-400/60' : ''}`}
-                    >
-                      {active ? '✓' : '·'}
-                    </div>
-                  </div>
-                );
-              })}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400">
+              <Flame className="w-3.5 h-3.5" />
+              {openStreak.current} hari
+            </span>
+          </div>
+
+          {/* Animated SVG Progress Ring */}
+          <div className="flex items-center justify-center py-1">
+            <div className="relative w-28 h-28 flex items-center justify-center">
+              <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90">
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={ringR}
+                  fill="none"
+                  stroke="var(--bg-elevated)"
+                  strokeWidth="9"
+                />
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={ringR}
+                  fill="none"
+                  stroke={targetPct >= 100 ? '#10b981' : 'var(--accent)'}
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                  className="transition-all duration-500"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-extrabold text-[var(--text-primary)] leading-none">
+                  {targetPct}%
+                </span>
+                <span className="text-[10px] font-medium text-[var(--text-muted)] mt-1">
+                  {targetPct >= 100 ? 'Tercapai!' : 'harian'}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
-            <div className="flex items-center justify-between text-xs mb-2.5">
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)]">
-                <Target className="w-3.5 h-3.5 text-emerald-400" />
-                Target tercapai
-              </span>
-              <span className="text-[var(--text-muted)]">
-                Rentetan <strong className="text-emerald-400">{targetStreak.current}</strong> · terbaik {targetStreak.best}
-              </span>
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
+            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/65">
+              <div className="text-[11px] text-[var(--text-muted)]">Dikuasai</div>
+              <div className="font-bold text-[var(--text-primary)] mt-0.5">
+                {totalMastered}/{ALL_KANA_ITEMS.length}
+              </div>
             </div>
-            <div className="grid grid-cols-7 gap-1.5">
-              {last7Keys.map((key) => {
-                const d = new Date(`${key}T00:00:00`);
-                const label = DAY_LABELS[d.getDay()];
-                const active = !!progress.dailyActivity[key]?.targetMet;
-                const isToday = key === todayKey;
-                return (
-                  <div key={key} className="flex flex-col items-center gap-1">
-                    <span className="text-[10px] text-[var(--text-muted)]">{label}</span>
-                    <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border ${
-                        active
-                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                          : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
-                      } ${isToday ? 'ring-1 ring-emerald-400/60' : ''}`}
-                    >
-                      {active ? '✓' : '·'}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/65">
+              <div className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-1">
+                <Target className="w-3 h-3 text-emerald-400" />
+                Target
+              </div>
+              <div className="font-bold text-[var(--text-primary)] mt-0.5">
+                {targetStreak.current} hari · max {targetStreak.best}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Pilih Karakter Card (matching kana.pro) */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)]">Pilih karakter</h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              {settings.selectionMode === 'auto'
-                ? `Mode otomatis memilih ${selectedChars.length} huruf adaptif sesuai progresmu.`
-                : `${selectedChars.length} karakter dipilih untuk latihan.`}
-            </p>
-          </div>
+      {/* STUDIO CONFIGURATION: Left Character Picker | Right 9 Modes */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Character Picker Studio */}
+        <section className="lg:col-span-7 surface-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Pilih Karakter</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                {settings.selectionMode === 'auto'
+                  ? `Adaptif memilih ${selectedChars.length} karakter yang paling perlu dilatih.`
+                  : `${selectedChars.length} karakter terpilih untuk sesi ini.`}
+              </p>
+            </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            {/* Adaptive vs Manual pill switch */}
             <button
               type="button"
-              onClick={() => updateSettings({ selectionMode: 'auto' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              onClick={() =>
+                updateSettings({
+                  selectionMode: settings.selectionMode === 'auto' ? 'manual' : 'auto',
+                })
+              }
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
                 settings.selectionMode === 'auto'
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Otomatis
-            </button>
-            <button
-              type="button"
-              onClick={() => updateSettings({ selectionMode: 'manual' })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                settings.selectionMode === 'manual'
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Manual
+              Mode Adaptif: {settings.selectionMode === 'auto' ? 'Aktif' : 'Manual'}
             </button>
           </div>
-        </div>
 
-        {settings.selectionMode === 'auto' ? (
-          <div className="p-4 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/50 space-y-2.5">
-            <div className="text-xs font-semibold text-[var(--text-primary)]">
-              Karakter adaptif berikutnya ({selectedChars.length} huruf):
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {selectedChars.map((ch) => (
-                <span
-                  key={ch}
-                  className="font-jp px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-primary)]"
-                >
-                  {ch}
-                </span>
-              ))}
-            </div>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Sistem memprioritaskan huruf yang memudar, sedang dipelajari, lalu membuka baris baru secara bertahap.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {/* Hiragana Accordion */}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 overflow-hidden">
-              <div
-                className="flex items-center justify-between px-4 py-3.5"
-                style={{
-                  background: 'linear-gradient(90deg, rgba(232,93,86,0.12), transparent 65%)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleOpen('hiragana')}
-                  className="flex items-center gap-3 flex-1 text-left cursor-pointer"
-                >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)]">
-                    {openSection.hiragana ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          {settings.selectionMode === 'auto' ? (
+            <div className="p-5 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/45 space-y-3">
+              <div className="text-xs font-bold text-[var(--text-primary)]">
+                Antrean adaptif berikutnya ({selectedChars.length} huruf):
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {selectedChars.map((ch) => (
+                  <span
+                    key={ch}
+                    className="font-jp px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-base font-bold text-[var(--text-primary)]"
+                  >
+                    {ch}
                   </span>
-                  <div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">Hiragana</div>
-                    <div className="text-xs text-[var(--text-muted)] font-jp">
-                      ひらがな · {hiraganaMasteredPct}% dikuasai
-                    </div>
-                  </div>
-                </button>
-                <div className="flex items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setScriptGroups('hiragana', true)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    Semua
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setScriptGroups('hiragana', false)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    Nonaktifkan
-                  </button>
-                </div>
+                ))}
               </div>
-
-              {openSection.hiragana && (
-                <div className="p-3 space-y-2.5">
-                  {renderSubSection('h-basic', 'Set Dasar', '46 karakter inti untuk hiragana.', hBasic)}
-                  {renderSubSection('h-advanced', 'Set Lanjutan', 'Termasuk bunyi bersuara (dakuten) dan gabungan (yōon).', hAdv)}
-                </div>
-              )}
-            </div>
-
-            {/* Katakana Accordion */}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 overflow-hidden">
-              <div
-                className="flex items-center justify-between px-4 py-3.5"
-                style={{
-                  background: 'linear-gradient(90deg, rgba(245,158,11,0.12), transparent 65%)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleOpen('katakana')}
-                  className="flex items-center gap-3 flex-1 text-left cursor-pointer"
-                >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-amber-400">
-                    {openSection.katakana ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  </span>
-                  <div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">Katakana</div>
-                    <div className="text-xs text-[var(--text-muted)] font-jp">
-                      カタカナ · {katakanaMasteredPct}% dikuasai
-                    </div>
-                  </div>
-                </button>
-                <div className="flex items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setScriptGroups('katakana', true)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    Semua
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setScriptGroups('katakana', false)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    Nonaktifkan
-                  </button>
-                </div>
-              </div>
-
-              {openSection.katakana && (
-                <div className="p-3 space-y-2.5">
-                  {renderSubSection('k-basic', 'Set Dasar', '46 karakter inti untuk katakana.', kBasic)}
-                  {renderSubSection('k-advanced', 'Set Lanjutan', 'Termasuk bunyi bersuara, gabungan yōon, dan bunyi serapan asing.', kAdv)}
-                  {renderSubSection('k-similar', 'Mirip', 'Karakter yang tampak serupa dan mudah tertukar (シ ツ ソ ン).', kSim)}
-                </div>
-              )}
-            </div>
-
-            {/* Custom Groups */}
-            {progress.customGroups.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-[var(--text-secondary)] px-1">Grup Kustom</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {progress.customGroups.map((cg) => {
-                    const checked = settings.selectedCustomGroupIds.includes(cg.id);
-                    return (
-                      <div
-                        key={cg.id}
-                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border transition ${
-                          checked
-                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => toggleCustomGroup(cg.id)}
-                          className="flex-1 text-left min-w-0 cursor-pointer"
-                        >
-                          <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{cg.name}</div>
-                          <div className="font-jp text-xs text-[var(--text-muted)] truncate">
-                            {cg.chars.slice(0, 10).join(' ')}
-                            {cg.chars.length > 10 ? ` +${cg.chars.length - 10}` : ''}
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteCustomGroup(cg.id)}
-                          aria-label={`Hapus grup ${cg.name}`}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-hover)] ml-2 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setCustomModalOpen(true)}
-              className="w-full py-2.5 px-4 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]/40 hover:bg-[var(--bg-hover)]/60 text-sm font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4 text-[var(--accent)]" />
-              Tambah Grup Kustom
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Pilih Tahap Card (All 9 Stages FREE) */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => toggleOpen('stages')}
-            className="flex items-center gap-3 flex-1 text-left cursor-pointer"
-          >
-            <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)]">
-              {openSection.stages ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">Pilih tahap</h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                Semua 9 tahap aktif &amp; gratis — mulai pilihan ganda, audio, hingga menggambar guratan.
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Otomatis memprioritaskan karakter yang mulai memudar, huruf yang sedang dipelajari, lalu membuka baris baru sedikit demi sedikit.
               </p>
             </div>
-          </button>
+          ) : (
+            <div className="space-y-4">
+              {/* Script Tab Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex p-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerTab('hiragana');
+                      if (subCategory === 'similar') setSubCategory('basic');
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                      pickerTab === 'hiragana'
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Hiragana · {Math.round((hiraganaMastered / HIRAGANA_ITEMS.length) * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPickerTab('katakana')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                      pickerTab === 'katakana'
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Katakana · {Math.round((katakanaMastered / KATAKANA_ITEMS.length) * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPickerTab('custom')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                      pickerTab === 'custom'
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Kustom ({progress.customGroups.length})
+                  </button>
+                </div>
 
-          <div className="text-right shrink-0">
-            <div className="text-xs font-bold text-[var(--text-primary)]">
-              {settings.enabledStages.length} dipilih
+                {pickerTab !== 'custom' && (
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleSelection(true)}
+                      className="text-[var(--accent)] hover:underline cursor-pointer"
+                    >
+                      Pilih semua
+                    </button>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleSelection(false)}
+                      className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Sub-category filter chips */}
+              {pickerTab !== 'custom' ? (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSubCategory('basic')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        subCategory === 'basic'
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      Set Dasar (46)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubCategory('advanced')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        subCategory === 'advanced'
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      Dakuten, Yōon &amp; Lanjutan
+                    </button>
+                    {pickerTab === 'katakana' && (
+                      <button
+                        type="button"
+                        onClick={() => setSubCategory('similar')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                          subCategory === 'similar'
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        Karakter Mirip (シ ツ ソ ン)
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Clean Row Chips Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                    {visibleGroups.map((g) => {
+                      const active = settings.selectedGroupIds.includes(g.id);
+                      const mastered = countMastered(progress.kanaStats, g.chars);
+                      const pct = Math.round((mastered / g.chars.length) * 100);
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => toggleGroup(g.id)}
+                          className={`group relative flex flex-col gap-2 p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)]/70'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]/50'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-jp text-base font-bold text-[var(--text-primary)] tracking-wider truncate">
+                                {g.label}
+                              </div>
+                              <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                                {g.romajiPreview} · {mastered}/{g.chars.length} dikuasai
+                              </div>
+                            </div>
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition ${
+                                active
+                                  ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                                  : 'border-[var(--border-strong)]'
+                              }`}
+                            >
+                              {active && <Check className="w-3 h-3 stroke-[3]" />}
+                            </span>
+                          </div>
+                          <div className="h-1 rounded-full bg-[var(--bg-canvas)]/70 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-emerald-400 transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-3">
+                  {progress.customGroups.length === 0 ? (
+                    <div className="p-6 rounded-2xl border border-dashed border-[var(--border-strong)] text-center text-xs text-[var(--text-muted)]">
+                      Belum ada grup kustom. Buat grup khusus berisi huruf-huruf yang ingin kamu fokuskan!
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {progress.customGroups.map((cg) => {
+                        const checked = settings.selectedCustomGroupIds.includes(cg.id);
+                        return (
+                          <div
+                            key={cg.id}
+                            className={`flex items-center justify-between p-3.5 rounded-2xl border transition ${
+                              checked
+                                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleCustomGroup(cg.id)}
+                              className="flex-1 text-left min-w-0 cursor-pointer"
+                            >
+                              <div className="text-sm font-bold text-[var(--text-primary)] truncate">{cg.name}</div>
+                              <div className="font-jp text-xs text-[var(--text-muted)] truncate mt-0.5">
+                                {cg.chars.slice(0, 8).join(' ')}
+                                {cg.chars.length > 8 ? ` +${cg.chars.length - 8}` : ''}
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteCustomGroup(cg.id)}
+                              aria-label={`Hapus ${cg.name}`}
+                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 cursor-pointer ml-2"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setCustomModalOpen(true)}
+                    className="w-full py-3 rounded-2xl border border-dashed border-[var(--accent)]/50 bg-[var(--accent-soft)]/40 hover:bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Buat Grup Kustom Baru
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="text-xs text-[var(--text-secondary)] space-x-1.5">
+          )}
+        </section>
+
+        {/* Right Column: 9 Free Quiz Modes Grid */}
+        <section className="lg:col-span-5 surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Mode Latihan</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                {settings.enabledStages.length} dari 9 tahap aktif
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => updateSettings({ enabledStages: [1, 2, 3, 4, 5, 6, 7, 8, 9] })}
-                className="hover:text-[var(--accent)] cursor-pointer"
+                className="text-[var(--accent)] hover:underline cursor-pointer"
               >
                 Semua
               </button>
-              <span>·</span>
+              <span className="text-[var(--text-muted)]">·</span>
               <button
                 type="button"
-                onClick={() => updateSettings({ enabledStages: [] })}
-                className="hover:text-[var(--accent)] cursor-pointer"
+                onClick={() => updateSettings({ enabledStages: [1] })}
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                Tidak ada
+                Reset
               </button>
             </div>
           </div>
-        </div>
 
-        {openSection.stages && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
             {QUIZ_STAGES.map((st) => {
               const active = settings.enabledStages.includes(st.id);
               return (
@@ -643,51 +579,33 @@ export const HomePage: React.FC = () => {
                   key={st.id}
                   type="button"
                   onClick={() => toggleStage(st.id)}
-                  className={`flex items-start gap-3 p-3 rounded-xl border text-left transition cursor-pointer ${
+                  className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                     active
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 hover:bg-[var(--bg-hover)]/60'
+                      ? 'border-[var(--accent)]/70 bg-[var(--accent-soft)]/60'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-hover)]/50'
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition ${
                       active
                         ? 'bg-[var(--accent)] text-white'
-                        : 'bg-[var(--bg-canvas)] text-[var(--text-muted)]'
+                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
                     }`}
                   >
-                    {st.id}
+                    {STAGE_ICONS[st.id]}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-[var(--text-primary)]">
-                      Tahap {st.id}: {st.name}
+                    <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                      <span>{st.name}</span>
+                      <span className="text-[10px] font-semibold text-[var(--text-muted)]">#{st.id}</span>
                     </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
-                      {st.description}
-                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">{st.description}</div>
                   </div>
                 </button>
               );
             })}
           </div>
-        )}
-      </div>
-
-      {/* Floating Sticky Mulai CTA matching kana.pro */}
-      <div className="sticky bottom-20 md:bottom-5 z-20 pt-1">
-        <button
-          type="button"
-          disabled={!canStart}
-          onClick={handleStart}
-          className="w-full py-3.5 px-6 rounded-full font-bold text-base text-white shadow-xl flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-          style={{
-            backgroundColor: 'var(--accent)',
-            boxShadow: canStart ? '0 10px 30px -6px var(--accent-glow)' : undefined,
-          }}
-        >
-          <Play className="w-5 h-5 fill-current" />
-          Mulai {canStart ? `(${selectedChars.length} huruf · Tahap ${settings.enabledStages[0]})` : '— Pilih karakter & tahap'}
-        </button>
+        </section>
       </div>
 
       <CustomGroupModal

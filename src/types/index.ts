@@ -56,7 +56,7 @@ export interface CustomGroup {
   chars: string[];
 }
 
-export type AccentColor = 'coral' | 'emerald' | 'sky' | 'violet' | 'amber';
+export type AccentColor = 'indigo' | 'matcha' | 'sky' | 'sakura' | 'amber';
 export type JapaneseFont = 'noto-sans' | 'noto-serif' | 'zen-maru';
 export type ThemeMode = 'dark' | 'light';
 

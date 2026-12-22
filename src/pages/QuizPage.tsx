@@ -1,16 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
-  ChevronsLeft,
-  ChevronsRight,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Eye,
   Flame,
   Lock,
   Play,
-  Settings2,
-  ThumbsDown,
+  SlidersHorizontal,
+  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -67,7 +65,6 @@ interface WordQuestion {
 export const QuizPage: React.FC = () => {
   const {
     activeQuiz,
-    exitQuiz,
     settings,
     updateSettings,
     progress,
@@ -92,20 +89,18 @@ export const QuizPage: React.FC = () => {
   const [stageHadMistake, setStageHadMistake] = useState(false);
   const [stageLocked, setStageLocked] = useState(false);
   const [combo, setCombo] = useState(0);
-  const [quickOpen, setQuickOpen] = useState(true);
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
-  // Feedback banner state
   const [banner, setBanner] = useState<{
     tone: 'neutral' | 'success' | 'error' | 'info';
     text: string;
-  }>({ tone: 'neutral', text: 'Ayo! Karakter apa ini?' });
+  }>({ tone: 'neutral', text: 'Pilih bacaan yang tepat' });
   const [shakeKey, setShakeKey] = useState(0);
   const [retriesLeft, setRetriesLeft] = useState(settings.retryEnabled ? settings.retryCount : 0);
   const [hintRevealed, setHintRevealed] = useState(false);
   const [wrongOptionId, setWrongOptionId] = useState<string | null>(null);
   const [timerLeft, setTimerLeft] = useState(settings.timerSeconds);
 
-  // Question states
   const lastTargetRef = useRef<string | null>(null);
   const [mcQ, setMcQ] = useState<McQuestion | null>(null);
   const [pairRound, setPairRound] = useState<PairRound | null>(null);
@@ -120,7 +115,6 @@ export const QuizPage: React.FC = () => {
 
   const stageLength = stageId === 3 ? Math.max(3, Math.ceil(settings.stageLength / 2)) : settings.stageLength;
 
-  // Weighted picker favoring characters that are learning/fading/mistaken
   const pickWeightedChar = useCallback(
     (avoidId?: string | null, singleCharOnly = false): KanaItem => {
       let candidates = singleCharOnly
@@ -155,7 +149,6 @@ export const QuizPage: React.FC = () => {
     [poolItems, progress.kanaStats]
   );
 
-  // Build distractor options without duplicate romaji
   const buildOptions = useCallback(
     (target: KanaItem, count: number): KanaItem[] => {
       const sameScript = ALL_KANA_ITEMS.filter((i) => i.script === target.script);
@@ -202,7 +195,6 @@ export const QuizPage: React.FC = () => {
         };
       }
 
-      // Stage 5: prefer real words whose kana appear in pool or script
       const poolSet = new Set(poolItems.map((i) => i.kana));
       const exactWords = PRACTICE_WORDS.filter((w) => {
         const chars = Array.from(w.kana).filter((c) => c !== 'っ' && c !== 'ッ' && c !== 'ー');
@@ -225,11 +217,9 @@ export const QuizPage: React.FC = () => {
         };
       }
 
-      // Dynamic 3-kana word from selected pool so small sets (like a-row) always test selected letters!
       if (poolItems.length <= 15 && Math.random() < 0.65) {
-        const len = 3;
         const parts: KanaItem[] = [];
-        for (let i = 0; i < len; i++) {
+        for (let i = 0; i < 3; i++) {
           parts.push(poolItems[Math.floor(Math.random() * poolItems.length)]);
         }
         const kana = parts.map((p) => p.kana).join('');
@@ -238,7 +228,7 @@ export const QuizPage: React.FC = () => {
           kana,
           romaji,
           accepted: [romaji],
-          meaning: 'Kombinasi latihan membaca cepat',
+          meaning: 'Kombinasi bacaan cepat',
           script: parts[0].script,
           primaryCharId: parts[0].id,
         };
@@ -289,10 +279,12 @@ export const QuizPage: React.FC = () => {
           });
         }
       } else if (forStage === 3) {
-        // 5 unique romaji pairs
         const unique: KanaItem[] = [];
         const usedRomaji = new Set<string>();
-        const candidates = shuffle([...poolItems, ...ALL_KANA_ITEMS.filter((i) => i.script === poolItems[0].script)]);
+        const candidates = shuffle([
+          ...poolItems,
+          ...ALL_KANA_ITEMS.filter((i) => i.script === poolItems[0].script),
+        ]);
         for (const item of candidates) {
           if (unique.length >= 5) break;
           if (usedRomaji.has(item.romaji)) continue;
@@ -361,7 +353,6 @@ export const QuizPage: React.FC = () => {
     ]
   );
 
-  // Initialize question whenever stage changes
   useEffect(() => {
     const def = QUIZ_STAGES.find((s) => s.id === stageId);
     setStageDoneCount(0);
@@ -370,12 +361,12 @@ export const QuizPage: React.FC = () => {
       tone: 'neutral',
       text:
         stageId === 8
-          ? 'Gambar mengikuti panah merah'
+          ? 'Ikuti arah panah merah untuk menggambar'
           : stageId === 9
-          ? 'Gambar kana dari ingatanmu'
+          ? 'Gambar huruf dari ingatanmu'
           : stageId === 7
-          ? 'Dengarkan pelafalan lalu pilih karakter'
-          : def?.description ?? 'Ayo! Karakter apa ini?',
+          ? 'Dengarkan suara lalu pilih hurufnya'
+          : def?.description ?? 'Pilih bacaan yang tepat',
     });
     loadNextQuestion(stageId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,18 +394,12 @@ export const QuizPage: React.FC = () => {
         if (stageLocked || enabledStages.length <= 1) {
           setStageDoneCount(0);
           setStageHadMistake(false);
-          setBanner({
-            tone: 'success',
-            text: `Tahap ${stageId} selesai! Melanjutkan latihan di tahap ini.`,
-          });
+          setBanner({ tone: 'success', text: `Tahap ${stageId} tuntas! Memulai ronde baru.` });
           loadNextQuestion(stageId);
         } else {
           const curIdx = enabledStages.indexOf(stageId);
           const nextStage = enabledStages[(curIdx + 1) % enabledStages.length];
-          setBanner({
-            tone: 'success',
-            text: `Tahap ${stageId} selesai 100%! Lanjut ke Tahap ${nextStage}.`,
-          });
+          setBanner({ tone: 'success', text: `Tahap ${stageId} tuntas 100%! Lanjut ke Tahap ${nextStage}.` });
           setStageId(nextStage);
         }
       } else {
@@ -486,7 +471,6 @@ export const QuizPage: React.FC = () => {
     [advanceProgress, recordKanaAttempt, retriesLeft, settings.sfxEnabled]
   );
 
-  // Multiple choice answer handler (Stage 1, 2, 7)
   const handleSelectOption = useCallback(
     (opt: KanaItem) => {
       if (!mcQ) return;
@@ -501,7 +485,6 @@ export const QuizPage: React.FC = () => {
     [handleCorrectAnswer, handleWrongAnswer, mcQ, stageId]
   );
 
-  // Keyboard shortcuts 1-4 for MC stages & R to replay listening
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -524,7 +507,6 @@ export const QuizPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleSelectOption, mcQ, settings.voiceGender, settings.voiceRate, stageId]);
 
-  // Optional countdown timer
   useEffect(() => {
     if (!settings.timerEnabled) return;
     if (stageId === 3 || stageId === 8 || stageId === 9) return;
@@ -551,7 +533,6 @@ export const QuizPage: React.FC = () => {
     return () => window.clearInterval(interval);
   }, [loadNextQuestion, mcQ, recordKanaAttempt, settings.timerEnabled, settings.timerSeconds, stageId, wordQ]);
 
-  // Stage 3 matching logic
   const tryMatchPair = (topId: string | null, bottomId: string | null) => {
     if (!topId || !bottomId || !pairRound) return;
     const topItem = pairRound.items.find((i) => i.id === topId);
@@ -578,9 +559,7 @@ export const QuizPage: React.FC = () => {
       setBanner({ tone: 'success', text: `✓ ${topItem.kana} = ${topItem.romaji}` });
 
       if (nextMatched.length >= pairRound.items.length) {
-        window.setTimeout(() => {
-          advanceProgress(true);
-        }, 320);
+        window.setTimeout(() => advanceProgress(true), 320);
       }
     } else {
       setCombo(0);
@@ -594,7 +573,6 @@ export const QuizPage: React.FC = () => {
     }
   };
 
-  // Typing stages (4, 5, 6) submit check
   const checkTypingMatch = useCallback(
     (val: string, isAutoCheck = false) => {
       const norm = normalizeRomaji(val);
@@ -611,8 +589,7 @@ export const QuizPage: React.FC = () => {
         }
       } else if ((stageId === 5 || stageId === 6) && wordQ) {
         const cleanVal = stripSpaces(norm);
-        const ok =
-          wordQ.accepted.some((a) => stripSpaces(a) === cleanVal) || norm === wordQ.kana;
+        const ok = wordQ.accepted.some((a) => stripSpaces(a) === cleanVal) || norm === wordQ.kana;
         if (ok) {
           handleCorrectAnswer(wordQ.primaryCharId, `${wordQ.kana} = ${wordQ.romaji}`);
         } else if (!isAutoCheck) {
@@ -624,18 +601,6 @@ export const QuizPage: React.FC = () => {
     [handleCorrectAnswer, handleWrongAnswer, mcQ, stageId, wordQ]
   );
 
-  const handleTypingChange = (val: string) => {
-    setTypedAnswer(val);
-    if (settings.autoSubmitTyping) {
-      checkTypingMatch(val, true);
-    }
-  };
-
-  const handleTypingSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    checkTypingMatch(typedAnswer, false);
-  };
-
   const isFirstAppearance =
     settings.showFirstAppearanceHint &&
     (stageId === 1 || stageId === 2) &&
@@ -646,48 +611,175 @@ export const QuizPage: React.FC = () => {
   const currentStageDef = QUIZ_STAGES.find((s) => s.id === stageId);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4 pb-12">
-      {/* Main Quiz Card matching kana.pro */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-6 space-y-6">
-        {/* Top Feedback Banner */}
-        <div
-          key={shakeKey}
-          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
-            banner.tone === 'success'
-              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-              : banner.tone === 'error'
-              ? 'bg-rose-500/15 border-rose-500/35 text-rose-400 animate-shake'
-              : banner.tone === 'info'
-              ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
-              : 'bg-[var(--bg-canvas)]/70 border-[var(--border-subtle)] text-[var(--text-secondary)]'
-          }`}
-        >
-          <span className="flex-1 text-center font-jp">{banner.text}</span>
+    <div className="max-w-3xl mx-auto space-y-4">
+      {/* Minimalist Top Arena Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={enabledStages.length <= 1}
+            onClick={() => jumpStage(-1)}
+            aria-label="Tahap sebelumnya"
+            className="w-8 h-8 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {combo >= 3 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 animate-pop-in">
-                <Flame className="w-3.5 h-3.5" />
-                {combo}x
-              </span>
-            )}
-            {settings.timerEnabled && stageId !== 3 && stageId !== 8 && stageId !== 9 && (
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
-                  timerLeft <= 3 ? 'bg-rose-500/25 text-rose-400' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                {timerLeft}d
-              </span>
-            )}
+          <div className="px-3.5 py-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-bold text-[var(--text-primary)]">
+            <span className="text-[var(--accent)]">Tahap {stageId}</span> · {currentStageDef?.shortName}
+          </div>
+
+          <button
+            type="button"
+            disabled={enabledStages.length <= 1}
+            onClick={() => jumpStage(1)}
+            aria-label="Tahap berikutnya"
+            className="w-8 h-8 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {combo >= 3 && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 animate-pop-in">
+              <Flame className="w-3.5 h-3.5" />
+              {combo}x
+            </span>
+          )}
+
+          {settings.timerEnabled && stageId !== 3 && stageId !== 8 && stageId !== 9 && (
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
+                timerLeft <= 3 ? 'bg-rose-500/20 text-rose-400' : 'bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              {timerLeft}d
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setStageLocked((l) => !l)}
+            title={stageLocked ? 'Tahap dikunci' : 'Kunci di tahap ini'}
+            className={`w-8 h-8 rounded-full border flex items-center justify-center transition cursor-pointer ${
+              stageLocked
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Lock className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOptionsOpen((o) => !o)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              optionsOpen
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Opsi
+          </button>
+        </div>
+      </div>
+
+      {/* Slim Progress Rail */}
+      <div className="space-y-1">
+        <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)' }}
+          />
+        </div>
+        <div className="flex justify-between text-[11px] font-medium text-[var(--text-muted)]">
+          <span>{stageDoneCount} dari {stageLength} soal</span>
+          <span>{progressPct}%</span>
+        </div>
+      </div>
+
+      {/* Collapsible Compact Options Drawer */}
+      {optionsOpen && (
+        <div className="surface-card rounded-2xl p-4 flex flex-wrap items-center gap-3 text-xs animate-pop-in">
+          <button
+            type="button"
+            onClick={() => updateSettings({ timerEnabled: !settings.timerEnabled })}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-semibold cursor-pointer ${
+              settings.timerEnabled
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            Timer: {settings.timerEnabled ? `${settings.timerSeconds}d` : 'Mati'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-semibold cursor-pointer ${
+              settings.soundEnabled
+                ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+            }`}
+          >
+            {settings.soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
+            Suara: {settings.soundEnabled ? 'Aktif' : 'Nonaktif'}
+          </button>
+
+          {(stageId === 1 || stageId === 2 || stageId === 7) && (
+            <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.threeOptionMc}
+                onChange={(e) => updateSettings({ threeOptionMc: e.target.checked })}
+                className="accent-[var(--accent)]"
+              />
+              3 Opsi saja
+            </label>
+          )}
+
+          {(stageId === 4 || stageId === 5 || stageId === 6) && (
+            <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.autoSubmitTyping}
+                onChange={(e) => updateSettings({ autoSubmitTyping: e.target.checked })}
+                className="accent-[var(--accent)]"
+              />
+              Kirim otomatis tanpa Enter
+            </label>
+          )}
+        </div>
+      )}
+
+      {/* Zen Focus Quiz Card */}
+      <div className="surface-card rounded-3xl p-5 sm:p-8 space-y-7">
+        {/* Inline Status Chip */}
+        <div className="flex justify-center">
+          <div
+            key={shakeKey}
+            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors ${
+              banner.tone === 'success'
+                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                : banner.tone === 'error'
+                ? 'bg-rose-500/15 border-rose-500/35 text-rose-400 animate-shake'
+                : banner.tone === 'info'
+                ? 'bg-amber-500/15 border-amber-500/35 text-amber-400'
+                : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <span className="font-jp">{banner.text}</span>
           </div>
         </div>
 
         {/* STAGE 1, 2, 7: Multiple Choice & Listening */}
         {(stageId === 1 || stageId === 2 || stageId === 7) && mcQ && (
-          <div className="space-y-6">
-            <div className="flex flex-col items-center justify-center min-h-[120px] gap-2">
+          <div className="space-y-7">
+            <div className="flex flex-col items-center justify-center min-h-[132px] gap-2.5">
               {stageId === 7 ? (
                 <div className="flex flex-col items-center gap-3">
                   <button
@@ -715,78 +807,66 @@ export const QuizPage: React.FC = () => {
                         isSingleKana: mcQ.target.kana.length === 1,
                       })
                     }
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline cursor-pointer"
+                    className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer"
                   >
-                    Putar lebih pelan (0.65×) · Tekan R
+                    Putar pelan (0.65×) · Tekan R
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (stageId === 1) {
-                        speakJapanese(mcQ.target.kana, {
-                          gender: settings.voiceGender,
-                          rate: settings.voiceRate,
-                          force: true,
-                          isSingleKana: mcQ.target.kana.length === 1,
-                        });
-                      }
-                    }}
-                    className={`${
-                      stageId === 1 ? 'font-jp text-7xl sm:text-8xl cursor-pointer hover:text-[var(--accent)]' : 'text-5xl sm:text-6xl'
-                    } font-bold text-[var(--text-primary)] tracking-tight transition select-none`}
-                    title={stageId === 1 ? 'Klik untuk dengar pelafalan' : undefined}
-                  >
-                    {stageId === 1 ? mcQ.target.kana : mcQ.target.romaji}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (stageId === 1) {
+                      speakJapanese(mcQ.target.kana, {
+                        gender: settings.voiceGender,
+                        rate: settings.voiceRate,
+                        force: true,
+                        isSingleKana: mcQ.target.kana.length === 1,
+                      });
+                    }
+                  }}
+                  className={`${
+                    stageId === 1
+                      ? 'font-jp text-7xl sm:text-8xl cursor-pointer hover:text-[var(--accent)]'
+                      : 'text-5xl sm:text-6xl'
+                  } font-extrabold text-[var(--text-primary)] tracking-tight transition select-none`}
+                >
+                  {stageId === 1 ? mcQ.target.kana : mcQ.target.romaji}
+                </button>
               )}
 
               {stageId === 2 && (
-                <span className="text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                <span className="text-[11px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)]">
                   {mcQ.target.script}
                 </span>
               )}
 
-              {/* Hint eye button (on previously seen chars) */}
               {!isFirstAppearance && (
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => {
                       setHintRevealed(true);
-                      setBanner({
-                        tone: 'info',
-                        text: `Petunjuk: ${mcQ.target.kana} = ${mcQ.target.romaji}`,
-                      });
+                      setBanner({ tone: 'info', text: `Petunjuk: ${mcQ.target.kana} = ${mcQ.target.romaji}` });
                     }}
-                    title="Tampilkan jawaban (tidak menambah progres)"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    Tampilkan jawaban
+                    <Eye className="w-3.5 h-3.5" /> Intip jawaban
                   </button>
                   {stageId === 1 && (
                     <button
                       type="button"
                       onClick={() => openKanaModal(mcQ.target.id)}
-                      className="text-xs text-[var(--text-muted)] hover:text-[var(--accent)] transition cursor-pointer"
+                      className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer"
                     >
-                      Lihat goresan
+                      Animasi goresan
                     </button>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Option Cards 1–4 matching kana.pro */}
-            <div
-              className={`grid gap-3 ${
-                mcQ.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'
-              }`}
-            >
+            <div className={`grid gap-3 ${mcQ.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
               {mcQ.options.map((opt, idx) => {
                 const highlightNew = isFirstAppearance && opt.id === mcQ.target.id;
                 const isWrongFlash = wrongOptionId === opt.id;
@@ -795,21 +875,21 @@ export const QuizPage: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => handleSelectOption(opt)}
-                    className={`relative flex items-center justify-center min-h-[82px] sm:min-h-[92px] rounded-2xl border transition active:scale-95 cursor-pointer ${
+                    className={`relative flex items-center justify-center min-h-[86px] sm:min-h-[96px] rounded-2xl border transition-all active:scale-95 cursor-pointer ${
                       highlightNew
-                        ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200 shadow-lg shadow-emerald-500/15'
+                        ? 'bg-emerald-500/18 border-emerald-400/70 text-emerald-300 shadow-lg shadow-emerald-500/10'
                         : isWrongFlash
-                        ? 'bg-rose-500/15 border-rose-500/60 text-rose-300'
-                        : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
+                        ? 'bg-rose-500/15 border-rose-500/60 text-rose-400'
+                        : 'bg-[var(--bg-elevated)]/65 border-[var(--border-subtle)] hover:border-[var(--accent)]/60 hover:bg-[var(--accent-soft)]/40 text-[var(--text-primary)]'
                     }`}
                   >
-                    <span className="absolute top-2.5 left-3 text-xs font-semibold text-[var(--text-muted)]">
+                    <kbd className="absolute top-2.5 left-2.5 w-5 h-5 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] font-bold text-[var(--text-muted)] flex items-center justify-center">
                       {idx + 1}
-                    </span>
+                    </kbd>
                     <span
-                      className={`${
-                        stageId === 1 ? 'text-2xl sm:text-3xl font-bold' : 'font-jp text-3xl sm:text-4xl font-bold'
-                      }`}
+                      className={
+                        stageId === 1 ? 'text-2xl sm:text-3xl font-extrabold' : 'font-jp text-3xl sm:text-4xl font-bold'
+                      }
                     >
                       {stageId === 1 ? opt.romaji : opt.kana}
                     </span>
@@ -818,30 +898,30 @@ export const QuizPage: React.FC = () => {
               })}
             </div>
 
-            {/* First appearance notice bar matching step_24.png */}
             {isFirstAppearance && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-amber-100 text-amber-950 text-xs font-medium animate-pop-in">
-                <span>Karakter ini baru! Konfirmasi huruf ini dengan mengetuk kartu hijau.</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-xs text-[var(--text-primary)]">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  Karakter baru! Ketuk kartu hijau untuk mengenali huruf ini.
+                </span>
                 <button
                   type="button"
                   onClick={() => updateSettings({ showFirstAppearanceHint: false })}
-                  className="px-2.5 py-1 rounded-lg bg-amber-900/15 hover:bg-amber-900/25 font-semibold cursor-pointer"
+                  className="text-[var(--accent)] font-bold hover:underline cursor-pointer"
                 >
-                  Matikan petunjuk baru
+                  Matikan petunjuk
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {/* STAGE 3: Temukan Pasangan */}
+        {/* STAGE 3: Match Pairs */}
         {stageId === 3 && pairRound && (
           <div className="space-y-5 py-2">
-            <div className="text-center text-xs text-[var(--text-muted)]">
-              Cocokkan pasangan romaji di atas dengan huruf kana di bawah ({matchedIds.length}/5)
+            <div className="text-center text-xs font-medium text-[var(--text-muted)]">
+              Pasangkan romaji (atas) dengan kana (bawah) · {matchedIds.length}/5 cocok
             </div>
-
-            {/* Top row: Romaji */}
             <div className="grid grid-cols-5 gap-2 sm:gap-3">
               {pairRound.topRomaji.map((item) => {
                 const matched = matchedIds.includes(item.id);
@@ -855,12 +935,12 @@ export const QuizPage: React.FC = () => {
                       setSelectedTopId(item.id);
                       if (selectedBottomId) tryMatchPair(item.id, selectedBottomId);
                     }}
-                    className={`py-4 rounded-xl border text-base sm:text-xl font-bold transition cursor-pointer ${
+                    className={`py-4 rounded-2xl border text-base sm:text-xl font-bold transition cursor-pointer ${
                       matched
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 opacity-50 cursor-default'
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 opacity-45 cursor-default'
                         : selected
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] scale-[1.03]'
-                        : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-elevated)]/65 border-[var(--border-subtle)] hover:border-[var(--accent)]/50 text-[var(--text-primary)]'
                     }`}
                   >
                     {item.romaji}
@@ -868,8 +948,6 @@ export const QuizPage: React.FC = () => {
                 );
               })}
             </div>
-
-            {/* Bottom row: Kana */}
             <div className="grid grid-cols-5 gap-2 sm:gap-3">
               {pairRound.bottomKana.map((item) => {
                 const matched = matchedIds.includes(item.id);
@@ -883,12 +961,12 @@ export const QuizPage: React.FC = () => {
                       setSelectedBottomId(item.id);
                       if (selectedTopId) tryMatchPair(selectedTopId, item.id);
                     }}
-                    className={`py-4 rounded-xl border font-jp text-2xl sm:text-3xl font-bold transition cursor-pointer ${
+                    className={`py-4 rounded-2xl border font-jp text-2xl sm:text-3xl font-bold transition cursor-pointer ${
                       matched
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 opacity-50 cursor-default'
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 opacity-45 cursor-default'
                         : selected
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] scale-[1.03]'
-                        : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-elevated)]/65 border-[var(--border-subtle)] hover:border-[var(--accent)]/50 text-[var(--text-primary)]'
                     }`}
                   >
                     {item.kana}
@@ -899,9 +977,15 @@ export const QuizPage: React.FC = () => {
           </div>
         )}
 
-        {/* STAGE 4, 5, 6: Typing Romaji / Word / Text */}
+        {/* STAGE 4, 5, 6: Typing */}
         {(stageId === 4 || stageId === 5 || stageId === 6) && (
-          <form onSubmit={handleTypingSubmit} className="space-y-5 flex flex-col items-center">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              checkTypingMatch(typedAnswer, false);
+            }}
+            className="space-y-6 flex flex-col items-center"
+          >
             {stageId === 4 && mcQ && (
               <div className="flex flex-col items-center gap-2">
                 <button
@@ -914,7 +998,7 @@ export const QuizPage: React.FC = () => {
                       isSingleKana: mcQ.target.kana.length === 1,
                     })
                   }
-                  className="font-jp text-7xl sm:text-8xl font-bold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
+                  className="font-jp text-7xl sm:text-8xl font-extrabold text-[var(--text-primary)] hover:text-[var(--accent)] transition cursor-pointer"
                 >
                   {mcQ.target.kana}
                 </button>
@@ -926,16 +1010,16 @@ export const QuizPage: React.FC = () => {
                   }}
                   className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5" /> Tampilkan jawaban
+                  <Eye className="w-3.5 h-3.5" /> Intip jawaban
                 </button>
               </div>
             )}
 
             {(stageId === 5 || stageId === 6) && wordQ && (
               <div className="flex flex-col items-center text-center gap-2.5 max-w-xl">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3">
                   <span
-                    className={`font-jp font-bold text-[var(--text-primary)] ${
+                    className={`font-jp font-extrabold text-[var(--text-primary)] ${
                       stageId === 6 ? 'text-2xl sm:text-3xl leading-relaxed' : 'text-4xl sm:text-5xl'
                     }`}
                   >
@@ -951,9 +1035,9 @@ export const QuizPage: React.FC = () => {
                       })
                     }
                     aria-label="Putar audio"
-                    className="p-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--accent)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
+                    className="w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center hover:brightness-110 cursor-pointer shrink-0"
                   >
-                    <Play className="w-4 h-4 fill-current" />
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
                   </button>
                 </div>
 
@@ -969,7 +1053,7 @@ export const QuizPage: React.FC = () => {
                   }}
                   className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5" /> Tampilkan jawaban
+                  <Eye className="w-3.5 h-3.5" /> Intip jawaban
                 </button>
               </div>
             )}
@@ -979,17 +1063,21 @@ export const QuizPage: React.FC = () => {
                 ref={inputRef}
                 type="text"
                 value={typedAnswer}
-                onChange={(e) => handleTypingChange(e.target.value)}
+                onChange={(e) => {
+                  setTypedAnswer(e.target.value);
+                  if (settings.autoSubmitTyping) checkTypingMatch(e.target.value, true);
+                }}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                placeholder={stageId === 6 ? 'Ketik bacaan romaji di sini...' : 'Ketik romaji lalu Enter...'}
-                className="flex-1 px-4 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-center text-lg font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+                placeholder={stageId === 6 ? 'Ketik romaji kalimat...' : 'Ketik romaji lalu Enter...'}
+                className="flex-1 px-4 py-3.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-input)] text-center text-lg font-bold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="submit"
-                className="px-5 py-3 rounded-xl font-semibold text-sm bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white transition cursor-pointer"
+                className="px-5 py-3.5 rounded-2xl font-bold text-sm text-white transition hover:brightness-110 cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)' }}
               >
                 Kirim
               </button>
@@ -999,12 +1087,12 @@ export const QuizPage: React.FC = () => {
 
         {/* STAGE 8 & 9: Guided Stroke Order & Freehand Drawing */}
         {(stageId === 8 || stageId === 9) && drawTarget && (
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-4">
             <div className="flex items-center gap-3">
-              <span className="text-xs uppercase tracking-widest px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold">
+              <span className="text-[11px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
                 {drawTarget.script}
               </span>
-              <span className="text-3xl font-bold text-[var(--text-primary)]">{drawTarget.romaji}</span>
+              <span className="text-3xl font-extrabold text-[var(--text-primary)]">{drawTarget.romaji}</span>
               <button
                 type="button"
                 onClick={() =>
@@ -1016,7 +1104,7 @@ export const QuizPage: React.FC = () => {
                   })
                 }
                 aria-label="Putar pelafalan"
-                className="p-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--accent)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--accent)] flex items-center justify-center hover:border-[var(--accent)]/50 cursor-pointer"
               >
                 <Volume2 className="w-4 h-4" />
               </button>
@@ -1029,168 +1117,9 @@ export const QuizPage: React.FC = () => {
               sfxEnabled={settings.sfxEnabled}
               onComplete={(hadStrokeMistake) => {
                 if (hadStrokeMistake) setStageHadMistake(true);
-                handleCorrectAnswer(
-                  drawTarget.id,
-                  `${drawTarget.kana} = ${drawTarget.romaji}`,
-                  drawTarget.kana
-                );
+                handleCorrectAnswer(drawTarget.id, `${drawTarget.kana} = ${drawTarget.romaji}`, drawTarget.kana);
               }}
             />
-          </div>
-        )}
-
-        {/* Bottom Stage Progress Bar + << / >> Stage Switcher matching kana.pro */}
-        <div className="flex items-center gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => jumpStage(-1)}
-            disabled={enabledStages.length <= 1}
-            aria-label="Tahap sebelumnya"
-            className="px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-35 transition cursor-pointer"
-          >
-            <ChevronsLeft className="w-4 h-4" />
-          </button>
-
-          <div className="relative flex-1 h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 overflow-hidden flex items-center justify-center">
-            <div
-              className="absolute inset-y-0 left-0 transition-all duration-300"
-              style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)', opacity: 0.28 }}
-            />
-            <span className="relative z-10 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-              Tahap {stageId} · {currentStageDef?.shortName} ({stageDoneCount}/{stageLength})
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => jumpStage(1)}
-            disabled={enabledStages.length <= 1}
-            aria-label="Tahap berikutnya"
-            className="px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-35 transition cursor-pointer"
-          >
-            <ChevronsRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Pengaturan Cepat Card matching kana.pro */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setQuickOpen((o) => !o)}
-          className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/40 transition cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-2">
-            <Settings2 className="w-4 h-4 text-[var(--accent)]" />
-            Pengaturan cepat
-          </span>
-          {quickOpen ? <ChevronUp className="w-4 h-4 text-[var(--text-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />}
-        </button>
-
-        {quickOpen && (
-          <div className="px-4 pb-4 space-y-3 border-t border-[var(--border-subtle)] pt-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => setStageLocked((l) => !l)}
-                className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  stageLocked
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Lock className="w-3.5 h-3.5" />
-                {stageLocked ? 'Tahap terkunci' : 'Kunci tahap'}
-              </button>
-
-              <button
-                type="button"
-                disabled={enabledStages.length <= 1}
-                onClick={() => {
-                  const remaining = enabledStages.filter((s) => s !== stageId);
-                  if (remaining.length === 0) return;
-                  updateSettings({ enabledStages: remaining });
-                  setStageId(remaining[0]);
-                }}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35 transition cursor-pointer"
-              >
-                <ThumbsDown className="w-3.5 h-3.5" />
-                Nonaktifkan tahap
-              </button>
-
-              <button
-                type="button"
-                onClick={() => updateSettings({ timerEnabled: !settings.timerEnabled })}
-                className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  settings.timerEnabled
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                {settings.timerEnabled ? `Timer ${settings.timerSeconds}d` : 'Aktifkan timer'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
-                className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  !settings.soundEnabled
-                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-400'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {settings.soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                {settings.soundEnabled ? 'Nonaktifkan suara' : 'Aktifkan suara'}
-              </button>
-            </div>
-
-            {/* Contextual quick toggles */}
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)] pt-1">
-              {(stageId === 1 || stageId === 2 || stageId === 7) && (
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.threeOptionMc}
-                    onChange={(e) => updateSettings({ threeOptionMc: e.target.checked })}
-                    className="accent-[var(--accent)] rounded"
-                  />
-                  Tampilkan 3 opsi pada tahap pilihan ganda
-                </label>
-              )}
-
-              {(stageId === 4 || stageId === 5 || stageId === 6) && (
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.autoSubmitTyping}
-                    onChange={(e) => updateSettings({ autoSubmitTyping: e.target.checked })}
-                    className="accent-[var(--accent)] rounded"
-                  />
-                  Kirim jawaban tulis tanpa menekan Enter
-                </label>
-              )}
-
-              {stageId === 5 && (
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.hideKatakanaWordMeaning}
-                    onChange={(e) => updateSettings({ hideKatakanaWordMeaning: e.target.checked })}
-                    className="accent-[var(--accent)] rounded"
-                  />
-                  Sembunyikan arti untuk kata katakana
-                </label>
-              )}
-
-              <button
-                type="button"
-                onClick={exitQuiz}
-                className="ml-auto text-xs text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer"
-              >
-                Keluar sesi
-              </button>
-            </div>
           </div>
         )}
       </div>

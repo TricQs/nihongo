@@ -511,7 +511,7 @@ export const QUIZ_STAGES: QuizStageDef[] = [
   { id: 5, name: 'Tulis Kata', shortName: 'Tulis Kata', description: 'Baca dan ketik kata bahasa Jepang (termasuk っ & ー).', icon: '5' },
   { id: 6, name: 'Tulis Teks', shortName: 'Tulis Teks', description: 'Latih kelancaran membaca frasa dan kalimat pendek.', icon: '6' },
   { id: 7, name: 'Mendengarkan', shortName: 'Dengar Audio', description: 'Dengarkan pelafalan audio Jepang, lalu pilih kana yang benar.', icon: '7' },
-  { id: 8, name: 'Urutan Guratan', shortName: 'Urutan Goresan', description: 'Ikuti panah merah untuk menggambar kana dengan urutan yang benar.', icon: '8' },
+  { id: 8, name: 'Urutan Goresan', shortName: 'Urutan Goresan', description: 'Ikuti panah merah untuk menggambar kana dengan urutan yang benar.', icon: '8' },
   { id: 9, name: 'Gambar Kana', shortName: 'Gambar Bebas', description: 'Tulis kana dari ingatan tanpa bantuan garis bayangan.', icon: '9' },
 ];
 

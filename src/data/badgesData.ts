@@ -35,7 +35,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'stage-word', category: 'stage', name: 'Penulis Kata', description: 'Selesaikan Tahap 5 (Tulis Kata)', icon: '📝' },
   { id: 'stage-typist', category: 'stage', name: 'Juru Ketik', description: 'Selesaikan Tahap 6 (Tulis Teks)', icon: '⌨️' },
   { id: 'stage-ears', category: 'stage', name: 'Telinga Tajam', description: 'Selesaikan Tahap 7 (Mendengarkan)', icon: '🎧' },
-  { id: 'stage-stroke', category: 'stage', name: 'Urutan Guratan', description: 'Selesaikan Tahap 8 (Urutan Guratan)', icon: '🖌️' },
+  { id: 'stage-stroke', category: 'stage', name: 'Urutan Goresan', description: 'Selesaikan Tahap 8 (Urutan Goresan)', icon: '🖌️' },
   { id: 'stage-draw', category: 'stage', name: 'Tangan Mantap', description: 'Selesaikan Tahap 9 (Gambar Kana)', icon: '✍️' },
   { id: 'stage-perfect', category: 'stage', name: 'Sempurna', description: 'Selesaikan satu tahap tanpa satu pun kesalahan', icon: '💎' },
 
