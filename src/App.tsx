@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Grid3X3,
   Home,
+  Instagram,
   Menu,
   MessageSquareText,
   Moon,
@@ -139,6 +140,20 @@ const AppShell: React.FC = () => {
           <div className="flex items-center gap-3">{renderTopBack()}</div>
 
           <div className="flex items-center gap-2">
+            {/* Creator Instagram attribution always visible in sticky top bar */}
+            <a
+              href="https://www.instagram.com/ferndaryzt/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="By @ferndaryzt on Instagram"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition whitespace-nowrap"
+            >
+              <Instagram className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+              <span>
+                By <span className="text-[var(--text-primary)]">@ferndaryzt</span>
+              </span>
+            </a>
+
             {/* Quick global audio mute toggle always accessible */}
             <button
               type="button"
