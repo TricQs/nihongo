@@ -64,6 +64,7 @@ export function createEmptyProgress(): UserProgress {
       nikkiEntries: [],
     },
     welcomeDismissed: false,
+    onboardingSeen: false,
   };
 }
 

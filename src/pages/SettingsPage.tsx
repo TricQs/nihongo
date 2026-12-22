@@ -3,6 +3,7 @@ import {
   Download,
   Palette,
   Play,
+  PlayCircle,
   RotateCcw,
   Sliders,
   Trash2,
@@ -37,6 +38,7 @@ export const SettingsPage: React.FC = () => {
     resetProgress,
     exportBackupJson,
     importBackupJson,
+    openOnboarding,
   } = useApp();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -102,6 +104,31 @@ export const SettingsPage: React.FC = () => {
           {statusMsg}
         </div>
       )}
+
+      {/* Panduan Visual User Baru (Replay) */}
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <PlayCircle className="w-5 h-5 text-[var(--accent)]" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Panduan &amp; Visual Pengenalan Pemula
+            </h2>
+          </div>
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            Tonton ulang animasi pengenalan alasan belajar bahasa Jepang, 4 jenis huruf Jepang (Hiragana, Katakana, Kanji, Romaji), dan peta belajar dari nol.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openOnboarding}
+          className="tactile-tile inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          <Play className="w-3.5 h-3.5 fill-current" />
+          Tonton Ulang
+        </button>
+      </section>
 
       {/* Tema & Warna Aksen */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">

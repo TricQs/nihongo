@@ -33,7 +33,7 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
       onClick={onClose}
     >
       <form
@@ -57,7 +57,7 @@ export const CustomGroupModal: React.FC<CustomGroupModalProps> = ({ open, onClos
           </button>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+        <div className="p-5 space-y-4 overflow-y-auto overscroll-contain flex-1">
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
               Nama grup

@@ -8,6 +8,7 @@ import {
   Grid3X3,
   Languages,
   MessageSquareText,
+  PlayCircle,
   Sparkles,
   Type,
 } from 'lucide-react';
@@ -18,7 +19,7 @@ import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS }
 import { countMastered, selectAutoCharacters } from '../utils/storage';
 
 export const LpkRoadmapPage: React.FC = () => {
-  const { progress, navigate, startQuiz, settings } = useApp();
+  const { progress, navigate, startQuiz, settings, openOnboarding } = useApp();
 
   const metrics = useMemo(() => {
     const hiraBasicIds = HIRAGANA_ITEMS.filter((i) => i.category === 'basic').map((i) => i.id);
@@ -209,12 +210,22 @@ export const LpkRoadmapPage: React.FC = () => {
               <Compass className="w-4 h-4" />
               Panduan Terstruktur · Dari Nol Sampai Jago
             </div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
               Jalur Belajar Bahasa Jepang
             </h1>
-            <p className="text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
               Ikuti 6 langkah berurutan dari nol tanpa bingung mau mulai dari mana. Tidak perlu buru-buru — fokus pelan tapi konsisten setiap hari agar benar-benar hafal.
             </p>
+            <div className="pt-1.5">
+              <button
+                type="button"
+                onClick={openOnboarding}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)]/60 transition cursor-pointer"
+              >
+                <PlayCircle className="w-3.5 h-3.5 text-[var(--accent)]" />
+                Tonton Pengenalan 4 Jenis Huruf Jepang
+              </button>
+            </div>
           </div>
 
           <div className="shrink-0 flex flex-col items-center justify-center px-5 py-3.5 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]">

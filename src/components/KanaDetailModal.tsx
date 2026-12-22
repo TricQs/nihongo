@@ -146,14 +146,14 @@ export const KanaDetailModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/68"
       onClick={closeKanaModal}
       role="dialog"
       aria-modal="true"
       aria-label={`Detail karakter ${info.kana} (${info.romaji})`}
     >
       <div
-        className="relative w-full max-w-[368px] max-h-[92dvh] overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-4 animate-modal-spring"
+        className="relative w-full max-w-[368px] max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-4 animate-modal-spring"
         style={{
           boxShadow: 'var(--shadow-modal)',
           transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,

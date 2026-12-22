@@ -254,10 +254,10 @@ export const PracticePage: React.FC = () => {
     <div className="max-w-4xl mx-auto space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
             Susun Kalimat, Percakapan &amp; Nikki
           </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
             Ubah hafalan kosakata &amp; pola N5 menjadi kemampuan aktif merangkai kalimat dan berbicara.
           </p>
         </div>

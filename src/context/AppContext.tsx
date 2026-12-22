@@ -45,7 +45,10 @@ interface AppContextValue {
   addCustomGroup: (name: string, chars: string[]) => void;
   deleteCustomGroup: (id: string) => void;
   dismissWelcome: () => void;
-  // LPK progress actions
+  onboardingOpen: boolean;
+  openOnboarding: () => void;
+  closeOnboarding: () => void;
+  // Learning progress actions
   setVocabStatus: (wordId: string, status: 'new' | 'learning' | 'mastered') => void;
   toggleGrammarCompleted: (chapterId: string) => void;
   markSentenceSolved: (sentenceId: string) => void;
@@ -87,6 +90,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [route, setRoute] = useState<AppRoute>(() => readInitialHashRoute());
   const [activeQuiz, setActiveQuiz] = useState<ActiveQuizConfig | null>(null);
   const [modalKana, setModalKana] = useState<string | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => !loadProgress().onboardingSeen);
   const [badgeQueue, setBadgeQueue] = useState<BadgeDef[]>([]);
 
   // Apply theme, accent color, and Japanese font to <html>
@@ -416,6 +420,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const openKanaModal = useCallback((kana: string) => setModalKana(kana), []);
+  const closeKanaModal = useCallback(() => setModalKana(null), []);
+  const dismissBadgeToast = useCallback(() => setBadgeQueue((q) => q.slice(1)), []);
+
+  const openOnboarding = useCallback(() => setOnboardingOpen(true), []);
+  const closeOnboarding = useCallback(() => {
+    setOnboardingOpen(false);
+    setProgress((prev) => (prev.onboardingSeen ? prev : { ...prev, onboardingSeen: true }));
+  }, []);
+
   const resetProgress = useCallback(() => {
     setProgress(createEmptyProgress());
     setActiveQuiz(null);
@@ -459,13 +473,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       startQuiz,
       exitQuiz,
       modalKana,
-      openKanaModal: (kana: string) => setModalKana(kana),
-      closeKanaModal: () => setModalKana(null),
+      openKanaModal,
+      closeKanaModal,
       recordKanaAttempt,
       recordStageComplete,
       addCustomGroup,
       deleteCustomGroup,
       dismissWelcome,
+      onboardingOpen,
+      openOnboarding,
+      closeOnboarding,
       setVocabStatus,
       toggleGrammarCompleted,
       markSentenceSolved,
@@ -474,7 +491,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveNikkiEntry,
       deleteNikkiEntry,
       activeToastBadge: badgeQueue[0] ?? null,
-      dismissBadgeToast: () => setBadgeQueue((q) => q.slice(1)),
+      dismissBadgeToast,
     }),
     [
       route,
@@ -490,11 +507,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       startQuiz,
       exitQuiz,
       modalKana,
+      openKanaModal,
+      closeKanaModal,
       recordKanaAttempt,
       recordStageComplete,
       addCustomGroup,
       deleteCustomGroup,
       dismissWelcome,
+      onboardingOpen,
+      openOnboarding,
+      closeOnboarding,
       setVocabStatus,
       toggleGrammarCompleted,
       markSentenceSolved,
@@ -503,6 +525,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveNikkiEntry,
       deleteNikkiEntry,
       badgeQueue,
+      dismissBadgeToast,
     ]
   );
 

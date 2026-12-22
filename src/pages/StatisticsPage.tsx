@@ -116,7 +116,7 @@ export const StatisticsPage: React.FC = () => {
         <h1 className="text-xl font-bold text-[var(--text-primary)]">Aktivitas</h1>
 
         <div className="flex flex-col lg:flex-row gap-5">
-          <div className="flex sm:flex-row lg:flex-col gap-4 shrink-0 lg:w-44">
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3.5 shrink-0 lg:w-44">
             <div className="flex-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400">
                 <Flame className="w-3.5 h-3.5" />

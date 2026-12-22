@@ -119,8 +119,8 @@ export const VocabPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Kosakata Dasar N5 per Bab</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">Kosakata Dasar N5 per Bab</h1>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
             Hafalkan kosakata per bab ala Minna no Nihongo sebelum lanjut ke pola kalimat.
           </p>
         </div>

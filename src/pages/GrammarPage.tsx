@@ -27,8 +27,8 @@ export const GrammarPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">Pola Kalimat Dasar N5</h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">Pola Kalimat Dasar N5</h1>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
           Inti tata bahasa Minna no Nihongo Bab 1–10 lengkap dengan contoh audio dan latihan partikel.
         </p>
       </div>

@@ -8,7 +8,7 @@ export const BadgeToast: React.FC = () => {
 
   return (
     <div className="fixed top-20 left-1/2 z-[60] animate-toast-in pointer-events-auto">
-      <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--accent)]/45 shadow-2xl backdrop-blur-xl min-w-[280px]">
+      <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--accent)]/45 shadow-xl min-w-[280px]">
         <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] flex items-center justify-center text-xl shrink-0">
           {activeToastBadge.icon}
         </div>

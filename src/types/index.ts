@@ -140,6 +140,7 @@ export interface UserProgress {
   perfectStages: number;
   lpk: LpkProgress;
   welcomeDismissed: boolean;
+  onboardingSeen: boolean;
 }
 
 export type AppRoute =

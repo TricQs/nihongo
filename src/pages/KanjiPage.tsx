@@ -256,14 +256,14 @@ export const KanjiPage: React.FC = () => {
       {/* Kanji Detail Modal with Animated KanjiVG Strokes, Mnemonic & Examples */}
       {selectedKanji && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
           onClick={() => setSelectedKanji(null)}
           role="dialog"
           aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 space-y-4 animate-modal-spring"
+            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 space-y-4 animate-modal-spring"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
