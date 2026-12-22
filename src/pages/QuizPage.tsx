@@ -722,11 +722,11 @@ export const QuizPage: React.FC = () => {
           ref={bannerRef}
           className={`flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
             banner.tone === 'success'
-              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-800 dark:text-emerald-400'
               : banner.tone === 'error'
-              ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+              ? 'bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-400'
               : banner.tone === 'info'
-              ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+              ? 'bg-amber-500/15 border-amber-500/35 text-amber-900 dark:text-amber-300'
               : 'bg-[var(--bg-canvas)]/70 border-[var(--border-subtle)] text-[var(--text-secondary)]'
           }`}
         >
@@ -736,7 +736,7 @@ export const QuizPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openKanaModal(lastAnsweredChar.id)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[var(--text-primary)] transition cursor-pointer"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)]/90 hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition cursor-pointer"
                 title="Lihat animasi urutan goresan huruf yang baru dijawab"
               >
                 Goresan {lastAnsweredChar.kana}
@@ -746,7 +746,7 @@ export const QuizPage: React.FC = () => {
 
           <div className="flex items-center gap-2 shrink-0">
             {combo >= 3 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-800 dark:text-amber-400">
                 <Flame className="w-3.5 h-3.5" />
                 {combo}x
               </span>
@@ -754,7 +754,7 @@ export const QuizPage: React.FC = () => {
             {settings.timerEnabled && stageId !== 3 && stageId !== 8 && stageId !== 9 && (
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
-                  timerLeft <= 3 ? 'bg-rose-500/25 text-rose-400' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                  timerLeft <= 3 ? 'bg-rose-500/20 text-rose-700 dark:text-rose-400' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -860,9 +860,9 @@ export const QuizPage: React.FC = () => {
                     onClick={() => handleSelectOption(opt)}
                     className={`tactile-tile relative flex items-center justify-center min-h-[84px] sm:min-h-[94px] rounded-2xl border cursor-pointer ${
                       highlightNew
-                        ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200 shadow-lg shadow-emerald-500/15'
+                        ? 'bg-emerald-500/16 dark:bg-emerald-500/20 border-emerald-600/60 dark:border-emerald-400/70 text-emerald-900 dark:text-emerald-200 shadow-lg shadow-emerald-500/15'
                         : isWrongFlash
-                        ? 'bg-rose-500/15 border-rose-500/60 text-rose-300 animate-shake'
+                        ? 'bg-rose-500/15 border-rose-500/60 text-rose-800 dark:text-rose-300 animate-shake'
                         : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
                     }`}
                   >
@@ -886,7 +886,7 @@ export const QuizPage: React.FC = () => {
                 {!settings.firstAppearancePromptAnswered ? (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="text-[var(--text-primary)] leading-relaxed">
-                      <strong className="text-amber-400">Huruf baru pertama muncul:</strong> jawaban benar disorot hijau &amp; suara pelafalan otomatis aktif. Sudah cocok?
+                      <strong className="text-amber-800 dark:text-amber-400">Huruf baru pertama muncul:</strong> jawaban benar disorot hijau &amp; suara pelafalan otomatis aktif. Sudah cocok?
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <button
@@ -927,7 +927,7 @@ export const QuizPage: React.FC = () => {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[var(--text-primary)]">
-                      <strong className="text-amber-400">Huruf baru!</strong> Ketuk kartu hijau untuk mulai menghafalnya.
+                      <strong className="text-amber-800 dark:text-amber-400">Huruf baru!</strong> Ketuk kartu hijau untuk mulai menghafalnya.
                     </span>
                     <button
                       type="button"
@@ -977,7 +977,7 @@ export const QuizPage: React.FC = () => {
                     }}
                     className={`tactile-tile px-1 py-3 sm:py-4 rounded-xl border text-sm sm:text-xl font-bold cursor-pointer ${
                       matched
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 opacity-50 cursor-default'
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-400 opacity-55 cursor-default'
                         : selected
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] scale-[1.03]'
                         : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
@@ -1007,7 +1007,7 @@ export const QuizPage: React.FC = () => {
                     }}
                     className={`tactile-tile px-1 py-3 sm:py-4 rounded-xl border font-jp text-xl sm:text-3xl font-bold cursor-pointer ${
                       matched
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 opacity-50 cursor-default'
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-400 opacity-55 cursor-default'
                         : selected
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] scale-[1.03]'
                         : 'bg-[var(--bg-canvas)]/80 border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)]'
@@ -1269,7 +1269,7 @@ export const QuizPage: React.FC = () => {
                   onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
                   className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition active:scale-95 cursor-pointer ${
                     !settings.soundEnabled
-                      ? 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+                      ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-400'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >

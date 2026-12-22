@@ -282,7 +282,7 @@ export const LpkRoadmapPage: React.FC = () => {
               <div
                 className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 font-bold ${
                   s.pct >= 100
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                    ? 'bg-emerald-500/18 text-emerald-700 dark:text-emerald-400 border border-emerald-600/40 dark:border-emerald-500/40'
                     : 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]'
                 }`}
               >

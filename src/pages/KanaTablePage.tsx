@@ -22,11 +22,11 @@ const KanaBox = memo<KanaBoxProps>(({ charId, stacked, compact, status, onSelect
 
   const statusDot =
     status === 'mastered'
-      ? 'bg-emerald-400'
+      ? 'bg-emerald-500 dark:bg-emerald-400'
       : status === 'learning'
-      ? 'bg-sky-400'
+      ? 'bg-sky-500 dark:bg-sky-400'
       : status === 'fading'
-      ? 'bg-amber-400'
+      ? 'bg-amber-500 dark:bg-amber-400'
       : null;
 
   const chars = Array.from(item.kana);
@@ -121,7 +121,7 @@ export const KanaTablePage: React.FC = () => {
               className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
                 settings.soundEnabled
                   ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-                  : 'border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/20'
+                  : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20'
               }`}
             >
               {settings.soundEnabled ? (

@@ -297,7 +297,7 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
       </div>
 
       {feedbackHint && (
-        <p className="text-xs text-rose-400 font-medium text-center animate-pop-in">{feedbackHint}</p>
+        <p className="text-xs text-rose-700 dark:text-rose-400 font-medium text-center animate-pop-in">{feedbackHint}</p>
       )}
     </div>
   );

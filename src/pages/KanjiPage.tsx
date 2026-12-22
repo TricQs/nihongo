@@ -164,15 +164,15 @@ export const KanjiPage: React.FC = () => {
             <>
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                 <span>Soal {quizIdx + 1} / {quizList.length}</span>
-                <span>Skor: <strong className="text-emerald-400">{quizScore}</strong></span>
+                <span>Skor: <strong className="text-emerald-700 dark:text-emerald-400">{quizScore}</strong></span>
               </div>
 
               {quizFeedback && (
                 <div
                   className={`px-4 py-2.5 rounded-xl text-center text-sm font-semibold border ${
                     quizFeedback.ok
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                      : 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-800 dark:text-emerald-400'
+                      : 'bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-400'
                   }`}
                 >
                   {quizFeedback.text}
@@ -204,7 +204,7 @@ export const KanjiPage: React.FC = () => {
               <div className="text-4xl">🎉</div>
               <h2 className="text-lg font-bold text-[var(--text-primary)]">Kuis Kanji Selesai!</h2>
               <p className="text-sm text-[var(--text-secondary)]">
-                Benar <strong className="text-emerald-400">{quizScore}</strong> dari {quizList.length} Kanji.
+                Benar <strong className="text-emerald-700 dark:text-emerald-400">{quizScore}</strong> dari {quizList.length} Kanji.
               </p>
               <button
                 type="button"
@@ -240,7 +240,7 @@ export const KanjiPage: React.FC = () => {
                     : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--accent)]'
                 }`}
               >
-                {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 absolute top-2 right-2" />}
+                {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 absolute top-2 right-2" />}
                 <span className="font-jp text-3xl sm:text-4xl font-bold text-[var(--text-primary)] leading-tight">
                   {item.kanji}
                 </span>
@@ -327,7 +327,7 @@ export const KanjiPage: React.FC = () => {
                   onClick={() => toggleKanjiMastered(selectedKanji.kanji)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                     masteredSet.has(selectedKanji.kanji)
-                      ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-400'
+                      ? 'bg-emerald-500/18 border-emerald-600/45 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-400'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                   }`}
                 >

@@ -49,7 +49,7 @@ export const GrammarPage: React.FC = () => {
                   : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
               }`}
             >
-              {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
+              {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
               Bab {c.chapterNum}
             </button>
           );
@@ -69,7 +69,7 @@ export const GrammarPage: React.FC = () => {
             onClick={() => toggleGrammarCompleted(chapter.id)}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer ${
               isCompleted
-                ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-400'
+                ? 'bg-emerald-500/18 border-emerald-600/45 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-400'
                 : 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
             }`}
           >
@@ -95,7 +95,7 @@ export const GrammarPage: React.FC = () => {
               </div>
 
               {p.lpkTip && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300">
+                <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/12 dark:bg-amber-500/10 border border-amber-500/35 dark:border-amber-500/25 text-xs text-amber-900 dark:text-amber-300">
                   <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     <strong>Tips Penting:</strong> {p.lpkTip}
@@ -167,9 +167,9 @@ export const GrammarPage: React.FC = () => {
                       const style = !picked
                         ? 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-primary)]'
                         : opt === d.answer
-                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400'
+                        ? 'bg-emerald-500/18 border-emerald-600 dark:border-emerald-500 text-emerald-800 dark:text-emerald-400'
                         : active
-                        ? 'bg-rose-500/20 border-rose-500 text-rose-400'
+                        ? 'bg-rose-500/18 border-rose-600 dark:border-rose-500 text-rose-800 dark:text-rose-400'
                         : 'bg-[var(--bg-card)] border-[var(--border-subtle)] opacity-50 text-[var(--text-muted)]';
                       return (
                         <button
@@ -191,8 +191,8 @@ export const GrammarPage: React.FC = () => {
                     <div
                       className={`text-xs p-2.5 rounded-lg ${
                         isCorrect
-                          ? 'bg-emerald-500/12 text-emerald-400'
-                          : 'bg-rose-500/12 text-rose-400'
+                          ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-400'
+                          : 'bg-rose-500/12 text-rose-700 dark:text-rose-400'
                       }`}
                     >
                       <strong>{isCorrect ? 'Tepat!' : `Jawaban benar: ${d.answer}.`}</strong> {d.explain}

@@ -261,7 +261,7 @@ export const VocabPage: React.FC = () => {
                         title={st === 'mastered' ? 'Batalkan status hafal' : 'Tandai sudah hafal'}
                         className={`p-2 rounded-lg border transition cursor-pointer ${
                           st === 'mastered'
-                            ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-400'
+                            ? 'bg-emerald-500/18 border-emerald-600/45 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-400'
                             : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -365,7 +365,7 @@ export const VocabPage: React.FC = () => {
                   setFlipped(false);
                   setCardIdx((i) => (i + 1) % chapter.words.length);
                 }}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-amber-500/40 bg-amber-500/12 text-amber-400 hover:bg-amber-500/20 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-amber-600/40 dark:border-amber-500/40 bg-amber-500/14 text-amber-800 dark:text-amber-400 hover:bg-amber-500/20 cursor-pointer"
               >
                 Ulangi Nanti
               </button>
@@ -410,7 +410,7 @@ export const VocabPage: React.FC = () => {
                 ))}
               </div>
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                Skor: <strong className="text-emerald-400">{quizScore}</strong> / {quizOrder.length}
+                Skor: <strong className="text-emerald-700 dark:text-emerald-400">{quizScore}</strong> / {quizOrder.length}
               </span>
             </div>
 
@@ -420,8 +420,8 @@ export const VocabPage: React.FC = () => {
                   <div
                     className={`px-4 py-2.5 rounded-xl text-center text-sm font-semibold border ${
                       quizFeedback.ok
-                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                        : 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-800 dark:text-emerald-400'
+                        : 'bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-400'
                     }`}
                   >
                     {quizFeedback.text}
@@ -483,7 +483,7 @@ export const VocabPage: React.FC = () => {
                 <div className="text-3xl">🎉</div>
                 <h3 className="text-lg font-bold text-[var(--text-primary)]">Kuis Bab {chapter.chapterNum} Selesai!</h3>
                 <p className="text-sm text-[var(--text-secondary)]">
-                  Kamu menjawab benar <strong className="text-emerald-400">{quizScore}</strong> dari {quizOrder.length} kosakata.
+                  Kamu menjawab benar <strong className="text-emerald-700 dark:text-emerald-400">{quizScore}</strong> dari {quizOrder.length} kosakata.
                 </p>
                 <button
                   type="button"

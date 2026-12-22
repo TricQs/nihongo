@@ -324,7 +324,7 @@ export const PracticePage: React.FC = () => {
               </h2>
             </div>
 
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400">
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-400">
               {progress.lpk.sentenceSolved.length}/{SENTENCE_BUILDERS.length} selesai
             </span>
           </div>
@@ -389,7 +389,7 @@ export const PracticePage: React.FC = () => {
           {sbStatus === 'correct' && (
             <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/35 space-y-1 animate-pop-in">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-jp text-lg font-bold text-emerald-300">{targetSentence}</span>
+                <span className="font-jp text-lg font-bold text-emerald-800 dark:text-emerald-300">{targetSentence}</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -399,18 +399,18 @@ export const PracticePage: React.FC = () => {
                       force: true,
                     })
                   }
-                  className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 cursor-pointer"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
               </div>
-              <div className="text-xs text-emerald-200/90">{currentSb.romaji}</div>
+              <div className="text-xs text-emerald-900/90 dark:text-emerald-200/90">{currentSb.romaji}</div>
               <div className="text-xs text-[var(--text-secondary)] pt-0.5">{currentSb.note}</div>
             </div>
           )}
 
           {sbStatus === 'wrong' && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-300">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-800 dark:text-rose-300">
               Urutan belum tepat. Ingat: dalam bahasa Jepang, predikat/kata kerja (です / ます) selalu berada di paling akhir!
             </div>
           )}
@@ -470,7 +470,7 @@ export const PracticePage: React.FC = () => {
                     active
                       ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                       : solved
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                      ? 'border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-400'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                   }`}
                 >
@@ -509,7 +509,7 @@ export const PracticePage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center gap-1.5 text-xs font-bold">
-                    {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
+                    {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
                     {k.title}
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)]">{k.level}</div>
@@ -559,7 +559,7 @@ export const PracticePage: React.FC = () => {
                   }}
                   className={`tactile-tile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                     roleplayMode
-                      ? 'border-amber-500 bg-amber-500/15 text-amber-400'
+                      ? 'border-amber-600 dark:border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-400'
                       : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -580,13 +580,13 @@ export const PracticePage: React.FC = () => {
             </div>
 
             {voiceCaps.isCloudSingleVoiceOnly && (
-              <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-[11px] sm:text-xs text-sky-300 leading-relaxed">
+              <div className="p-3 rounded-xl bg-sky-500/12 dark:bg-sky-500/10 border border-sky-500/30 dark:border-sky-500/25 text-[11px] sm:text-xs text-sky-900 dark:text-sky-300 leading-relaxed">
                 <strong>Catatan Suara Pria di Chrome:</strong> Browser ini saat ini hanya menyediakan 1 suara cloud Jepang (Wanita) karena paket suara Jepang Windows belum terpasang. Untuk suara <strong>Pria (Keita) &amp; Wanita (Nanami) asli Jepang terpisah</strong>, buka website ini di <strong>Microsoft Edge</strong> atau tambah bahasa <em>Japanese (Text-to-speech)</em> di Pengaturan Windows.
               </div>
             )}
 
             {roleplayMode && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+              <div className="p-3.5 rounded-xl bg-amber-500/12 dark:bg-amber-500/10 border border-amber-500/35 dark:border-amber-500/30 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
                 <strong>Mode Roleplay Aktif:</strong> Lawan bicara akan berbicara otomatis ({swapVoices ? 'suara Pria' : 'suara Wanita'}), lalu berhenti di giliran <strong>Kamu</strong>. Ucapkan jawabanmu dulu, kemudian klik kartu <strong>Kamu</strong> untuk membuka teks &amp; memutar contoh suara ({swapVoices ? 'Wanita' : 'Pria'}).
               </div>
             )}
@@ -604,7 +604,7 @@ export const PracticePage: React.FC = () => {
                 if (isFutureInRoleplay) {
                   return (
                     <div key={idx} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                      <div className="px-4 py-2.5 rounded-2xl border border-dashed border-[var(--border-subtle)] text-xs text-[var(--text-muted)] opacity-55">
+                      <div className="px-4 py-2.5 rounded-2xl border border-dashed border-[var(--border-strong)] text-xs text-[var(--text-muted)] opacity-80 dark:opacity-55">
                         {isUser ? 'Giliran Kamu berikutnya...' : 'Respon lawan bicara berikutnya...'}
                       </div>
                     </div>
@@ -634,8 +634,8 @@ export const PracticePage: React.FC = () => {
                           <span
                             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                               gender === 'female'
-                                ? 'bg-pink-500/15 text-pink-400'
-                                : 'bg-sky-500/15 text-sky-400'
+                                ? 'bg-pink-500/15 text-pink-700 dark:text-pink-400'
+                                : 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
                             }`}
                           >
                             {gender === 'female' ? 'Suara Wanita' : 'Suara Pria'}
@@ -711,7 +711,7 @@ export const PracticePage: React.FC = () => {
                 onClick={() => toggleKaiwaCompleted(activeKaiwa.id)}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                   progress.lpk.kaiwaCompleted.includes(activeKaiwa.id)
-                    ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-400'
+                    ? 'bg-emerald-500/18 border-emerald-600/45 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-400'
                     : 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]'
                 }`}
               >
@@ -778,7 +778,7 @@ export const PracticePage: React.FC = () => {
             </div>
 
             {nikkiSavedMsg && (
-              <div className="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-semibold text-emerald-400">
+              <div className="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-semibold text-emerald-800 dark:text-emerald-400">
                 ✓ Catatan harian (Nikki) tersimpan!
               </div>
             )}
@@ -891,7 +891,7 @@ export const PracticePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => deleteNikkiEntry(entry.id)}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-hover)] cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[var(--bg-hover)] cursor-pointer"
                           title="Hapus catatan"
                         >
                           <Trash2 className="w-4 h-4" />

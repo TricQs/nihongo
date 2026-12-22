@@ -118,7 +118,7 @@ export const StatisticsPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row gap-5">
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-3.5 shrink-0 lg:w-44">
             <div className="flex-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                 <Flame className="w-3.5 h-3.5" />
                 Login harian
               </div>
@@ -131,7 +131,7 @@ export const StatisticsPage: React.FC = () => {
             </div>
 
             <div className="flex-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                 <Target className="w-3.5 h-3.5" />
                 Target tercapai
               </div>
@@ -361,11 +361,11 @@ export const StatisticsPage: React.FC = () => {
             const pct = getKanaProgressPercent(stat);
             const tileClass =
               status === 'mastered'
-                ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
+                ? 'bg-emerald-500/16 dark:bg-emerald-500/20 border-emerald-600/40 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-300'
                 : status === 'learning'
-                ? 'bg-sky-500/20 border-sky-500/45 text-sky-300'
+                ? 'bg-sky-500/16 dark:bg-sky-500/20 border-sky-600/40 dark:border-sky-500/45 text-sky-800 dark:text-sky-300'
                 : status === 'fading'
-                ? 'bg-amber-500/20 border-amber-500/45 text-amber-300'
+                ? 'bg-amber-500/18 dark:bg-amber-500/20 border-amber-600/40 dark:border-amber-500/45 text-amber-800 dark:text-amber-300'
                 : 'bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] text-[var(--text-muted)]';
 
             return (
@@ -455,7 +455,7 @@ export const StatisticsPage: React.FC = () => {
                     })}
                   </div>
 
-                  <span className="text-xs font-semibold text-rose-400 shrink-0">{recentWrongs} salah</span>
+                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 shrink-0">{recentWrongs} salah</span>
                 </div>
               ))}
             </div>
@@ -485,7 +485,7 @@ export const StatisticsPage: React.FC = () => {
       <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-amber-400" />
+            <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             <h2 className="text-lg font-bold text-[var(--text-primary)]">Lencana</h2>
           </div>
           <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -509,8 +509,8 @@ export const StatisticsPage: React.FC = () => {
                         key={b.id}
                         className={`flex items-center gap-3 p-3 rounded-xl border transition ${
                           unlocked
-                            ? 'bg-amber-500/10 border-amber-500/35'
-                            : 'bg-[var(--bg-canvas)]/45 border-[var(--border-subtle)] opacity-55'
+                            ? 'bg-amber-500/12 dark:bg-amber-500/10 border-amber-500/40 dark:border-amber-500/35'
+                            : 'bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] opacity-75 dark:opacity-55'
                         }`}
                       >
                         <div

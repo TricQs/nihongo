@@ -222,7 +222,7 @@ export const KanaDetailModal: React.FC = () => {
                   }}
                 />
                 {traceSuccess && (
-                  <span className="mt-1 text-xs font-semibold text-emerald-400 animate-pop-in">
+                  <span className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 animate-pop-in">
                     Mantap! Urutan goresan tepat.
                   </span>
                 )}
@@ -289,7 +289,7 @@ export const KanaDetailModal: React.FC = () => {
             className={`w-11 h-11 rounded-full flex items-center justify-center border hover:scale-105 active:scale-90 transition cursor-pointer ${
               settings.soundEnabled
                 ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
-                : 'bg-rose-500/15 border-rose-500/40 text-rose-400'
+                : 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-400'
             }`}
           >
             {settings.soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
@@ -340,7 +340,7 @@ export const KanaDetailModal: React.FC = () => {
 
         <p className="mt-2 text-center text-[11px] text-[var(--text-muted)]">
           Suara otomatis:{' '}
-          <span className={settings.soundEnabled ? 'text-emerald-400 font-medium' : 'text-rose-400 font-medium'}>
+          <span className={settings.soundEnabled ? 'text-emerald-700 dark:text-emerald-400 font-medium' : 'text-rose-700 dark:text-rose-400 font-medium'}>
             {settings.soundEnabled ? 'Aktif' : 'Nonaktif'}
           </span>{' '}
           · Panah ← → pindah huruf

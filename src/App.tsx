@@ -221,7 +221,7 @@ const AppShell: React.FC = () => {
               className={`inline-flex items-center justify-center gap-1.5 w-[30px] h-[30px] min-[390px]:w-[32px] min-[390px]:h-[32px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 cursor-pointer ${
                 settings.soundEnabled
                   ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+                  : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-400'
               }`}
             >
               {settings.soundEnabled ? <Volume2 className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4 text-[var(--accent)]" /> : <VolumeX className="w-3.5 h-3.5 min-[390px]:w-4 min-[390px]:h-4" />}

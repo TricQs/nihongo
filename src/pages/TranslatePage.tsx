@@ -304,7 +304,7 @@ export const TranslatePage: React.FC = () => {
                 Menerjemahkan...
               </div>
             ) : errorMsg ? (
-              <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-400">
+              <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-700 dark:text-rose-400">
                 {errorMsg}
               </div>
             ) : result?.translatedText ? (
@@ -359,7 +359,7 @@ export const TranslatePage: React.FC = () => {
                         onClick={() => speakJp(japaneseOutput, 'male')}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:scale-95 transition cursor-pointer"
                       >
-                        <Volume2 className="w-3.5 h-3.5 text-sky-400" /> Pria
+                        <Volume2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" /> Pria
                       </button>
                       <button
                         type="button"
@@ -376,7 +376,7 @@ export const TranslatePage: React.FC = () => {
                     onClick={() => void handleCopy()}
                     className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? 'Disalin' : 'Salin'}
                   </button>
                 </div>
@@ -429,7 +429,7 @@ export const TranslatePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setHistory([])}
-              className="text-xs text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+              className="text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
             >
               Hapus semua
             </button>
@@ -470,7 +470,7 @@ export const TranslatePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setHistory((prev) => prev.filter((h) => h.id !== item.id))}
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-hover)] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[var(--bg-hover)] cursor-pointer"
                       title="Hapus"
                     >
                       <Trash2 className="w-4 h-4" />

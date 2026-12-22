@@ -319,7 +319,7 @@ export const HomePage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs mb-2.5">
               <span className="font-semibold text-[var(--text-primary)]">Login harian (Sen–Min)</span>
               <span className="text-[var(--text-muted)] tabular-nums">
-                Beruntun <strong className="text-amber-400">{openStreak.current}</strong> · terbaik {openStreak.best}
+                Beruntun <strong className="text-amber-700 dark:text-amber-400">{openStreak.current}</strong> · terbaik {openStreak.best}
               </span>
             </div>
             <div className="grid grid-cols-7 gap-1.5">
@@ -333,7 +333,7 @@ export const HomePage: React.FC = () => {
                     <div
                       className={`w-full max-w-[30px] aspect-square rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
                         active
-                          ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
+                          ? 'bg-amber-500/18 border-amber-500/50 text-amber-800 dark:text-amber-400'
                           : day.isFuture
                           ? 'bg-[var(--bg-canvas)]/25 border-[var(--border-subtle)]/60 text-[var(--text-muted)]/40'
                           : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
@@ -350,11 +350,11 @@ export const HomePage: React.FC = () => {
           <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs mb-2.5">
               <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)]">
-                <Target className="w-3.5 h-3.5 text-emerald-400" />
+                <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 Target tercapai
               </span>
               <span className="text-[var(--text-muted)] tabular-nums">
-                Beruntun <strong className="text-emerald-400">{targetStreak.current}</strong> · terbaik {targetStreak.best}
+                Beruntun <strong className="text-emerald-700 dark:text-emerald-400">{targetStreak.current}</strong> · terbaik {targetStreak.best}
               </span>
             </div>
             <div className="grid grid-cols-7 gap-1.5">
@@ -368,7 +368,7 @@ export const HomePage: React.FC = () => {
                     <div
                       className={`w-full max-w-[30px] aspect-square rounded-lg flex items-center justify-center text-xs font-bold border transition-transform ${
                         active
-                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
+                          ? 'bg-emerald-500/18 border-emerald-500/50 text-emerald-800 dark:text-emerald-400'
                           : day.isFuture
                           ? 'bg-[var(--bg-canvas)]/25 border-[var(--border-subtle)]/60 text-[var(--text-muted)]/40'
                           : 'bg-[var(--bg-canvas)]/50 border-[var(--border-subtle)] text-[var(--text-muted)]'
@@ -439,7 +439,7 @@ export const HomePage: React.FC = () => {
                   {autoSummary.newCount} huruf baru
                 </span>
                 {autoSummary.dueReviewCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/18 text-amber-800 dark:text-amber-400">
                     +{autoSummary.dueReviewCount} review SRS
                   </span>
                 )}
@@ -517,7 +517,7 @@ export const HomePage: React.FC = () => {
                   onClick={() => toggleOpen('katakana')}
                   className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
                 >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-sky-400 shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
                     <ChevronRight
                       className={`w-4 h-4 transition-transform duration-200 ${openSection.katakana ? 'rotate-90' : ''}`}
                     />
@@ -597,7 +597,7 @@ export const HomePage: React.FC = () => {
                           type="button"
                           onClick={() => deleteCustomGroup(cg.id)}
                           aria-label={`Hapus grup ${cg.name}`}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-hover)] ml-2 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[var(--bg-hover)] ml-2 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
