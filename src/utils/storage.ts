@@ -467,3 +467,98 @@ export function evaluateNewlyUnlockedBadges(progress: UserProgress): string[] {
 
   return newlyUnlocked;
 }
+
+export interface BadgeProgressInfo {
+  current: number;
+  target: number;
+  remaining: number;
+  unit: string;
+  pct: number;
+}
+
+const HIRA_BASIC_IDS = HIRAGANA_ITEMS.filter((i) => i.category === 'basic').map((i) => i.id);
+const HIRA_DAKUTEN_IDS = HIRAGANA_ITEMS.filter((i) => i.category === 'dakuten').map((i) => i.id);
+const HIRA_YOON_IDS = HIRAGANA_ITEMS.filter((i) => i.category === 'yoon').map((i) => i.id);
+const KATA_BASIC_IDS = KATAKANA_ITEMS.filter((i) => i.category === 'basic').map((i) => i.id);
+
+export function getBadgeProgress(badgeId: string, progress: UserProgress): BadgeProgressInfo {
+  const openStreak = computeStreaks(progress.dailyActivity, 'opened');
+  const targetStreak = computeStreaks(progress.dailyActivity, 'targetMet');
+  const doneStages = new Set<QuizStageId>(progress.completedStageIds);
+  const masteredVocab = Object.values(progress.lpk.vocabStatus).filter((v) => v === 'mastered').length;
+  const masteredKanji = (progress.lpk.kanjiMastered ?? []).length;
+
+  const make = (rawCurrent: number, target: number, unit: string): BadgeProgressInfo => {
+    const current = Math.max(0, Math.min(target, rawCurrent));
+    const remaining = Math.max(0, target - current);
+    const pct = target > 0 ? Math.round((current / target) * 100) : 0;
+    return { current, target, remaining, unit, pct };
+  };
+
+  switch (badgeId) {
+    case 'open-3':
+      return make(openStreak.best, 3, 'hari lagi');
+    case 'open-7':
+      return make(openStreak.best, 7, 'hari lagi');
+    case 'open-30':
+      return make(openStreak.best, 30, 'hari lagi');
+    case 'target-1':
+      return make(targetStreak.total, 1, 'target harian lagi');
+    case 'target-7':
+      return make(targetStreak.best, 7, 'hari target lagi');
+    case 'target-30':
+      return make(targetStreak.best, 30, 'hari target lagi');
+    case 'kana-first-row':
+      return make(countMastered(progress.kanaStats, ['あ', 'い', 'う', 'え', 'お']), 5, 'huruf lagi');
+    case 'kana-hiragana-basic':
+      return make(countMastered(progress.kanaStats, HIRA_BASIC_IDS), HIRA_BASIC_IDS.length, 'huruf lagi');
+    case 'kana-dakuten':
+      return make(countMastered(progress.kanaStats, HIRA_DAKUTEN_IDS), HIRA_DAKUTEN_IDS.length, 'huruf lagi');
+    case 'kana-yoon':
+      return make(countMastered(progress.kanaStats, HIRA_YOON_IDS), HIRA_YOON_IDS.length, 'huruf lagi');
+    case 'kana-katakana-start':
+      return make(countMastered(progress.kanaStats, ['ア', 'イ', 'ウ', 'エ', 'オ']), 5, 'huruf lagi');
+    case 'kana-katakana-basic':
+      return make(countMastered(progress.kanaStats, KATA_BASIC_IDS), KATA_BASIC_IDS.length, 'huruf lagi');
+    case 'kana-similar':
+      return make(countMastered(progress.kanaStats, ['シ', 'ツ', 'ソ', 'ン', 'ノ']), 5, 'huruf lagi');
+    case 'kana-all':
+      return make(countMastered(progress.kanaStats), ALL_KANA_ITEMS.length, 'karakter lagi');
+    case 'stage-explorer':
+      return make(progress.totalCorrectAllTime, 5, 'jawaban benar lagi');
+    case 'stage-word':
+      return make(doneStages.has(5) ? 1 : 0, 1, 'kali Tahap 5 lagi');
+    case 'stage-typist':
+      return make(doneStages.has(6) ? 1 : 0, 1, 'kali Tahap 6 lagi');
+    case 'stage-ears':
+      return make(doneStages.has(7) ? 1 : 0, 1, 'kali Tahap 7 lagi');
+    case 'stage-stroke':
+      return make(doneStages.has(8) ? 1 : 0, 1, 'kali Tahap 8 lagi');
+    case 'stage-draw':
+      return make(doneStages.has(9) ? 1 : 0, 1, 'kali Tahap 9 lagi');
+    case 'stage-perfect':
+      return make(progress.perfectStages, 1, 'tahap tanpa salah lagi');
+    case 'practice-first':
+      return make(progress.totalStagesCompleted, 1, 'tahap lagi');
+    case 'practice-all-stages':
+      return make(doneStages.size, 9, 'tahap berbeda lagi');
+    case 'practice-100-stages':
+      return make(progress.totalStagesCompleted, 100, 'tahap lagi');
+    case 'practice-1000-correct':
+      return make(progress.totalCorrectAllTime, 1000, 'jawaban benar lagi');
+    case 'lpk-vocab-50':
+      return make(masteredVocab, 50, 'kosakata lagi');
+    case 'lpk-grammar-5':
+      return make(progress.lpk.grammarCompleted.length, 5, 'bab lagi');
+    case 'lpk-sentence-10':
+      return make(progress.lpk.sentenceSolved.length, 10, 'kalimat lagi');
+    case 'lpk-nikki-1':
+      return make(progress.lpk.nikkiEntries.length, 1, 'catatan Nikki lagi');
+    case 'lpk-kanji-10':
+      return make(masteredKanji, 10, 'Kanji lagi');
+    case 'lpk-kanji-50':
+      return make(masteredKanji, 50, 'Kanji lagi');
+    default:
+      return make(0, 1, 'langkah lagi');
+  }
+}

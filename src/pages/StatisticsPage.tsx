@@ -8,6 +8,7 @@ import { BadgeDef } from '../types';
 import {
   computeStreaks,
   countMastered,
+  getBadgeProgress,
   getDateKey,
   getKanaProgressPercent,
   getMasteryStatus,
@@ -19,6 +20,7 @@ export const StatisticsPage: React.FC = () => {
   const { progress, settings, startQuiz, openKanaModal } = useApp();
   const [chartTab, setChartTab] = useState<'graph' | 'bars'>('graph');
   const [koleksiTab, setKoleksiTab] = useState<'hiragana' | 'katakana'>('hiragana');
+  const [expandedBadgeId, setExpandedBadgeId] = useState<string | null>(null);
 
   const openStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
   const targetStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
@@ -504,10 +506,15 @@ export const StatisticsPage: React.FC = () => {
 
       {/* 5. Lencana */}
       <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">Lencana</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Lencana</h2>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Ketuk lencana yang belum terbuka untuk melihat sisa progresnya.
+            </p>
           </div>
           <span className="text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
             {Object.keys(progress.unlockedBadges).length} / {BADGES.length} terbuka
@@ -522,34 +529,82 @@ export const StatisticsPage: React.FC = () => {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {BADGE_CATEGORY_LABELS[cat]}
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 items-start">
                   {list.map((b) => {
                     const unlocked = !!progress.unlockedBadges[b.id];
+                    if (unlocked) {
+                      return (
+                        <div
+                          key={b.id}
+                          className="flex items-center gap-3 p-3 rounded-xl border transition-colors bg-amber-500/12 dark:bg-amber-500/10 border-amber-500/40 dark:border-amber-500/35"
+                        >
+                          <div className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 bg-amber-500/18 border-amber-500/35 text-amber-700 dark:text-amber-300">
+                            <BadgeEmblem badgeId={b.id} size={20} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-[var(--text-primary)] truncate" title={b.name}>
+                              {b.name}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)] leading-snug">{b.description}</div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const isExpanded = expandedBadgeId === b.id;
+                    const bp = getBadgeProgress(b.id, progress);
+
                     return (
-                      <div
+                      <button
                         key={b.id}
-                        className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
-                          unlocked
-                            ? 'bg-amber-500/12 dark:bg-amber-500/10 border-amber-500/40 dark:border-amber-500/35'
-                            : 'bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] opacity-75 dark:opacity-55'
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => setExpandedBadgeId((cur) => (cur === b.id ? null : b.id))}
+                        className={`w-full text-left p-3 rounded-xl border transition-[border-color,background-color,opacity] duration-200 cursor-pointer ${
+                          isExpanded
+                            ? 'bg-[var(--bg-elevated)]/75 border-[var(--accent-border)] opacity-100'
+                            : 'bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] opacity-75 dark:opacity-55 hover:opacity-100 hover:border-[var(--border-strong)]'
                         }`}
                       >
-                        <div
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-                            unlocked
-                              ? 'bg-amber-500/18 border-amber-500/35 text-amber-700 dark:text-amber-300'
-                              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                          }`}
-                        >
-                          <BadgeEmblem badgeId={b.id} size={20} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold text-[var(--text-primary)] truncate" title={b.name}>
-                            {b.name}
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                              isExpanded
+                                ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/70 text-[var(--accent)]'
+                                : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                            }`}
+                          >
+                            <BadgeEmblem badgeId={b.id} size={20} />
                           </div>
-                          <div className="text-[11px] text-[var(--text-muted)] leading-snug">{b.description}</div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-bold text-[var(--text-primary)] truncate" title={b.name}>
+                              {b.name}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)] leading-snug">{b.description}</div>
+                          </div>
                         </div>
-                      </div>
+
+                        <div className="accordion-content" data-open={isExpanded}>
+                          <div className="accordion-inner">
+                            <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
+                                <span className="font-bold text-[var(--text-primary)]">
+                                  {bp.current.toLocaleString('id-ID')} / {bp.target.toLocaleString('id-ID')}
+                                </span>
+                                <span className="text-[var(--accent)] font-semibold">
+                                  {bp.remaining.toLocaleString('id-ID')} {bp.unit} akan selesai
+                                </span>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-[var(--bg-canvas)] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-[width] duration-300 ease-out"
+                                  style={{ width: `${bp.pct}%`, backgroundColor: 'var(--accent)' }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </button>
                     );
                   })}
                 </div>
