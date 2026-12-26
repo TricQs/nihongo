@@ -5,7 +5,17 @@ let audioCtx: AudioContext | null = null;
 let activePlayToken = 0;
 let activeHtmlAudio: HTMLAudioElement | null = null;
 let cancelActiveAudio: (() => void) | null = null;
-const ttsAudioUrlCache = new Map<string, string>();
+let lastAudioActiveAt = 0;
+let keepAliveOsc: OscillatorNode | null = null;
+let keepAliveTimer: number | null = null;
+
+interface CachedTtsClip {
+  raw: ArrayBuffer;
+  buffer?: AudioBuffer;
+  blobUrl?: string;
+}
+
+const ttsClipCache = new Map<string, CachedTtsClip>();
 let defaultFemaleVoiceName = '';
 let defaultMaleVoiceName = '';
 
@@ -162,7 +172,7 @@ export function getVoiceCapabilities(): {
   };
 }
 
-// Pure kana syllable mapping so single characters never get misread as grammatical particles
+// Pure kana syllable mapping so single characters never get misread as weak grammatical particles
 const SINGLE_KANA_TTS_MAP: Record<string, string> = {
   'は': 'ハ',
   'へ': 'ヘ',
@@ -175,10 +185,34 @@ const SINGLE_KANA_TTS_MAP: Record<string, string> = {
   'ー': 'アー',
 };
 
+function hiraganaToKatakana(str: string): string {
+  let out = '';
+  for (const ch of str) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x3041 && code <= 0x3096) {
+      out += String.fromCharCode(code + 0x60);
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function prepareJapaneseForTts(text: string, isSingleKana: boolean): string {
   const trimmed = text.trim();
-  if (isSingleKana && SINGLE_KANA_TTS_MAP[trimmed]) {
-    return SINGLE_KANA_TTS_MAP[trimmed];
+  const units = Array.from(trimmed);
+  const treatAsSingleKana =
+    isSingleKana ||
+    (units.length === 1 && /[\u3041-\u3096\u30A1-\u30FAー]/.test(trimmed)) ||
+    (units.length === 2 && /^[\u3041-\u3096][ゃゅょぁぃぅぇぉ]$/.test(trimmed));
+
+  if (treatAsSingleKana) {
+    if (SINGLE_KANA_TTS_MAP[trimmed]) {
+      return SINGLE_KANA_TTS_MAP[trimmed];
+    }
+    // Converting standalone Hiragana syllables (e.g. で/と/が/に/の) to Katakana guarantees
+    // crisp full-stress standalone pronunciation instead of weak unstressed particle reading.
+    return hiraganaToKatakana(trimmed);
   }
   // Remove artificial learner spaces inside Japanese sentences so pitch accent & rhythm flow naturally!
   return trimmed.replace(/[ \u3000]+/g, '');
@@ -225,9 +259,97 @@ function canUseCachedTtsProxy(speakText: string): boolean {
 }
 
 /**
+ * Wakes up idle Windows WASAPI / Realtek / Bluetooth A2DP audio output with an inaudible
+ * (-62 dB) carrier pulse BEFORE speech sample 0 begins, preventing clipped opening consonants
+ * (e.g. "de" sounding like "-e"). Also holds output warm briefly for rapid back-to-back clicks.
+ */
+async function ensureAudioHardwareAwake(): Promise<{ ctx: AudioContext | null; leadInSec: number }> {
+  const ctx = getAudioContext();
+  if (!ctx) return { ctx: null, leadInSec: 0 };
+
+  if (ctx.state === 'suspended') {
+    await Promise.race([
+      ctx.resume().catch(() => undefined),
+      new Promise<void>((r) => window.setTimeout(r, 140)),
+    ]);
+  }
+  if (ctx.state !== 'running') return { ctx: null, leadInSec: 0 };
+
+  const wasIdle = Date.now() - lastAudioActiveAt > 1200;
+  const leadInSec = wasIdle ? 0.19 : 0.045;
+
+  // Keep an inaudible ultra-quiet carrier running during lead-in & for 3s afterward so DAC/BT stays unmuted
+  if (keepAliveTimer !== null) {
+    window.clearTimeout(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+  if (!keepAliveOsc) {
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(180, ctx.currentTime);
+      gain.gain.setValueAtTime(0.0008, ctx.currentTime); // ~ -62 dB: completely inaudible, keeps DAC/BT awake
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      keepAliveOsc = osc;
+    } catch {
+      keepAliveOsc = null;
+    }
+  }
+
+  lastAudioActiveAt = Date.now();
+  return { ctx, leadInSec };
+}
+
+function scheduleKeepAliveRelease(extraMs = 3000): void {
+  lastAudioActiveAt = Date.now();
+  if (keepAliveTimer !== null) window.clearTimeout(keepAliveTimer);
+  keepAliveTimer = window.setTimeout(() => {
+    keepAliveTimer = null;
+    if (keepAliveOsc) {
+      try {
+        keepAliveOsc.stop();
+        keepAliveOsc.disconnect();
+      } catch {
+        // ignore
+      }
+      keepAliveOsc = null;
+    }
+  }, extraMs);
+}
+
+async function fetchTtsClip(speakText: string): Promise<CachedTtsClip | null> {
+  const existing = ttsClipCache.get(speakText);
+  if (existing) return existing;
+
+  const endpoint = `/api/tts?q=${encodeURIComponent(speakText)}`;
+  const res = await fetch(endpoint);
+  if (!res.ok) return null;
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('audio')) return null;
+  const raw = await res.arrayBuffer();
+  if (raw.byteLength < 200) return null;
+
+  const clip: CachedTtsClip = { raw };
+  // Cap cache size to 80 clips to stay ultra-light on memory
+  if (ttsClipCache.size >= 80) {
+    const oldestKey = ttsClipCache.keys().next().value;
+    if (oldestKey) {
+      const oldClip = ttsClipCache.get(oldestKey);
+      if (oldClip?.blobUrl) URL.revokeObjectURL(oldClip.blobUrl);
+      ttsClipCache.delete(oldestKey);
+    }
+  }
+  ttsClipCache.set(speakText, clip);
+  return clip;
+}
+
+/**
  * Lightweight cached audio player via same-origin Cloudflare Pages Function (/api/tts).
- * Delivers consistent native Japanese audio across all desktop & mobile browsers (including
- * Chromium forks where cloud SpeechSynthesis voices fail silently).
+ * Decodes MP3 via Web Audio API with automatic hardware wake-up pre-roll so short kana plosives
+ * (de, te, ka, ta, pa) never lose their initial consonant on Bluetooth/Windows audio drivers.
  */
 async function tryPlayCachedJapaneseAudio(
   speakText: string,
@@ -238,36 +360,93 @@ async function tryPlayCachedJapaneseAudio(
   if (!canUseCachedTtsProxy(speakText)) return false;
 
   try {
-    let audioUrl = ttsAudioUrlCache.get(speakText);
-    if (!audioUrl) {
-      const endpoint = `/api/tts?q=${encodeURIComponent(speakText)}`;
-      const res = await fetch(endpoint);
-      if (!res.ok) return false;
-      const contentType = res.headers.get('content-type') ?? '';
-      if (!contentType.includes('audio')) return false;
-      const blob = await res.blob();
-      if (blob.size < 200) return false;
-      audioUrl = URL.createObjectURL(blob);
-      // Cap cache size to 80 clips to stay ultra-light on memory
-      if (ttsAudioUrlCache.size >= 80) {
-        const oldestKey = ttsAudioUrlCache.keys().next().value;
-        if (oldestKey) {
-          const oldUrl = ttsAudioUrlCache.get(oldestKey);
-          if (oldUrl) URL.revokeObjectURL(oldUrl);
-          ttsAudioUrlCache.delete(oldestKey);
-        }
-      }
-      ttsAudioUrlCache.set(speakText, audioUrl);
-    }
-
+    // Wake hardware in parallel with fetching/looking up the cached clip
+    const [wake, clip] = await Promise.all([
+      ensureAudioHardwareAwake(),
+      fetchTtsClip(speakText),
+    ]);
+    if (!clip) return false;
     if (token !== activePlayToken) return true;
 
+    const clampedRate = Math.min(1.3, Math.max(0.65, rate));
+    const usePitchPreservingHtmlAudio = gender === 'female' && Math.abs(clampedRate - 1.0) >= 0.06;
+
+    // Path 1 (Default): Sample-accurate Web Audio API AudioBufferSourceNode with pre-roll wake-up
+    if (wake.ctx && !usePitchPreservingHtmlAudio) {
+      try {
+        if (!clip.buffer) {
+          clip.buffer = await wake.ctx.decodeAudioData(clip.raw.slice(0));
+        }
+        if (token !== activePlayToken) return true;
+
+        const ctx = wake.ctx;
+        const decoded = clip.buffer;
+        const playbackRate =
+          gender === 'male'
+            ? Math.max(0.76, Math.min(0.94, clampedRate * 0.87))
+            : 1.0;
+
+        return await new Promise<boolean>((resolve) => {
+          const source = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          source.buffer = decoded;
+          source.playbackRate.value = playbackRate;
+
+          const startAt = ctx.currentTime + wake.leadInSec;
+          // Soft 4ms anti-pop envelope at exact clip start
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.linearRampToValueAtTime(1.0, startAt + 0.004);
+
+          source.connect(gain);
+          gain.connect(ctx.destination);
+
+          let doneFlag = false;
+          const expectedMs = Math.ceil((decoded.duration / playbackRate + wake.leadInSec) * 1000);
+          const safetyTimer = window.setTimeout(() => finish(true), expectedMs + 1500);
+
+          const finish = (ok: boolean) => {
+            if (doneFlag) return;
+            doneFlag = true;
+            window.clearTimeout(safetyTimer);
+            if (cancelActiveAudio === abort) cancelActiveAudio = null;
+            scheduleKeepAliveRelease(3000);
+            resolve(ok);
+          };
+
+          const abort = () => {
+            try {
+              source.stop();
+              source.disconnect();
+              gain.disconnect();
+            } catch {
+              // ignore
+            }
+            finish(true);
+          };
+
+          cancelActiveAudio = abort;
+          source.onended = () => finish(true);
+          source.start(startAt);
+        });
+      } catch {
+        // Fall through cleanly to HTMLAudioElement if decodeAudioData fails
+      }
+    }
+
+    // Path 2: Pitch-preserving slow/fast female speed (e.g. Stage 7 0.65x) or AudioContext fallback
+    if (wake.leadInSec > 0) {
+      await new Promise<void>((r) => window.setTimeout(r, Math.round(wake.leadInSec * 1000)));
+      if (token !== activePlayToken) return true;
+    }
+
+    if (!clip.blobUrl) {
+      clip.blobUrl = URL.createObjectURL(new Blob([clip.raw], { type: 'audio/mpeg' }));
+    }
+
     return await new Promise<boolean>((resolve) => {
-      const audio = new Audio(audioUrl);
+      const audio = new Audio(clip.blobUrl);
       activeHtmlAudio = audio;
-      const clampedRate = Math.min(1.3, Math.max(0.65, rate));
       if (gender === 'male') {
-        // Lower vocal formant subtly without sounding robotic
         const mediaEl = audio as HTMLAudioElement & {
           preservesPitch?: boolean;
           webkitPreservesPitch?: boolean;
@@ -289,6 +468,7 @@ async function tryPlayCachedJapaneseAudio(
         window.clearTimeout(safetyTimer);
         if (activeHtmlAudio === audio) activeHtmlAudio = null;
         if (cancelActiveAudio === abort) cancelActiveAudio = null;
+        scheduleKeepAliveRelease(3000);
         resolve(ok);
       };
 
@@ -312,7 +492,7 @@ async function tryPlayCachedJapaneseAudio(
   }
 }
 
-function speakWithSpeechSynthesis(
+async function speakWithSpeechSynthesis(
   speakText: string,
   gender: 'female' | 'male',
   rate: number,
@@ -321,8 +501,13 @@ function speakWithSpeechSynthesis(
   allowFallbackOnSilence: boolean
 ): Promise<boolean> {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return Promise.resolve(false);
+    return false;
   }
+
+  // Wake audio output briefly before OS speechSynthesis speaks to prevent clipped opening syllables
+  const wake = await ensureAudioHardwareAwake();
+  if (token !== activePlayToken) return true;
+  const preDelayMs = Math.max(25, Math.round(wake.leadInSec * 700));
 
   return new Promise<boolean>((resolve) => {
     try {
@@ -364,6 +549,7 @@ function speakWithSpeechSynthesis(
         window.clearTimeout(fallbackTimer);
         if (startWatchdog !== null) window.clearTimeout(startWatchdog);
         if (cancelActiveAudio === abort) cancelActiveAudio = null;
+        scheduleKeepAliveRelease(3000);
         resolve(ok);
       };
 
@@ -392,7 +578,6 @@ function speakWithSpeechSynthesis(
         done(false);
       };
 
-      // Tiny micro-delay after cancel() prevents Chrome from occasionally swallowing speech
       window.setTimeout(() => {
         if (token !== activePlayToken) {
           done(true);
@@ -411,7 +596,7 @@ function speakWithSpeechSynthesis(
             }
           }, 750);
         }
-      }, 25);
+      }, preDelayMs);
     } catch {
       resolve(false);
     }
@@ -506,6 +691,7 @@ export function playSfx(
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
+  lastAudioActiveAt = Date.now();
 
   const now = ctx.currentTime;
 
