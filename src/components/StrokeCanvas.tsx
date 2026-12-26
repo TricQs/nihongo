@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, RotateCcw } from 'lucide-react';
 import {
   getKanaRenderStrokes,
@@ -32,11 +32,17 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
   const [completedCount, setCompletedCount] = useState(0);
   const [drawingPts, setDrawingPts] = useState<Point2D[]>([]);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const [errorPath, setErrorPath] = useState<Point2D[] | null>(null);
   const [feedbackHint, setFeedbackHint] = useState<string | null>(null);
   const [peeking, setPeeking] = useState(false);
   const [hadMistake, setHadMistake] = useState(false);
   const finishedRef = useRef(false);
+  const isDrawingRef = useRef(false);
+  const isCancellingRef = useRef(false);
+  const activePointerIdRef = useRef<number | null>(null);
+  const cancelTimerRef = useRef<number | null>(null);
 
   // Pre-sample target stroke points in 109x109 viewBox coordinates
   const sampledTargets = useMemo(() => {
@@ -48,12 +54,77 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
     setCompletedCount(0);
     setDrawingPts([]);
     setIsDrawing(false);
+    setIsCancelling(false);
+    setCancelNotice(null);
     setErrorPath(null);
     setFeedbackHint(null);
     setPeeking(false);
     setHadMistake(false);
     finishedRef.current = false;
+    isDrawingRef.current = false;
+    isCancellingRef.current = false;
+    activePointerIdRef.current = null;
   }, [kana, mode]);
+
+  const cancelActiveStroke = useCallback((showNotice = true) => {
+    const capturedId = activePointerIdRef.current;
+    if (capturedId !== null && svgRef.current) {
+      try {
+        if (svgRef.current.hasPointerCapture(capturedId)) {
+          svgRef.current.releasePointerCapture(capturedId);
+        }
+      } catch {
+        // ignore release errors if pointer already ended
+      }
+    }
+    activePointerIdRef.current = null;
+    isDrawingRef.current = false;
+    isCancellingRef.current = false;
+    setIsDrawing(false);
+    setIsCancelling(false);
+    setDrawingPts([]);
+    setFeedbackHint(null);
+
+    if (showNotice) {
+      setCancelNotice('Goresan dibatalkan (tidak dihitung salah)');
+      if (cancelTimerRef.current !== null) window.clearTimeout(cancelTimerRef.current);
+      cancelTimerRef.current = window.setTimeout(() => {
+        setCancelNotice(null);
+        cancelTimerRef.current = null;
+      }, 1500);
+    }
+  }, []);
+
+  // Support Esc key (laptop/keyboard) and second-finger touch anywhere on screen (phone/tablet)
+  useEffect(() => {
+    if (!isDrawing) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cancelActiveStroke(true);
+      }
+    };
+
+    const onWindowTouchStart = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        cancelActiveStroke(true);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('touchstart', onWindowTouchStart, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('touchstart', onWindowTouchStart);
+    };
+  }, [cancelActiveStroke, isDrawing]);
+
+  useEffect(() => {
+    return () => {
+      if (cancelTimerRef.current !== null) window.clearTimeout(cancelTimerRef.current);
+    };
+  }, []);
 
   const activeTarget = sampledTargets[completedCount] ?? null;
   const arrow = useMemo(
@@ -74,19 +145,57 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (finishedRef.current || completedCount >= strokes.length) return;
+
+    // Right-click cancels active stroke cleanly
+    if (e.button === 2) {
+      e.preventDefault();
+      if (isDrawingRef.current) cancelActiveStroke(true);
+      return;
+    }
+
+    // Second finger touching canvas while drawing cancels cleanly
+    if (isDrawingRef.current && activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) {
+      cancelActiveStroke(true);
+      return;
+    }
+
+    // Ignore non-primary mouse buttons (middle/back/forward)
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
     e.currentTarget.setPointerCapture(e.pointerId);
     const pt = clientToSvgPoint(e.clientX, e.clientY);
     if (!pt) return;
+    activePointerIdRef.current = e.pointerId;
+    isDrawingRef.current = true;
+    isCancellingRef.current = false;
     setErrorPath(null);
     setFeedbackHint(null);
+    setCancelNotice(null);
+    setIsCancelling(false);
     setIsDrawing(true);
     setDrawingPts([pt]);
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!isDrawing) return;
+    if (!isDrawingRef.current || e.pointerId !== activePointerIdRef.current) return;
+
+    // On mouse: pressing right-click while holding left-click fires pointermove with bitmask 2
+    if (e.pointerType === 'mouse' && (e.buttons & 2) !== 0) {
+      cancelActiveStroke(true);
+      return;
+    }
+
     const pt = clientToSvgPoint(e.clientX, e.clientY);
     if (!pt) return;
+
+    // Universal cancel gesture (mouse, trackpad, touch): drag clearly outside the canvas border
+    const outsideCancelZone = pt.x < -7 || pt.x > 116 || pt.y < -7 || pt.y > 116;
+    if (outsideCancelZone !== isCancellingRef.current) {
+      isCancellingRef.current = outsideCancelZone;
+      setIsCancelling(outsideCancelZone);
+    }
+    if (outsideCancelZone) return;
+
     setDrawingPts((prev) => {
       const last = prev[prev.length - 1];
       if (last && Math.hypot(pt.x - last.x, pt.y - last.y) < 1.2) return prev;
@@ -94,9 +203,19 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
     });
   };
 
-  const handlePointerUp = () => {
-    if (!isDrawing) return;
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!isDrawingRef.current || e.pointerId !== activePointerIdRef.current) return;
+
+    if (isCancellingRef.current) {
+      cancelActiveStroke(true);
+      return;
+    }
+
+    activePointerIdRef.current = null;
+    isDrawingRef.current = false;
+    isCancellingRef.current = false;
     setIsDrawing(false);
+    setIsCancelling(false);
 
     if (!activeTarget || drawingPts.length < 2) {
       setDrawingPts([]);
@@ -155,12 +274,23 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
   return (
     <div className="flex flex-col items-center gap-3 w-full">
       <div
-        className="relative rounded-2xl border border-[var(--border-strong)] select-none overflow-hidden shadow-inner w-full aspect-square"
+        className={`relative rounded-2xl border select-none overflow-hidden shadow-inner w-full aspect-square transition-colors ${
+          isCancelling
+            ? 'border-amber-500/80 ring-2 ring-amber-500/25'
+            : 'border-[var(--border-strong)]'
+        }`}
         style={{
           maxWidth: size,
           backgroundColor: 'var(--stroke-canvas-bg)',
         }}
       >
+        {isCancelling && (
+          <div className="pointer-events-none absolute top-2.5 inset-x-0 z-10 flex justify-center animate-pop-in">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/90 text-slate-950 shadow-sm">
+              Lepas untuk batalkan goresan
+            </span>
+          </div>
+        )}
         <svg
           ref={svgRef}
           viewBox="0 0 109 109"
@@ -168,7 +298,13 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          onPointerCancel={() => {
+            if (isDrawingRef.current) cancelActiveStroke(false);
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (isDrawingRef.current) cancelActiveStroke(true);
+          }}
         >
           {/* Dashed center crosshairs */}
           <line x1="54.5" y1="2" x2="54.5" y2="107" stroke="rgba(148,163,184,0.22)" strokeWidth="0.9" strokeDasharray="2.2 2.2" />
@@ -243,10 +379,11 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
             <polyline
               points={polylineStr(drawingPts)}
               fill="none"
-              stroke="#38bdf8"
+              stroke={isCancelling ? 'rgba(148,163,184,0.75)' : '#38bdf8'}
               strokeWidth="5"
               strokeLinecap="round"
               strokeLinejoin="round"
+              strokeDasharray={isCancelling ? '4 4' : undefined}
             />
           )}
         </svg>
@@ -297,8 +434,15 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
         )}
       </div>
 
-      {feedbackHint && (
+      {feedbackHint ? (
         <p className="text-xs text-rose-700 dark:text-rose-400 font-medium text-center animate-pop-in">{feedbackHint}</p>
+      ) : cancelNotice ? (
+        <p className="text-xs text-[var(--text-secondary)] font-medium text-center animate-pop-in">{cancelNotice}</p>
+      ) : (
+        <p className="text-[11px] text-[var(--text-muted)] text-center leading-relaxed">
+          <span className="hidden sm:inline">Batal goresan: geser keluar kotak, klik kanan, atau tekan Esc</span>
+          <span className="sm:hidden">Batal goresan: geser keluar kotak atau sentuh 2 jari</span>
+        </p>
       )}
     </div>
   );
