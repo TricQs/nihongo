@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Lightbulb, Play, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { GRAMMAR_CHAPTERS } from '../data/lpkData';
+import { GRAMMAR_CHAPTERS } from '../data/curriculumData';
 import { playSfx, speakJapanese } from '../utils/audio';
 
 export const GrammarPage: React.FC = () => {
@@ -14,7 +14,7 @@ export const GrammarPage: React.FC = () => {
     [chapterId]
   );
 
-  const isCompleted = progress.lpk.grammarCompleted.includes(chapter.id);
+  const isCompleted = progress.curriculum.grammarCompleted.includes(chapter.id);
 
   const speak = (jp: string) => {
     speakJapanese(jp, {
@@ -36,7 +36,7 @@ export const GrammarPage: React.FC = () => {
       {/* Chapter selector */}
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {GRAMMAR_CHAPTERS.map((c) => {
-          const done = progress.lpk.grammarCompleted.includes(c.id);
+          const done = progress.curriculum.grammarCompleted.includes(c.id);
           const active = c.id === chapterId;
           return (
             <button
@@ -94,11 +94,11 @@ export const GrammarPage: React.FC = () => {
                 <p className="text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">{p.explanation}</p>
               </div>
 
-              {p.lpkTip && (
+              {p.studyTip && (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/12 dark:bg-amber-500/10 border border-amber-500/35 dark:border-amber-500/25 text-xs text-amber-900 dark:text-amber-300">
                   <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Tips Penting:</strong> {p.lpkTip}
+                    <strong>Tips Penting:</strong> {p.studyTip}
                   </span>
                 </div>
               )}
@@ -111,7 +111,7 @@ export const GrammarPage: React.FC = () => {
                   >
                     <div className="min-w-0">
                       <div lang="ja" className="font-jp text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{ex.jp}</div>
-                      {settings.showRomajiInLpk && (
+                      {settings.showRomajiInCurriculum && (
                         <div className="text-xs text-[var(--accent)] mt-0.5">{ex.romaji}</div>
                       )}
                       <div className="text-xs text-[var(--text-secondary)] mt-0.5">{ex.id}</div>
@@ -155,7 +155,7 @@ export const GrammarPage: React.FC = () => {
                       </span>
                       {d.promptAfter}
                     </div>
-                    {settings.showRomajiInLpk && (
+                    {settings.showRomajiInCurriculum && (
                       <div className="text-xs text-[var(--text-muted)] mt-0.5">{d.romajiHint}</div>
                     )}
                     <div className="text-xs text-[var(--text-secondary)] mt-1">Arti: {d.meaning}</div>

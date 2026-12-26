@@ -408,8 +408,8 @@ export const SettingsPage: React.FC = () => {
           {toggleRow(
             'Tampilkan Romaji pada modul Materi N5',
             'Matikan untuk melatih membaca Hiragana & Katakana murni.',
-            settings.showRomajiInLpk,
-            (v) => updateSettings({ showRomajiInLpk: v })
+            settings.showRomajiInCurriculum,
+            (v) => updateSettings({ showRomajiInCurriculum: v })
           )}
         </div>
 

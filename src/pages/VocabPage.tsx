@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { CompletionCrestIcon } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
-import { VOCAB_CHAPTERS, VocabItem } from '../data/lpkData';
+import { VOCAB_CHAPTERS, VocabItem } from '../data/curriculumData';
 import { playSfx, speakJapanese } from '../utils/audio';
 
 type VocabTab = 'list' | 'flashcard' | 'quiz';
@@ -48,7 +48,7 @@ export const VocabPage: React.FC = () => {
   );
 
   const masteredInChapter = chapter.words.filter(
-    (w) => progress.lpk.vocabStatus[w.id] === 'mastered'
+    (w) => progress.curriculum.vocabStatus[w.id] === 'mastered'
   ).length;
 
   const speakWord = (text: string) => {
@@ -128,18 +128,18 @@ export const VocabPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => updateSettings({ showRomajiInLpk: !settings.showRomajiInLpk })}
+          onClick={() => updateSettings({ showRomajiInCurriculum: !settings.showRomajiInCurriculum })}
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] self-start cursor-pointer"
         >
-          {settings.showRomajiInLpk ? <Eye className="w-4 h-4 text-[var(--accent)]" /> : <EyeOff className="w-4 h-4 text-[var(--text-muted)]" />}
-          Romaji: {settings.showRomajiInLpk ? 'Tampil' : 'Sembunyi (Latih Kana)'}
+          {settings.showRomajiInCurriculum ? <Eye className="w-4 h-4 text-[var(--accent)]" /> : <EyeOff className="w-4 h-4 text-[var(--text-muted)]" />}
+          Romaji: {settings.showRomajiInCurriculum ? 'Tampil' : 'Sembunyi (Latih Kana)'}
         </button>
       </div>
 
       {/* Chapter selector horizontal pills */}
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {VOCAB_CHAPTERS.map((c) => {
-          const done = c.words.filter((w) => progress.lpk.vocabStatus[w.id] === 'mastered').length;
+          const done = c.words.filter((w) => progress.curriculum.vocabStatus[w.id] === 'mastered').length;
           const active = c.id === chapterId;
           return (
             <button
@@ -223,7 +223,7 @@ export const VocabPage: React.FC = () => {
         {tab === 'list' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
             {chapter.words.map((w) => {
-              const st = progress.lpk.vocabStatus[w.id] ?? 'new';
+              const st = progress.curriculum.vocabStatus[w.id] ?? 'new';
               return (
                 <div
                   key={w.id}
@@ -241,7 +241,7 @@ export const VocabPage: React.FC = () => {
                           {w.pos}
                         </span>
                       </div>
-                      {settings.showRomajiInLpk && (
+                      {settings.showRomajiInCurriculum && (
                         <div className="text-xs text-[var(--accent)] font-medium">{w.romaji}</div>
                       )}
                       <div className="text-sm text-[var(--text-secondary)] mt-0.5">{w.meaning}</div>
@@ -446,7 +446,7 @@ export const VocabPage: React.FC = () => {
                       <div className="font-jp text-4xl font-bold text-[var(--text-primary)]">
                         {currentQuizWord.kana}
                       </div>
-                      {settings.showRomajiInLpk && (
+                      {settings.showRomajiInCurriculum && (
                         <div className="text-sm text-[var(--text-muted)] mt-1">{currentQuizWord.romaji}</div>
                       )}
                     </div>
@@ -468,7 +468,7 @@ export const VocabPage: React.FC = () => {
                       {quizMode === 'id-to-jp' ? (
                         <div>
                           <div className="font-jp text-xl font-bold text-[var(--text-primary)]">{opt.kana}</div>
-                          {settings.showRomajiInLpk && (
+                          {settings.showRomajiInCurriculum && (
                             <div className="text-xs text-[var(--text-muted)]">{opt.romaji}</div>
                           )}
                         </div>

@@ -22,7 +22,7 @@ import {
   NIKKI_PROMPTS,
   NIKKI_QUICK_PHRASES,
   SENTENCE_BUILDERS,
-} from '../data/lpkData';
+} from '../data/curriculumData';
 import { getVoiceCapabilities, playSfx, speakJapanese, speakJapaneseAsync, stopSpeaking } from '../utils/audio';
 import { convertRomajiToKana } from '../utils/romajiToKana';
 import { getDateKey } from '../utils/storage';
@@ -218,12 +218,43 @@ export const PracticePage: React.FC = () => {
     void speakKaiwaLine(line, idx);
   };
 
-  // --- Nikki (Daily Journal) state ---
-  const [nikkiTitle, setNikkiTitle] = useState('');
-  const [nikkiJp, setNikkiJp] = useState('');
-  const [nikkiTranslation, setNikkiTranslation] = useState('');
+  // --- Nikki (Daily Journal) state with automatic draft persistence ---
+  const NIKKI_DRAFT_KEY = 'nihongo_desu_nikki_draft_v1';
+  const loadNikkiDraft = (): { title: string; jp: string; translation: string } => {
+    try {
+      const raw = localStorage.getItem(NIKKI_DRAFT_KEY);
+      if (!raw) return { title: '', jp: '', translation: '' };
+      const parsed = JSON.parse(raw) as { title?: string; jp?: string; translation?: string };
+      return {
+        title: parsed.title ?? '',
+        jp: parsed.jp ?? '',
+        translation: parsed.translation ?? '',
+      };
+    } catch {
+      return { title: '', jp: '', translation: '' };
+    }
+  };
+  const initialDraft = useMemo(() => loadNikkiDraft(), []);
+  const [nikkiTitle, setNikkiTitle] = useState(initialDraft.title);
+  const [nikkiJp, setNikkiJp] = useState(initialDraft.jp);
+  const [nikkiTranslation, setNikkiTranslation] = useState(initialDraft.translation);
   const [imeMode, setImeMode] = useState<'hiragana' | 'katakana' | 'off'>('hiragana');
   const [nikkiSavedMsg, setNikkiSavedMsg] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!nikkiTitle && !nikkiJp && !nikkiTranslation) {
+        localStorage.removeItem(NIKKI_DRAFT_KEY);
+      } else {
+        localStorage.setItem(
+          NIKKI_DRAFT_KEY,
+          JSON.stringify({ title: nikkiTitle, jp: nikkiJp, translation: nikkiTranslation })
+        );
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [nikkiTitle, nikkiJp, nikkiTranslation]);
 
   const handleNikkiJpChange = (val: string) => {
     if (imeMode === 'off') {
@@ -245,6 +276,11 @@ export const PracticePage: React.FC = () => {
     setNikkiTitle('');
     setNikkiJp('');
     setNikkiTranslation('');
+    try {
+      localStorage.removeItem(NIKKI_DRAFT_KEY);
+    } catch {
+      // ignore
+    }
     setNikkiSavedMsg(true);
     playSfx('correct', settings.sfxEnabled);
     window.setTimeout(() => setNikkiSavedMsg(false), 3000);
@@ -325,7 +361,7 @@ export const PracticePage: React.FC = () => {
             </div>
 
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-400">
-              {progress.lpk.sentenceSolved.length}/{SENTENCE_BUILDERS.length} selesai
+              {progress.curriculum.sentenceSolved.length}/{SENTENCE_BUILDERS.length} selesai
             </span>
           </div>
 
@@ -459,7 +495,7 @@ export const PracticePage: React.FC = () => {
           {/* Quick problem number pills */}
           <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
             {SENTENCE_BUILDERS.map((item, idx) => {
-              const solved = progress.lpk.sentenceSolved.includes(item.id);
+              const solved = progress.curriculum.sentenceSolved.includes(item.id);
               const active = idx === sbIdx;
               return (
                 <button
@@ -487,7 +523,7 @@ export const PracticePage: React.FC = () => {
         <div className="space-y-4">
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {KAIWA_SCENARIOS.map((k) => {
-              const done = progress.lpk.kaiwaCompleted.includes(k.id);
+              const done = progress.curriculum.kaiwaCompleted.includes(k.id);
               const active = k.id === kaiwaId;
               return (
                 <button
@@ -680,7 +716,7 @@ export const PracticePage: React.FC = () => {
                           <div lang="ja" className="font-jp text-base font-bold text-[var(--text-primary)] leading-relaxed [overflow-wrap:anywhere]">
                             {line.jp}
                           </div>
-                          {settings.showRomajiInLpk && (
+                          {settings.showRomajiInCurriculum && (
                             <div className="text-xs text-[var(--accent)] font-medium [overflow-wrap:anywhere]">{line.romaji}</div>
                           )}
                           <div className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">{line.id}</div>
@@ -710,13 +746,13 @@ export const PracticePage: React.FC = () => {
                 type="button"
                 onClick={() => toggleKaiwaCompleted(activeKaiwa.id)}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                  progress.lpk.kaiwaCompleted.includes(activeKaiwa.id)
+                  progress.curriculum.kaiwaCompleted.includes(activeKaiwa.id)
                     ? 'bg-emerald-500/18 border-emerald-600/45 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-400'
                     : 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {progress.lpk.kaiwaCompleted.includes(activeKaiwa.id)
+                {progress.curriculum.kaiwaCompleted.includes(activeKaiwa.id)
                   ? 'Sudah Dilatih'
                   : 'Tandai Dialog Sudah Dilatih'}
               </button>
@@ -828,21 +864,28 @@ export const PracticePage: React.FC = () => {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={!nikkiJp.trim()}
-                onClick={() =>
-                  speakJapanese(nikkiJp, {
-                    gender: settings.voiceGender,
-                    rate: settings.voiceRate,
-                    force: true,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-              >
-                <Volume2 className="w-4 h-4 text-[var(--accent)]" />
-                Dengarkan Tulisanmu
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!nikkiJp.trim()}
+                  onClick={() =>
+                    speakJapanese(nikkiJp, {
+                      gender: settings.voiceGender,
+                      rate: settings.voiceRate,
+                      force: true,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4 text-[var(--accent)]" />
+                  Dengarkan Tulisanmu
+                </button>
+                {(nikkiTitle || nikkiJp || nikkiTranslation) && (
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Draf tersimpan otomatis
+                  </span>
+                )}
+              </div>
 
               <button
                 type="submit"
@@ -858,15 +901,15 @@ export const PracticePage: React.FC = () => {
           {/* Saved Nikki Archive */}
           <div className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3">
             <h3 className="text-base font-bold tabular-nums text-[var(--text-primary)]">
-              Arsip Nikki ({progress.lpk.nikkiEntries.length.toLocaleString('id-ID')})
+              Arsip Nikki ({progress.curriculum.nikkiEntries.length.toLocaleString('id-ID')})
             </h3>
-            {progress.lpk.nikkiEntries.length === 0 ? (
+            {progress.curriculum.nikkiEntries.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
                 Belum ada catatan harian tersimpan. Mulai tulis 2–3 kalimat pertamamu hari ini.
               </p>
             ) : (
               <div className="space-y-3">
-                {progress.lpk.nikkiEntries.map((entry) => (
+                {progress.curriculum.nikkiEntries.map((entry) => (
                   <div
                     key={entry.id}
                     className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 space-y-1.5 min-w-0"

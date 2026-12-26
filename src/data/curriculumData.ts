@@ -20,7 +20,7 @@ export interface GrammarPattern {
   formula: string;
   title: string;
   explanation: string;
-  lpkTip?: string;
+  studyTip?: string;
   examples: { jp: string; romaji: string; id: string }[];
 }
 
@@ -372,7 +372,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         formula: 'KB1 は KB2 です',
         title: 'Menyatakan topik (A adalah B)',
         explanation: 'Partikel は (dibaca "wa") menandai topik kalimat. です (desu) membuat kalimat menjadi sopan.',
-        lpkTip: 'Hati-hati: partikel は selalu ditulis pakai hiragana "は", bukan "わ", meski dibaca "wa".',
+        studyTip: 'Hati-hati: partikel は selalu ditulis pakai hiragana "は", bukan "わ", meski dibaca "wa".',
         examples: [
           { jp: 'わたしは がくせい です。', romaji: 'Watashi wa gakusei desu.', id: 'Saya adalah pelajar.' },
           { jp: 'わたしは インドネシアじん です。', romaji: 'Watashi wa Indoneshia-jin desu.', id: 'Saya orang Indonesia.' },
@@ -443,7 +443,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         formula: 'この ／ その ／ あの + KB',
         title: 'KB ini / KB itu',
         explanation: 'Berbeda dengan これ/それ/あれ, bentuk この/その/あの WAJIB diikuti langsung oleh kata benda.',
-        lpkTip: 'Sering keluar di ujian dasar N5: "この ほん" (benar), bukan "これ ほん" (salah).',
+        studyTip: 'Sering keluar di ujian dasar N5: "この ほん" (benar), bukan "これ ほん" (salah).',
         examples: [
           { jp: 'この かばんは わたし の です。', romaji: 'Kono kaban wa watashi no desu.', id: 'Tas ini milik saya.' },
         ],
@@ -522,7 +522,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         formula: 'KK-ます ／ ません ／ ました ／ ませんでした',
         title: '4 bentuk dasar kata kerja sopan',
         explanation: 'ます (kebiasaan/masa depan), ません (tidak), ました (sudah/lampau), ませんでした (tidak - lampau).',
-        lpkTip: 'Hafalkan 4 akhiran ini! Hampir seluruh percakapan sopan sehari-hari maupun di tempat kerja Jepang memakai bentuk ます.',
+        studyTip: 'Hafalkan 4 akhiran ini! Hampir seluruh percakapan sopan sehari-hari maupun di tempat kerja Jepang memakai bentuk ます.',
         examples: [
           { jp: 'まいにち べんきょうします。', romaji: 'Mainichi benkyou shimasu.', id: 'Setiap hari belajar.' },
           { jp: 'きのう べんきょうしました。', romaji: 'Kinou benkyou shimashita.', id: 'Kemarin sudah belajar.' },
@@ -711,7 +711,7 @@ export const GRAMMAR_CHAPTERS: GrammarChapter[] = [
         formula: 'Sifat-い → 〜くない です ／ Sifat-な → 〜じゃありません',
         title: 'Bentuk negatif kata sifat',
         explanation: 'Untuk kata sifat-い, buang い terakhir lalu tambah くない です (pengecualian: いい → よくない です). Untuk kata sifat-な, tambah じゃありません.',
-        lpkTip: 'Hati-hati! きれい (cantik/bersih) dan ゆうめい (terkenal) berakhiran "i", tapi termasuk kata sifat-な (negatifnya: きれい じゃありません).',
+        studyTip: 'Hati-hati! きれい (cantik/bersih) dan ゆうめい (terkenal) berakhiran "i", tapi termasuk kata sifat-な (negatifnya: きれい じゃありません).',
         examples: [
           { jp: 'この テストは むずかしくない です。', romaji: 'Kono tesuto wa muzukashikunai desu.', id: 'Ujian ini tidak sulit.' },
           { jp: 'この へやは しずか です。', romaji: 'Kono heya wa shizuka desu.', id: 'Kamar ini tenang.' },

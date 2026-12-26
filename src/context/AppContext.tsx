@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { playSfx, setDefaultPreferredVoices } from '../utils/audio';
 import {
+  applySrsReview,
   countMastered,
   createEmptyProgress,
   DEFAULT_SETTINGS,
@@ -19,10 +20,30 @@ import {
   getDateKey,
   loadProgress,
   loadSettings,
+  migrateProgressObject,
+  migrateSettingsObject,
   saveProgress,
   saveSettings,
   SRS_INTERVALS_MS,
 } from '../utils/storage';
+
+const OPTIONAL_JP_FONT_URLS: Partial<Record<AppSettings['font'], string>> = {
+  'noto-serif': 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&display=swap',
+  'zen-maru': 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap',
+};
+
+function ensureJapaneseFontLoaded(font: AppSettings['font']): void {
+  if (typeof document === 'undefined') return;
+  const href = OPTIONAL_JP_FONT_URLS[font];
+  if (!href) return;
+  const id = `nd-jp-font-${font}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.appendChild(link);
+}
 
 export interface KanaModalSequence {
   items: string[];
@@ -57,10 +78,14 @@ interface AppContextValue {
   closeOnboarding: () => void;
   // Learning progress actions
   setVocabStatus: (wordId: string, status: 'new' | 'learning' | 'mastered') => void;
+  reviewVocabSrs: (wordId: string, isCorrect: boolean) => void;
   toggleGrammarCompleted: (chapterId: string) => void;
   markSentenceSolved: (sentenceId: string) => void;
   toggleKaiwaCompleted: (kaiwaId: string) => void;
   toggleKanjiMastered: (kanji: string) => void;
+  reviewKanjiSrs: (kanji: string, isCorrect: boolean) => void;
+  markConjugationSolved: (id: string) => void;
+  recordMockTestResult: (scorePct: number) => void;
   saveNikkiEntry: (entry: Omit<NikkiEntry, 'id'>) => void;
   deleteNikkiEntry: (id: string) => void;
   // Active toast
@@ -78,6 +103,8 @@ const VALID_ROUTES = new Set<AppRoute>([
   'vocab',
   'grammar',
   'kanji',
+  'conjugation',
+  'mock-test',
   'practice',
   'translate',
 ]);
@@ -113,6 +140,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     html.classList.add(settings.theme);
     html.setAttribute('data-accent', settings.accent);
     html.setAttribute('data-jp-font', settings.font);
+    ensureJapaneseFontLoaded(settings.font);
     setDefaultPreferredVoices(settings.femaleVoiceName, settings.maleVoiceName);
     saveSettings(settings);
   }, [settings]);
@@ -327,16 +355,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setVocabStatus = useCallback(
     (wordId: string, status: 'new' | 'learning' | 'mastered') => {
-      applyProgressUpdate((prev) => ({
-        ...prev,
-        lpk: {
-          ...prev.lpk,
-          vocabStatus: {
-            ...prev.lpk.vocabStatus,
-            [wordId]: status,
+      applyProgressUpdate((prev) => {
+        const nextSrs =
+          status === 'mastered'
+            ? applySrsReview(prev.curriculum.vocabSrs[wordId], true)
+            : status === 'learning'
+            ? applySrsReview(prev.curriculum.vocabSrs[wordId], false)
+            : prev.curriculum.vocabSrs[wordId];
+        return {
+          ...prev,
+          curriculum: {
+            ...prev.curriculum,
+            vocabStatus: {
+              ...prev.curriculum.vocabStatus,
+              [wordId]: status,
+            },
+            vocabSrs: nextSrs
+              ? { ...prev.curriculum.vocabSrs, [wordId]: nextSrs }
+              : prev.curriculum.vocabSrs,
           },
-        },
-      }));
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const reviewVocabSrs = useCallback(
+    (wordId: string, isCorrect: boolean) => {
+      applyProgressUpdate((prev) => {
+        const nextRec = applySrsReview(prev.curriculum.vocabSrs[wordId], isCorrect);
+        return {
+          ...prev,
+          curriculum: {
+            ...prev.curriculum,
+            vocabStatus: {
+              ...prev.curriculum.vocabStatus,
+              [wordId]: isCorrect ? 'mastered' : 'learning',
+            },
+            vocabSrs: {
+              ...prev.curriculum.vocabSrs,
+              [wordId]: nextRec,
+            },
+          },
+        };
+      });
     },
     [applyProgressUpdate]
   );
@@ -344,14 +406,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleGrammarCompleted = useCallback(
     (chapterId: string) => {
       applyProgressUpdate((prev) => {
-        const exists = prev.lpk.grammarCompleted.includes(chapterId);
+        const exists = prev.curriculum.grammarCompleted.includes(chapterId);
         return {
           ...prev,
-          lpk: {
-            ...prev.lpk,
+          curriculum: {
+            ...prev.curriculum,
             grammarCompleted: exists
-              ? prev.lpk.grammarCompleted.filter((id) => id !== chapterId)
-              : [...prev.lpk.grammarCompleted, chapterId],
+              ? prev.curriculum.grammarCompleted.filter((id) => id !== chapterId)
+              : [...prev.curriculum.grammarCompleted, chapterId],
           },
         };
       });
@@ -362,12 +424,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const markSentenceSolved = useCallback(
     (sentenceId: string) => {
       applyProgressUpdate((prev) => {
-        if (prev.lpk.sentenceSolved.includes(sentenceId)) return prev;
+        if (prev.curriculum.sentenceSolved.includes(sentenceId)) return prev;
         return {
           ...prev,
-          lpk: {
-            ...prev.lpk,
-            sentenceSolved: [...prev.lpk.sentenceSolved, sentenceId],
+          curriculum: {
+            ...prev.curriculum,
+            sentenceSolved: [...prev.curriculum.sentenceSolved, sentenceId],
           },
         };
       });
@@ -378,14 +440,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleKaiwaCompleted = useCallback(
     (kaiwaId: string) => {
       applyProgressUpdate((prev) => {
-        const exists = prev.lpk.kaiwaCompleted.includes(kaiwaId);
+        const exists = prev.curriculum.kaiwaCompleted.includes(kaiwaId);
         return {
           ...prev,
-          lpk: {
-            ...prev.lpk,
+          curriculum: {
+            ...prev.curriculum,
             kaiwaCompleted: exists
-              ? prev.lpk.kaiwaCompleted.filter((id) => id !== kaiwaId)
-              : [...prev.lpk.kaiwaCompleted, kaiwaId],
+              ? prev.curriculum.kaiwaCompleted.filter((id) => id !== kaiwaId)
+              : [...prev.curriculum.kaiwaCompleted, kaiwaId],
           },
         };
       });
@@ -396,16 +458,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleKanjiMastered = useCallback(
     (kanji: string) => {
       applyProgressUpdate((prev) => {
-        const list = prev.lpk.kanjiMastered ?? [];
+        const list = prev.curriculum.kanjiMastered ?? [];
         const exists = list.includes(kanji);
+        const nextRec = applySrsReview(prev.curriculum.kanjiSrs[kanji], !exists);
         return {
           ...prev,
-          lpk: {
-            ...prev.lpk,
+          curriculum: {
+            ...prev.curriculum,
             kanjiMastered: exists ? list.filter((k) => k !== kanji) : [...list, kanji],
+            kanjiSrs: {
+              ...prev.curriculum.kanjiSrs,
+              [kanji]: nextRec,
+            },
           },
         };
       });
+    },
+    [applyProgressUpdate]
+  );
+
+  const reviewKanjiSrs = useCallback(
+    (kanji: string, isCorrect: boolean) => {
+      applyProgressUpdate((prev) => {
+        const list = prev.curriculum.kanjiMastered ?? [];
+        const nextMastered = isCorrect
+          ? list.includes(kanji)
+            ? list
+            : [...list, kanji]
+          : list.filter((k) => k !== kanji);
+        return {
+          ...prev,
+          curriculum: {
+            ...prev.curriculum,
+            kanjiMastered: nextMastered,
+            kanjiSrs: {
+              ...prev.curriculum.kanjiSrs,
+              [kanji]: applySrsReview(prev.curriculum.kanjiSrs[kanji], isCorrect),
+            },
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const markConjugationSolved = useCallback(
+    (id: string) => {
+      applyProgressUpdate((prev) => {
+        if (prev.curriculum.conjugationSolved.includes(id)) return prev;
+        return {
+          ...prev,
+          curriculum: {
+            ...prev.curriculum,
+            conjugationSolved: [...prev.curriculum.conjugationSolved, id],
+          },
+        };
+      });
+    },
+    [applyProgressUpdate]
+  );
+
+  const recordMockTestResult = useCallback(
+    (scorePct: number) => {
+      applyProgressUpdate((prev) => ({
+        ...prev,
+        curriculum: {
+          ...prev.curriculum,
+          mockTestAttempts: prev.curriculum.mockTestAttempts + 1,
+          mockTestBestPct: Math.max(prev.curriculum.mockTestBestPct, Math.round(scorePct)),
+        },
+      }));
     },
     [applyProgressUpdate]
   );
@@ -414,9 +536,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (entry: Omit<NikkiEntry, 'id'>) => {
       applyProgressUpdate((prev) => ({
         ...prev,
-        lpk: {
-          ...prev.lpk,
-          nikkiEntries: [{ ...entry, id: `nikki-${Date.now()}` }, ...prev.lpk.nikkiEntries],
+        curriculum: {
+          ...prev.curriculum,
+          nikkiEntries: [{ ...entry, id: `nikki-${Date.now()}` }, ...prev.curriculum.nikkiEntries],
         },
       }));
     },
@@ -426,9 +548,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteNikkiEntry = useCallback((id: string) => {
     setProgress((prev) => ({
       ...prev,
-      lpk: {
-        ...prev.lpk,
-        nikkiEntries: prev.lpk.nikkiEntries.filter((e) => e.id !== id),
+      curriculum: {
+        ...prev.curriculum,
+        nikkiEntries: prev.curriculum.nikkiEntries.filter((e) => e.id !== id),
       },
     }));
   }, []);
@@ -478,16 +600,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const importBackupJson = useCallback((jsonText: string): boolean => {
     try {
-      const data = JSON.parse(jsonText) as { settings?: Partial<AppSettings>; progress?: Partial<UserProgress> };
+      const data = JSON.parse(jsonText) as {
+        settings?: Record<string, unknown>;
+        progress?: Record<string, unknown>;
+      };
       if (!data.progress && !data.settings) return false;
-      if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
+      if (data.settings) setSettings((prev) => ({ ...prev, ...migrateSettingsObject(data.settings!) }));
       if (data.progress) {
-        const empty = createEmptyProgress();
-        setProgress({
-          ...empty,
-          ...data.progress,
-          lpk: { ...empty.lpk, ...(data.progress.lpk ?? {}) },
-        });
+        setProgress(migrateProgressObject(data.progress));
       }
       return true;
     } catch {
@@ -523,10 +643,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openOnboarding,
       closeOnboarding,
       setVocabStatus,
+      reviewVocabSrs,
       toggleGrammarCompleted,
       markSentenceSolved,
       toggleKaiwaCompleted,
       toggleKanjiMastered,
+      reviewKanjiSrs,
+      markConjugationSolved,
+      recordMockTestResult,
       saveNikkiEntry,
       deleteNikkiEntry,
       activeToastBadge: badgeQueue[0] ?? null,
@@ -559,10 +683,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openOnboarding,
       closeOnboarding,
       setVocabStatus,
+      reviewVocabSrs,
       toggleGrammarCompleted,
       markSentenceSolved,
       toggleKaiwaCompleted,
       toggleKanjiMastered,
+      reviewKanjiSrs,
+      markConjugationSolved,
+      recordMockTestResult,
       saveNikkiEntry,
       deleteNikkiEntry,
       badgeQueue,

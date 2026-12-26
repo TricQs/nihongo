@@ -18,7 +18,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KATAKANA_ITEMS } from '../data/kanaData';
 import { KANJI_N5_LIST } from '../data/kanjiData';
-import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS } from '../data/lpkData';
+import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS } from '../data/curriculumData';
 import { countMastered, selectAutoCharacters } from '../utils/storage';
 
 export const RoadmapPage: React.FC = () => {
@@ -35,20 +35,20 @@ export const RoadmapPage: React.FC = () => {
     const hiraPct = Math.round((hiraBasicDone / hiraBasicIds.length) * 100);
     const kataPct = Math.round((kataBasicDone / kataBasicIds.length) * 100);
 
-    const vocabMastered = Object.values(progress.lpk.vocabStatus).filter((s) => s === 'mastered').length;
+    const vocabMastered = Object.values(progress.curriculum.vocabStatus).filter((s) => s === 'mastered').length;
     const vocabPct = Math.round((vocabMastered / ALL_VOCAB_ITEMS.length) * 100);
 
-    const grammarDone = progress.lpk.grammarCompleted.length;
+    const grammarDone = progress.curriculum.grammarCompleted.length;
     const grammarPct = Math.round((grammarDone / GRAMMAR_CHAPTERS.length) * 100);
 
     const practiceTotal = SENTENCE_BUILDERS.length + KAIWA_SCENARIOS.length + 3;
     const practiceDone =
-      progress.lpk.sentenceSolved.length +
-      progress.lpk.kaiwaCompleted.length +
-      Math.min(3, progress.lpk.nikkiEntries.length);
+      progress.curriculum.sentenceSolved.length +
+      progress.curriculum.kaiwaCompleted.length +
+      Math.min(3, progress.curriculum.nikkiEntries.length);
     const practicePct = Math.min(100, Math.round((practiceDone / practiceTotal) * 100));
 
-    const kanjiDone = (progress.lpk.kanjiMastered ?? []).length;
+    const kanjiDone = (progress.curriculum.kanjiMastered ?? []).length;
     const kanjiPct = Math.round((kanjiDone / KANJI_N5_LIST.length) * 100);
 
     const overall = Math.round((hiraPct + kataPct + vocabPct + grammarPct + practicePct + kanjiPct) / 6);
@@ -183,7 +183,7 @@ export const RoadmapPage: React.FC = () => {
       title: 'Latihan Merangkai Kalimat, Percakapan & Nikki',
       tag: 'Output Bicara & Menulis',
       desc: 'Susun kata acak jadi kalimat utuh, berlatih dialog 2 suara (Wanita & Pria) dengan mode Roleplay interaktif, dan tulis catatan harian (Nikki).',
-      stat: `${progress.lpk.sentenceSolved.length}/${SENTENCE_BUILDERS.length} kalimat · ${progress.lpk.kaiwaCompleted.length}/${KAIWA_SCENARIOS.length} dialog · ${progress.lpk.nikkiEntries.length} nikki`,
+      stat: `${progress.curriculum.sentenceSolved.length}/${SENTENCE_BUILDERS.length} kalimat · ${progress.curriculum.kaiwaCompleted.length}/${KAIWA_SCENARIOS.length} dialog · ${progress.curriculum.nikkiEntries.length} nikki`,
       pct: metrics.practicePct,
       icon: <KaiwaIcon size={20} />,
       actions: [

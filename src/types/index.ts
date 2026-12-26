@@ -47,6 +47,14 @@ export interface KanaStat {
   nextReviewAt?: number;
 }
 
+export interface SrsRecord {
+  level: number; // 0..5
+  nextReviewAt: number;
+  lastReviewedAt: number;
+  correct: number;
+  wrong: number;
+}
+
 export interface DailyActivity {
   opened: boolean;
   correct: number;
@@ -93,7 +101,7 @@ export interface AppSettings {
   selectedGroupIds: string[];
   selectedCustomGroupIds: string[];
   enabledStages: QuizStageId[];
-  showRomajiInLpk: boolean;
+  showRomajiInCurriculum: boolean;
 }
 
 export interface ProgressSnapshot {
@@ -110,18 +118,23 @@ export interface NikkiEntry {
   promptId?: string;
 }
 
-export interface LpkProgress {
+export interface CurriculumProgress {
   vocabStatus: Record<string, 'new' | 'learning' | 'mastered'>;
+  vocabSrs: Record<string, SrsRecord>;
   grammarCompleted: string[];
   sentenceSolved: string[];
   kaiwaCompleted: string[];
   kanjiMastered: string[];
+  kanjiSrs: Record<string, SrsRecord>;
+  conjugationSolved: string[];
+  mockTestBestPct: number;
+  mockTestAttempts: number;
   nikkiEntries: NikkiEntry[];
 }
 
 export interface BadgeDef {
   id: string;
-  category: 'open_streak' | 'target_streak' | 'kana' | 'stage' | 'practice' | 'lpk';
+  category: 'open_streak' | 'target_streak' | 'kana' | 'stage' | 'practice' | 'curriculum';
   name: string;
   description: string;
   icon: string;
@@ -138,7 +151,7 @@ export interface UserProgress {
   totalCorrectAllTime: number;
   bestCombo: number;
   perfectStages: number;
-  lpk: LpkProgress;
+  curriculum: CurriculumProgress;
   welcomeDismissed: boolean;
   onboardingSeen: boolean;
 }
@@ -153,6 +166,8 @@ export type AppRoute =
   | 'vocab'
   | 'grammar'
   | 'kanji'
+  | 'conjugation'
+  | 'mock-test'
   | 'practice'
   | 'translate';
 

@@ -40,8 +40,8 @@ export const KanjiPage: React.FC = () => {
   const [quizFeedback, setQuizFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const masteredSet = useMemo(
-    () => new Set(progress.lpk.kanjiMastered ?? []),
-    [progress.lpk.kanjiMastered]
+    () => new Set(progress.curriculum.kanjiMastered ?? []),
+    [progress.curriculum.kanjiMastered]
   );
 
   const visibleKanji = useMemo(() => {

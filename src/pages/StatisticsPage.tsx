@@ -109,7 +109,7 @@ export const StatisticsPage: React.FC = () => {
     'kana',
     'stage',
     'practice',
-    'lpk',
+    'curriculum',
   ];
 
   return (

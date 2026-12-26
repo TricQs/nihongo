@@ -6,7 +6,7 @@ export const BADGE_CATEGORY_LABELS: Record<BadgeDef['category'], string> = {
   kana: 'Penguasaan Kana',
   stage: 'Tahap Kuis',
   practice: 'Latihan',
-  lpk: 'Bahasa Jepang N5',
+  curriculum: 'Bahasa Jepang N5',
 };
 
 export const BADGES: BadgeDef[] = [
@@ -46,10 +46,10 @@ export const BADGES: BadgeDef[] = [
   { id: 'practice-1000-correct', category: 'practice', name: '1.000 Benar', description: 'Kumpulkan 1.000 jawaban benar', icon: 'practice-1000-correct' },
 
   // Materi Bahasa Jepang N5
-  { id: 'lpk-vocab-50', category: 'lpk', name: 'Hafal 50 Kosakata', description: 'Tandai 50 kosakata dasar N5 sebagai hafal', icon: 'lpk-vocab-50' },
-  { id: 'lpk-grammar-5', category: 'lpk', name: 'Paham Pola N5', description: 'Selesaikan 5 bab pola kalimat Minna no Nihongo', icon: 'lpk-grammar-5' },
-  { id: 'lpk-sentence-10', category: 'lpk', name: 'Perangkai Kalimat', description: 'Susun 10 kalimat bahasa Jepang dengan benar', icon: 'lpk-sentence-10' },
-  { id: 'lpk-nikki-1', category: 'lpk', name: 'Penulis Nikki', description: 'Tulis catatan harian bahasa Jepang pertamamu', icon: 'lpk-nikki-1' },
-  { id: 'lpk-kanji-10', category: 'lpk', name: '10 Kanji Dasar', description: 'Hafalkan 10 Kanji dasar level N5', icon: '漢' },
-  { id: 'lpk-kanji-50', category: 'lpk', name: 'Master 50 Kanji N5', description: 'Kuasai seluruh 50 Kanji dasar N5', icon: 'lpk-kanji-50' },
+  { id: 'lpk-vocab-50', category: 'curriculum', name: 'Hafal 50 Kosakata', description: 'Tandai 50 kosakata dasar N5 sebagai hafal', icon: 'lpk-vocab-50' },
+  { id: 'lpk-grammar-5', category: 'curriculum', name: 'Paham Pola N5', description: 'Selesaikan 5 bab pola kalimat Minna no Nihongo', icon: 'lpk-grammar-5' },
+  { id: 'lpk-sentence-10', category: 'curriculum', name: 'Perangkai Kalimat', description: 'Susun 10 kalimat bahasa Jepang dengan benar', icon: 'lpk-sentence-10' },
+  { id: 'lpk-nikki-1', category: 'curriculum', name: 'Penulis Nikki', description: 'Tulis catatan harian bahasa Jepang pertamamu', icon: 'lpk-nikki-1' },
+  { id: 'lpk-kanji-10', category: 'curriculum', name: '10 Kanji Dasar', description: 'Hafalkan 10 Kanji dasar level N5', icon: '漢' },
+  { id: 'lpk-kanji-50', category: 'curriculum', name: 'Master 50 Kanji N5', description: 'Kuasai seluruh 50 Kanji dasar N5', icon: 'lpk-kanji-50' },
 ];

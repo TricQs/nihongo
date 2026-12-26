@@ -4,6 +4,7 @@ import {
   KanaStat,
   MasteryStatus,
   QuizStageId,
+  SrsRecord,
   UserProgress,
 } from '../types';
 
@@ -37,7 +38,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   selectedGroupIds: ['h-a', 'h-ka', 'h-sa'],
   selectedCustomGroupIds: [],
   enabledStages: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  showRomajiInLpk: true,
+  showRomajiInCurriculum: true,
 };
 
 export function createEmptyProgress(): UserProgress {
@@ -55,12 +56,17 @@ export function createEmptyProgress(): UserProgress {
     totalCorrectAllTime: 0,
     bestCombo: 0,
     perfectStages: 0,
-    lpk: {
+    curriculum: {
       vocabStatus: {},
+      vocabSrs: {},
       grammarCompleted: [],
       sentenceSolved: [],
       kaiwaCompleted: [],
       kanjiMastered: [],
+      kanjiSrs: {},
+      conjugationSolved: [],
+      mockTestBestPct: 0,
+      mockTestAttempts: 0,
       nikkiEntries: [],
     },
     welcomeDismissed: false,
@@ -113,24 +119,41 @@ export function getCurrentWeekDateKeys(): { key: string; label: string; isToday:
   });
 }
 
+export function migrateSettingsObject(rawObj: Record<string, unknown>): AppSettings {
+  const parsed = rawObj as Partial<AppSettings> & { showRomajiInLpk?: boolean };
+  const legacyAccentMap: Record<string, AppSettings['accent']> = {
+    coral: 'crimson',
+    indigo: 'emerald',
+    matcha: 'emerald',
+    sakura: 'crimson',
+    violet: 'emerald',
+  };
+  const rawAccent = parsed.accent as string | undefined;
+  const mappedAccent =
+    rawAccent && legacyAccentMap[rawAccent]
+      ? legacyAccentMap[rawAccent]
+      : parsed.accent;
+  const showRomajiInCurriculum =
+    typeof parsed.showRomajiInCurriculum === 'boolean'
+      ? parsed.showRomajiInCurriculum
+      : typeof parsed.showRomajiInLpk === 'boolean'
+      ? parsed.showRomajiInLpk
+      : DEFAULT_SETTINGS.showRomajiInCurriculum;
+  const { showRomajiInLpk: _legacyRomaji, ...rest } = parsed;
+  void _legacyRomaji;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...rest,
+    accent: mappedAccent ?? DEFAULT_SETTINGS.accent,
+    showRomajiInCurriculum,
+  };
+}
+
 export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<AppSettings>;
-    const legacyAccentMap: Record<string, AppSettings['accent']> = {
-      coral: 'crimson',
-      indigo: 'emerald',
-      matcha: 'emerald',
-      sakura: 'crimson',
-      violet: 'emerald',
-    };
-    const rawAccent = parsed.accent as string | undefined;
-    const mappedAccent =
-      rawAccent && legacyAccentMap[rawAccent]
-        ? legacyAccentMap[rawAccent]
-        : parsed.accent;
-    return { ...DEFAULT_SETTINGS, ...parsed, accent: mappedAccent ?? DEFAULT_SETTINGS.accent };
+    return migrateSettingsObject(JSON.parse(raw) as Record<string, unknown>);
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -144,24 +167,36 @@ export function saveSettings(settings: AppSettings): void {
   }
 }
 
+export function migrateProgressObject(rawObj: Record<string, unknown>): UserProgress {
+  const parsed = rawObj as Partial<UserProgress> & { lpk?: Partial<UserProgress['curriculum']> };
+  const base = createEmptyProgress();
+  const rawCurriculum = parsed.curriculum ?? parsed.lpk ?? {};
+  const { lpk: _legacyLpk, ...rest } = parsed;
+  void _legacyLpk;
+  return {
+    ...base,
+    ...rest,
+    curriculum: {
+      ...base.curriculum,
+      ...rawCurriculum,
+      vocabSrs: rawCurriculum.vocabSrs ?? {},
+      kanjiSrs: rawCurriculum.kanjiSrs ?? {},
+      conjugationSolved: rawCurriculum.conjugationSolved ?? [],
+      mockTestBestPct: rawCurriculum.mockTestBestPct ?? 0,
+      mockTestAttempts: rawCurriculum.mockTestAttempts ?? 0,
+    },
+    dailyActivity: {
+      ...(parsed.dailyActivity ?? {}),
+    },
+  };
+}
+
 export function loadProgress(): UserProgress {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     const today = getDateKey();
     if (!raw) return createEmptyProgress();
-    const parsed = JSON.parse(raw) as Partial<UserProgress>;
-    const base = createEmptyProgress();
-    const merged: UserProgress = {
-      ...base,
-      ...parsed,
-      lpk: {
-        ...base.lpk,
-        ...(parsed.lpk ?? {}),
-      },
-      dailyActivity: {
-        ...(parsed.dailyActivity ?? {}),
-      },
-    };
+    const merged = migrateProgressObject(JSON.parse(raw) as Record<string, unknown>);
     if (!merged.dailyActivity[today]) {
       merged.dailyActivity[today] = {
         opened: true,
@@ -280,6 +315,86 @@ export function computeStreaks(
   }
 
   return { total, current, best };
+}
+
+function getIsoWeekKey(d: Date): string {
+  const tmp = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = tmp.getDay() || 7; // Mon=1 .. Sun=7
+  tmp.setDate(tmp.getDate() + 4 - day);
+  const yearStart = new Date(tmp.getFullYear(), 0, 1);
+  const weekNo = Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${tmp.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+/**
+ * Computes streak with automatic "Pelindung Streak" (1x free grace day per calendar week)
+ * so missing 1 busy day in a week does not immediately wipe a streak to 0.
+ */
+export function computeStreaksWithFreeze(
+  dailyActivity: Record<string, { opened: boolean; targetMet: boolean }>,
+  field: 'opened' | 'targetMet',
+  todayDate = new Date()
+): { total: number; current: number; best: number; freezesUsedThisWeek: number; protectedDates: string[] } {
+  const base = computeStreaks(dailyActivity, field);
+  const today = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+  const todayKey = getDateKey(today);
+  const thisWeekKey = getIsoWeekKey(today);
+  const startOffset = dailyActivity[todayKey]?.[field] ? 0 : 1;
+
+  let current = 0;
+  const usedWeekFreezes = new Set<string>();
+  const protectedDates: string[] = [];
+
+  for (let i = startOffset; i < 400; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const k = getDateKey(d);
+    if (dailyActivity[k]?.[field]) {
+      current++;
+    } else {
+      const wk = getIsoWeekKey(d);
+      const prev = new Date(d);
+      prev.setDate(d.getDate() - 1);
+      const prevActive = Boolean(dailyActivity[getDateKey(prev)]?.[field]);
+      if (prevActive && !usedWeekFreezes.has(wk)) {
+        usedWeekFreezes.add(wk);
+        protectedDates.push(k);
+        continue;
+      }
+      break;
+    }
+  }
+
+  return {
+    total: base.total,
+    current,
+    best: Math.max(base.best, current),
+    freezesUsedThisWeek: usedWeekFreezes.has(thisWeekKey) ? 1 : 0,
+    protectedDates,
+  };
+}
+
+/** Updates a single Vocab/Kanji SRS record using the shared interval ladder. */
+export function applySrsReview(prev: SrsRecord | undefined, isCorrect: boolean, now = Date.now()): SrsRecord {
+  const prevLevel = prev?.level ?? 0;
+  const nextLevel = isCorrect ? Math.min(SRS_INTERVALS_MS.length - 1, prevLevel + 1) : 0;
+  const interval = SRS_INTERVALS_MS[nextLevel];
+  return {
+    level: nextLevel,
+    nextReviewAt: now + interval,
+    lastReviewedAt: now,
+    correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
+    wrong: (prev?.wrong ?? 0) + (isCorrect ? 0 : 1),
+  };
+}
+
+/** Returns IDs from a Vocab/Kanji SRS map whose nextReviewAt is due at or before `now`. */
+export function getDueSrsIds(srsMap: Record<string, SrsRecord> | undefined, now = Date.now()): string[] {
+  if (!srsMap) return [];
+  return Object.entries(srsMap)
+    .filter(([, rec]) => rec.nextReviewAt <= now)
+    .sort((a, b) => a[1].nextReviewAt - b[1].nextReviewAt)
+    .map(([id]) => id);
 }
 
 // SRS review intervals in ms: Lv1=10m, Lv2=4h, Lv3=1d, Lv4=3d, Lv5=7d, Lv6=14d
@@ -456,12 +571,12 @@ export function evaluateNewlyUnlockedBadges(progress: UserProgress): string[] {
   check('practice-100-stages', progress.totalStagesCompleted >= 100);
   check('practice-1000-correct', progress.totalCorrectAllTime >= 1000);
 
-  const masteredVocab = Object.values(progress.lpk.vocabStatus).filter((v) => v === 'mastered').length;
-  const masteredKanji = (progress.lpk.kanjiMastered ?? []).length;
+  const masteredVocab = Object.values(progress.curriculum.vocabStatus).filter((v) => v === 'mastered').length;
+  const masteredKanji = (progress.curriculum.kanjiMastered ?? []).length;
   check('lpk-vocab-50', masteredVocab >= 50);
-  check('lpk-grammar-5', progress.lpk.grammarCompleted.length >= 5);
-  check('lpk-sentence-10', progress.lpk.sentenceSolved.length >= 10);
-  check('lpk-nikki-1', progress.lpk.nikkiEntries.length >= 1);
+  check('lpk-grammar-5', progress.curriculum.grammarCompleted.length >= 5);
+  check('lpk-sentence-10', progress.curriculum.sentenceSolved.length >= 10);
+  check('lpk-nikki-1', progress.curriculum.nikkiEntries.length >= 1);
   check('lpk-kanji-10', masteredKanji >= 10);
   check('lpk-kanji-50', masteredKanji >= 50);
 
@@ -485,8 +600,8 @@ export function getBadgeProgress(badgeId: string, progress: UserProgress): Badge
   const openStreak = computeStreaks(progress.dailyActivity, 'opened');
   const targetStreak = computeStreaks(progress.dailyActivity, 'targetMet');
   const doneStages = new Set<QuizStageId>(progress.completedStageIds);
-  const masteredVocab = Object.values(progress.lpk.vocabStatus).filter((v) => v === 'mastered').length;
-  const masteredKanji = (progress.lpk.kanjiMastered ?? []).length;
+  const masteredVocab = Object.values(progress.curriculum.vocabStatus).filter((v) => v === 'mastered').length;
+  const masteredKanji = (progress.curriculum.kanjiMastered ?? []).length;
 
   const make = (rawCurrent: number, target: number, unit: string): BadgeProgressInfo => {
     const current = Math.max(0, Math.min(target, rawCurrent));
@@ -549,11 +664,11 @@ export function getBadgeProgress(badgeId: string, progress: UserProgress): Badge
     case 'lpk-vocab-50':
       return make(masteredVocab, 50, 'kosakata lagi');
     case 'lpk-grammar-5':
-      return make(progress.lpk.grammarCompleted.length, 5, 'bab lagi');
+      return make(progress.curriculum.grammarCompleted.length, 5, 'bab lagi');
     case 'lpk-sentence-10':
-      return make(progress.lpk.sentenceSolved.length, 10, 'kalimat lagi');
+      return make(progress.curriculum.sentenceSolved.length, 10, 'kalimat lagi');
     case 'lpk-nikki-1':
-      return make(progress.lpk.nikkiEntries.length, 1, 'catatan Nikki lagi');
+      return make(progress.curriculum.nikkiEntries.length, 1, 'catatan Nikki lagi');
     case 'lpk-kanji-10':
       return make(masteredKanji, 10, 'Kanji lagi');
     case 'lpk-kanji-50':
