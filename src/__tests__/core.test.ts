@@ -108,6 +108,32 @@ describe('storage SRS, streaks, badges & legacy migration', () => {
       )
     ).toBe('mastered');
 
+    // 1 slip/typo on an already-mastered kana stays mastered; 2 recent mistakes fades it
+    expect(
+      getMasteryStatus(
+        {
+          history: [false, true, true, true, true, true, true, true, true, true],
+          totalCorrect: 9,
+          totalWrong: 1,
+          lastAnsweredAt: now,
+          masteredAt: now - 1000,
+        },
+        now
+      )
+    ).toBe('mastered');
+    expect(
+      getMasteryStatus(
+        {
+          history: [false, true, false, true, true, true, true, true, true, true],
+          totalCorrect: 8,
+          totalWrong: 2,
+          lastAnsweredAt: now,
+          masteredAt: now - 1000,
+        },
+        now
+      )
+    ).toBe('fading');
+
     const summary = getAutoStudySummary({}, now);
     expect(summary.chars).toEqual(['あ', 'い', 'う', 'え', 'お']);
   });

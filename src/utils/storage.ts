@@ -251,7 +251,8 @@ export function getMasteryStatus(stat?: KanaStat, now = Date.now()): MasteryStat
     if (recentMistakes >= 2 || now - stat.lastAnsweredAt > FOURTEEN_DAYS_MS) {
       return 'fading';
     }
-    if (correctCount >= 8 && latestCorrect) return 'mastered';
+    // Tolerate 1 slip/typo on an already-mastered kana; only fade when >= 2 recent mistakes or < 8/10
+    if (correctCount >= 8) return 'mastered';
     return 'fading';
   }
 
