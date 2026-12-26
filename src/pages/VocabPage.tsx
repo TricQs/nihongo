@@ -29,10 +29,15 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export const VocabPage: React.FC = () => {
-  const { progress, setVocabStatus, reviewVocabSrs, settings, updateSettings } = useApp();
+  const { progress, setVocabStatus, reviewVocabSrs, settings, updateSettings, setInSubQuiz } = useApp();
   const [chapterId, setChapterId] = useState(VOCAB_CHAPTERS[0].id);
   const [tab, setTab] = useState<VocabTab>('list');
   const [srsReviewMode, setSrsReviewMode] = useState(false);
+
+  useEffect(() => {
+    setInSubQuiz(tab === 'quiz');
+    return () => setInSubQuiz(false);
+  }, [setInSubQuiz, tab]);
 
   // Flashcard state
   const [cardIdx, setCardIdx] = useState(0);

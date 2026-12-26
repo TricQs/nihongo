@@ -82,6 +82,7 @@ const AppShell: React.FC = () => {
     route,
     navigate,
     activeQuiz,
+    inSubQuiz,
     settings,
     updateSettings,
     modalKana,
@@ -91,9 +92,16 @@ const AppShell: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const isQuizMode = route === 'quiz' || inSubQuiz;
 
-  // Global Ctrl+K / Cmd+K quick search shortcut
+  // Close search immediately whenever user enters any quiz/exam mode
   useEffect(() => {
+    if (isQuizMode) setSearchOpen(false);
+  }, [isQuizMode]);
+
+  // Global Ctrl+K / Cmd+K quick search shortcut (disabled during active quizzes/exams)
+  useEffect(() => {
+    if (isQuizMode) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -102,7 +110,7 @@ const AppShell: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [isQuizMode]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -231,20 +239,22 @@ const AppShell: React.FC = () => {
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">{renderTopLeft()}</div>
 
           <div className="flex items-center gap-1 min-[390px]:gap-1.5 sm:gap-2 shrink-0">
-            {/* Global Quick Search Trigger (Ctrl+K) — desktop/tablet header (mobile uses drawer to keep 320px header crisp) */}
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              title="Pencarian cepat (Ctrl+K)"
-              aria-label="Pencarian cepat"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition-colors cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-              <span className="hidden lg:inline">Cari</span>
-              <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]">
-                Ctrl K
-              </kbd>
-            </button>
+            {/* Global Quick Search Trigger (Ctrl+K) — hidden during active quizzes/exams */}
+            {!isQuizMode && (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                title="Pencarian cepat (Ctrl+K)"
+                aria-label="Pencarian cepat"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition-colors cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                <span className="hidden lg:inline">Cari</span>
+                <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]">
+                  Ctrl K
+                </kbd>
+              </button>
+            )}
 
             {/* Persistent Creator Instagram Credit */}
             <a
@@ -405,17 +415,19 @@ const AppShell: React.FC = () => {
 
           {/* Independently Scrollable Menu List (body locked behind) */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-8 flex flex-col gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setSearchOpen(true);
-              }}
-              className="mb-2 shrink-0 w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-              <span className="truncate">Cari Kana, Kanji, Kosakata...</span>
-            </button>
+            {!isQuizMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="mb-2 shrink-0 w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                <span className="truncate">Cari Kana, Kanji, Kosakata...</span>
+              </button>
+            )}
 
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2.5 pt-1 pb-1 shrink-0">
               Utama
@@ -503,7 +515,7 @@ const AppShell: React.FC = () => {
           <OnboardingGuideModal />
         </Suspense>
       )}
-      {searchOpen && (
+      {!isQuizMode && searchOpen && (
         <Suspense fallback={null}>
           <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
         </Suspense>

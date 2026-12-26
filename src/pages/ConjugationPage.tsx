@@ -29,9 +29,14 @@ const CATEGORY_TABS: { id: 'all' | ConjugationCategory; label: string }[] = [
 ];
 
 export const ConjugationPage: React.FC = () => {
-  const { progress, settings, markConjugationSolved } = useApp();
+  const { progress, settings, markConjugationSolved, setInSubQuiz } = useApp();
   const [mode, setMode] = useState<'guide' | 'quiz'>('guide');
   const [filter, setFilter] = useState<'all' | ConjugationCategory>('all');
+
+  useEffect(() => {
+    setInSubQuiz(mode === 'quiz');
+    return () => setInSubQuiz(false);
+  }, [mode, setInSubQuiz]);
 
   // Quiz state
   const [quizOrder, setQuizOrder] = useState<ConjugationDrill[]>([]);

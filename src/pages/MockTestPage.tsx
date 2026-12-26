@@ -136,8 +136,13 @@ function formatClock(totalSeconds: number): string {
 }
 
 export const MockTestPage: React.FC = () => {
-  const { progress, settings, recordMockTestResult } = useApp();
+  const { progress, settings, recordMockTestResult, setInSubQuiz } = useApp();
   const [phase, setPhase] = useState<'intro' | 'running' | 'result'>('intro');
+
+  useEffect(() => {
+    setInSubQuiz(phase === 'running');
+    return () => setInSubQuiz(false);
+  }, [phase, setInSubQuiz]);
   const [lengthMode, setLengthMode] = useState<'quick' | 'full'>('quick');
   const [questions, setQuestions] = useState<MockQuestion[]>([]);
   const [idx, setIdx] = useState(0);

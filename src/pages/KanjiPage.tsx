@@ -28,7 +28,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export const KanjiPage: React.FC = () => {
-  const { progress, toggleKanjiMastered, reviewKanjiSrs, settings } = useApp();
+  const { progress, toggleKanjiMastered, reviewKanjiSrs, settings, setInSubQuiz } = useApp();
   const [category, setCategory] = useState<'all' | KanjiEntry['category']>('all');
   const [selectedKanji, setSelectedKanji] = useState<KanjiEntry | null>(null);
   const [playKey, setPlayKey] = useState(0);
@@ -36,6 +36,11 @@ export const KanjiPage: React.FC = () => {
 
   // Quiz mode
   const [quizActive, setQuizActive] = useState(false);
+
+  useEffect(() => {
+    setInSubQuiz(quizActive);
+    return () => setInSubQuiz(false);
+  }, [quizActive, setInSubQuiz]);
   const [quizList, setQuizList] = useState<KanjiEntry[]>([]);
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizScore, setQuizScore] = useState(0);

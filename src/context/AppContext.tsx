@@ -63,6 +63,8 @@ interface AppContextValue {
   activeQuiz: ActiveQuizConfig | null;
   startQuiz: (config: ActiveQuizConfig) => void;
   exitQuiz: () => void;
+  inSubQuiz: boolean;
+  setInSubQuiz: (active: boolean) => void;
   modalKana: string | null;
   modalKanaSequence: KanaModalSequence | null;
   openKanaModal: (kana: string, sequence?: string[], startIndex?: number) => void;
@@ -128,6 +130,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [route, setRoute] = useState<AppRoute>(() => readInitialHashRoute());
   const [activeQuiz, setActiveQuiz] = useState<ActiveQuizConfig | null>(null);
+  const [inSubQuiz, setInSubQuiz] = useState(false);
   const [modalKana, setModalKana] = useState<string | null>(null);
   const [modalKanaSequence, setModalKanaSequence] = useState<KanaModalSequence | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => !loadProgress().onboardingSeen);
@@ -629,6 +632,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       activeQuiz,
       startQuiz,
       exitQuiz,
+      inSubQuiz,
+      setInSubQuiz,
       modalKana,
       modalKanaSequence,
       openKanaModal,
@@ -669,6 +674,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       activeQuiz,
       startQuiz,
       exitQuiz,
+      inSubQuiz,
+      setInSubQuiz,
       modalKana,
       modalKanaSequence,
       openKanaModal,
