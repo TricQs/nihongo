@@ -28,7 +28,7 @@ import {
 } from '../data/kanaData';
 import { KANA_MNEMONICS } from '../data/kanaMnemonics';
 import { KanaItem, QuizStageId } from '../types';
-import { playSfx, speakJapanese, stopSpeaking } from '../utils/audio';
+import { playSfx, speakJapanese, speakJapaneseAsync, stopSpeaking } from '../utils/audio';
 import {
   buildKanaBreakdown,
   detectWordReadingRules,
@@ -174,7 +174,27 @@ export const QuizPage: React.FC = () => {
   const [typedAnswer, setTypedAnswer] = useState('');
   const [drawTarget, setDrawTarget] = useState<KanaItem | null>(null);
   const [drawKey, setDrawKey] = useState(0);
+  const [isStage7AudioPlaying, setIsStage7AudioPlaying] = useState(false);
+  const stage7AudioSeqRef = useRef(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const playStage7Audio = useCallback(
+    (kana: string, customRate?: number) => {
+      const seq = ++stage7AudioSeqRef.current;
+      setIsStage7AudioPlaying(true);
+      void speakJapaneseAsync(kana, {
+        gender: settings.voiceGender,
+        rate: customRate ?? settings.voiceRate,
+        force: true,
+        isSingleKana: kana.length === 1,
+      }).finally(() => {
+        if (stage7AudioSeqRef.current === seq) {
+          setIsStage7AudioPlaying(false);
+        }
+      });
+    },
+    [settings.voiceGender, settings.voiceRate]
+  );
 
   const stageLength = stageId === 3 ? Math.max(3, Math.ceil(settings.stageLength / 2)) : settings.stageLength;
 
@@ -395,6 +415,11 @@ export const QuizPage: React.FC = () => {
       setTimerLeft(settings.timerSeconds);
       setQuestionSeq((s) => s + 1);
 
+      if (forStage !== 7) {
+        stage7AudioSeqRef.current++;
+        setIsStage7AudioPlaying(false);
+      }
+
       if (forStage === 1 || forStage === 2 || forStage === 7) {
         const target = pickWeightedChar(lastTargetRef.current);
         lastTargetRef.current = target.id;
@@ -403,12 +428,7 @@ export const QuizPage: React.FC = () => {
         setMcQ({ target, options });
 
         if (forStage === 7) {
-          speakJapanese(target.kana, {
-            gender: settings.voiceGender,
-            rate: settings.voiceRate,
-            force: true,
-            isSingleKana: target.kana.length === 1,
-          });
+          playStage7Audio(target.kana);
         } else if (forStage === 1 && settings.soundEnabled) {
           speakJapanese(target.kana, {
             gender: settings.voiceGender,
@@ -479,6 +499,7 @@ export const QuizPage: React.FC = () => {
       buildOptions,
       buildWordQuestion,
       pickWeightedChar,
+      playStage7Audio,
       poolItems,
       settings.retryCount,
       settings.retryEnabled,
@@ -514,6 +535,10 @@ export const QuizPage: React.FC = () => {
       setStageId(item.stageId);
 
       const forStage = item.stageId;
+      if (forStage !== 7) {
+        stage7AudioSeqRef.current++;
+        setIsStage7AudioPlaying(false);
+      }
       if (forStage === 1 || forStage === 2 || forStage === 7) {
         const target = KANA_BY_ID[item.kanaId] ?? poolItems[0];
         lastTargetRef.current = target.id;
@@ -522,12 +547,7 @@ export const QuizPage: React.FC = () => {
         setMcQ({ target, options });
 
         if (forStage === 7) {
-          speakJapanese(target.kana, {
-            gender: settings.voiceGender,
-            rate: settings.voiceRate,
-            force: true,
-            isSingleKana: target.kana.length === 1,
-          });
+          playStage7Audio(target.kana);
         } else if (forStage === 1 && settings.soundEnabled) {
           speakJapanese(target.kana, {
             gender: settings.voiceGender,
@@ -603,6 +623,7 @@ export const QuizPage: React.FC = () => {
     [
       buildOptions,
       buildWordQuestion,
+      playStage7Audio,
       poolItems,
       settings.retryCount,
       settings.retryEnabled,
@@ -981,19 +1002,14 @@ export const QuizPage: React.FC = () => {
         if (num >= 1 && num <= mcQ.options.length) {
           e.preventDefault();
           handleSelectOption(mcQ.options[num - 1]);
-        } else if (e.key.toLowerCase() === 'r' && stageId === 7) {
-          speakJapanese(mcQ.target.kana, {
-            gender: settings.voiceGender,
-            rate: settings.voiceRate,
-            force: true,
-            isSingleKana: mcQ.target.kana.length === 1,
-          });
+        } else if (e.key.toLowerCase() === 'r' && stageId === 7 && !isStage7AudioPlaying) {
+          playStage7Audio(mcQ.target.kana);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelectOption, mcQ, sessionSummary, settings.voiceGender, settings.voiceRate, stageId]);
+  }, [handleSelectOption, isStage7AudioPlaying, mcQ, playStage7Audio, sessionSummary, stageId]);
 
   useEffect(() => {
     if (!settings.timerEnabled || sessionSummary) return;
@@ -1466,33 +1482,36 @@ export const QuizPage: React.FC = () => {
                 <div className="flex flex-col items-center gap-3">
                   <button
                     type="button"
-                    onClick={() =>
-                      speakJapanese(mcQ.target.kana, {
-                        gender: settings.voiceGender,
-                        rate: settings.voiceRate,
-                        force: true,
-                        isSingleKana: mcQ.target.kana.length === 1,
-                      })
-                    }
-                    className="tactile-tile w-24 h-24 rounded-full bg-[var(--accent-soft)] border-2 border-[var(--accent)] text-[var(--accent)] flex items-center justify-center cursor-pointer"
-                    aria-label="Putar audio soal"
+                    disabled={isStage7AudioPlaying}
+                    onClick={() => {
+                      if (isStage7AudioPlaying) return;
+                      playStage7Audio(mcQ.target.kana);
+                    }}
+                    className={`tactile-tile w-24 h-24 rounded-full border-2 flex items-center justify-center transition-colors ${
+                      isStage7AudioPlaying
+                        ? 'bg-[var(--accent)] border-[var(--accent)] text-white animate-pulse cursor-wait'
+                        : 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent)]/20 cursor-pointer'
+                    }`}
+                    aria-label={isStage7AudioPlaying ? 'Sedang membacakan audio' : 'Putar ulang audio soal'}
                   >
                     <Volume2 className="w-10 h-10" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      speakJapanese(mcQ.target.kana, {
-                        gender: settings.voiceGender,
-                        rate: 0.65,
-                        force: true,
-                        isSingleKana: mcQ.target.kana.length === 1,
-                      })
-                    }
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline cursor-pointer"
-                  >
-                    Putar lebih pelan (0.65×) · Tekan R
-                  </button>
+                  {isStage7AudioPlaying ? (
+                    <span className="text-xs font-medium text-[var(--accent)]">
+                      Sedang membacakan audio...
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isStage7AudioPlaying) return;
+                        playStage7Audio(mcQ.target.kana, 0.65);
+                      }}
+                      className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline cursor-pointer"
+                    >
+                      Putar lebih pelan (0.65×) · Tekan R
+                    </button>
+                  )}
                 </div>
               ) : (
                 <button

@@ -10,12 +10,12 @@ export const KANA_MNEMONICS: Record<string, string> = {
   'お': 'Huruf "o" melingkar di bawah dengan titik kecil di kanan atas seperti Orang main golf.',
 
   'か': 'Seperti pisau/pedang yang memotong (Cut → Ka) dengan satu percikan kecil di kanan.',
-  'き': 'Bentuk Kunci kuno (Key → Ki) yang punya dua gerigi di atas dan pegangan melengkung di bawah.',
+  'き': 'Bentuk Kunci kuno (Key → Ki) yang punya dua gerigi di atas dan pegangan melengkung di bawah. Di font cetak bagian bawahnya sering menyambung, tapi saat ditulis tangan selalu terpisah (4 goresan).',
   'く': 'Bentuk paruh burung Kuku yang terbuka mengarah ke kiri (seperti tanda "<").',
   'け': 'Garis kiri berdiri tegak, kanan seperti tanda "+" — bayangkan tong Kayu/Keg atau gerbang.',
   'こ': 'Dua garis horizontal atas-bawah seperti dua koin/Koi yang berenang sejajar.',
 
-  'さ': 'Mirip "き (ki)" tapi cuma punya SATU garis atas — seperti orang tersenyum Sapa.',
+  'さ': 'Mirip "き (ki)" tapi cuma punya SATU garis atas — seperti orang tersenyum Sapa. Sama seperti き, bagian bawahnya terpisah saat ditulis tangan (3 goresan).',
   'し': 'Bentuk kail pancing atau rambut panjang wanita (She → Shi) melengkung ke kanan.',
   'す': 'Ada simpul melingkar di tengah seperti ayunan (Swing → Su) yang terikat di atas.',
   'せ': 'Seperti mulut yang berteriak "Se!" atau orang duduk di kursi.',
@@ -50,7 +50,7 @@ export const KANA_MNEMONICS: Record<string, string> = {
   'よ': 'Garis tegak dengan satu tangan kanan dan lingkaran bawah seperti orang bermain Yoyo.',
 
   'ら': 'Mirip angka "5" yang santai bersandar seperti kelinci (Rabbit → Ra).',
-  'り': 'Dua garis vertikal (kanan lebih panjang) seperti alang-alang di pinggir sungai (River → Ri).',
+  'り': 'Dua garis vertikal (kanan lebih panjang) seperti alang-alang di pinggir sungai (River → Ri). Di font cetak komputer sering tampak menyambung, tapi tulisan tangan standarnya selalu 2 goresan terpisah.',
   'る': 'Mirip angka "3" yang punya simpul melingkar di ujung bawah (seperti batu permata Ruby → Ru).',
   'れ': 'Mirip "ね (ne)" tapi ujung kanannya terbuka menjuntai keluar — seperti orang lelah (Rebah → Re).',
   'ろ': 'Mirip "る (ru)" (angka 3) tapi TANPA simpul di bawah — jalanan polos (Road → Ro).',

@@ -4,6 +4,7 @@ let cachedVoices: SpeechSynthesisVoice[] = [];
 let audioCtx: AudioContext | null = null;
 let activePlayToken = 0;
 let activeHtmlAudio: HTMLAudioElement | null = null;
+let cancelActiveAudio: (() => void) | null = null;
 const ttsAudioUrlCache = new Map<string, string>();
 let defaultFemaleVoiceName = '';
 let defaultMaleVoiceName = '';
@@ -194,6 +195,11 @@ export interface SpeakOptions {
 
 export function stopSpeaking(): void {
   activePlayToken++;
+  if (cancelActiveAudio) {
+    const cancel = cancelActiveAudio;
+    cancelActiveAudio = null;
+    cancel();
+  }
   if (activeHtmlAudio) {
     try {
       activeHtmlAudio.pause();
@@ -208,10 +214,20 @@ export function stopSpeaking(): void {
   }
 }
 
+function canUseCachedTtsProxy(speakText: string): boolean {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
+    return false;
+  }
+  return speakText.length > 0 && speakText.length <= 120;
+}
+
 /**
- * Lightweight cached audio player via same-origin Cloudflare Pages Function (/api/tts)
- * for deployed browsers lacking a dedicated native male/Japanese voice (e.g. Chrome Windows).
- * Disabled on localhost/offline so local static previews stay 100% console-error-free.
+ * Lightweight cached audio player via same-origin Cloudflare Pages Function (/api/tts).
+ * Delivers consistent native Japanese audio across all desktop & mobile browsers (including
+ * Chromium forks where cloud SpeechSynthesis voices fail silently).
  */
 async function tryPlayCachedJapaneseAudio(
   speakText: string,
@@ -219,13 +235,7 @@ async function tryPlayCachedJapaneseAudio(
   rate: number,
   token: number
 ): Promise<boolean> {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined') return false;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-  const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
-    return false;
-  }
-  if (speakText.length > 120) return false;
+  if (!canUseCachedTtsProxy(speakText)) return false;
 
   try {
     let audioUrl = ttsAudioUrlCache.get(speakText);
@@ -233,6 +243,8 @@ async function tryPlayCachedJapaneseAudio(
       const endpoint = `/api/tts?q=${encodeURIComponent(speakText)}`;
       const res = await fetch(endpoint);
       if (!res.ok) return false;
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!contentType.includes('audio')) return false;
       const blob = await res.blob();
       if (blob.size < 200) return false;
       audioUrl = URL.createObjectURL(blob);
@@ -262,19 +274,35 @@ async function tryPlayCachedJapaneseAudio(
         };
         mediaEl.preservesPitch = false;
         mediaEl.webkitPreservesPitch = false;
-        audio.playbackRate = Math.max(0.76, Math.min(0.95, clampedRate * 0.87));
+        audio.playbackRate = Math.max(0.6, Math.min(0.95, clampedRate * 0.87));
       } else {
         audio.playbackRate = clampedRate;
       }
 
       let doneFlag = false;
+      const safetyMs = Math.max(4000, speakText.length * 450 + 2500);
+      const safetyTimer = window.setTimeout(() => finish(true), safetyMs);
+
       const finish = (ok: boolean) => {
         if (doneFlag) return;
         doneFlag = true;
+        window.clearTimeout(safetyTimer);
         if (activeHtmlAudio === audio) activeHtmlAudio = null;
+        if (cancelActiveAudio === abort) cancelActiveAudio = null;
         resolve(ok);
       };
 
+      const abort = () => {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch {
+          // ignore
+        }
+        finish(true);
+      };
+
+      cancelActiveAudio = abort;
       audio.onended = () => finish(true);
       audio.onerror = () => finish(false);
       audio.play().catch(() => finish(false));
@@ -284,55 +312,25 @@ async function tryPlayCachedJapaneseAudio(
   }
 }
 
-export function speakJapanese(text: string, opts: SpeakOptions = {}): void {
-  void speakJapaneseAsync(text, opts);
-}
-
-/**
- * Promise-based Japanese speech synthesis for reliable turn-by-turn roleplay & dialogue sequencing.
- * Uses native ja-JP neural voices when available, with cached audio fallback for single-voice browsers.
- */
-export async function speakJapaneseAsync(text: string, opts: SpeakOptions = {}): Promise<void> {
-  const {
-    gender = 'female',
-    preferredVoiceName,
-    rate = 1.0,
-    force = false,
-    soundEnabled = true,
-    isSingleKana = false,
-  } = opts;
-
-  if (!force && !soundEnabled) return;
-  if (typeof window === 'undefined') return;
-  if (!text.trim()) return;
-
-  const token = ++activePlayToken;
-  if (activeHtmlAudio) {
-    try {
-      activeHtmlAudio.pause();
-    } catch {
-      // ignore
-    }
-    activeHtmlAudio = null;
+function speakWithSpeechSynthesis(
+  speakText: string,
+  gender: 'female' | 'male',
+  rate: number,
+  picked: VoiceSelectionResult,
+  token: number,
+  allowFallbackOnSilence: boolean
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve(false);
   }
 
-  const speakText = prepareJapaneseForTts(text, isSingleKana);
-  const picked = pickBestJapaneseVoice(gender, preferredVoiceName);
-
-  // If browser lacks any Japanese voice OR lacks a dedicated/pitchable male voice, try cached audio first
-  const needsCachedFallback =
-    !picked.voice || (gender === 'male' && !picked.isDistinctGenderMatch && !picked.voice.localService);
-
-  if (needsCachedFallback) {
-    const played = await tryPlayCachedJapaneseAudio(speakText, gender, rate, token);
-    if (played || token !== activePlayToken) return;
-  }
-
-  if (!('speechSynthesis' in window)) return;
-
-  return new Promise<void>((resolve) => {
+  return new Promise<boolean>((resolve) => {
     try {
       window.speechSynthesis.cancel();
+      // Chrome Windows occasionally gets wedged in a paused SpeechSynthesis state
+      if (typeof window.speechSynthesis.resume === 'function') {
+        window.speechSynthesis.resume();
+      }
 
       const utterance = new SpeechSynthesisUtterance(speakText);
       utterance.lang = 'ja-JP';
@@ -356,41 +354,134 @@ export async function speakJapaneseAsync(text: string, opts: SpeakOptions = {}):
       }
 
       let settled = false;
-      const done = () => {
+      let started = false;
+      let startWatchdog: number | null = null;
+      const maxWaitMs = Math.max(3500, speakText.length * 420 + 2500);
+
+      const done = (ok: boolean) => {
         if (settled) return;
         settled = true;
-        resolve();
+        window.clearTimeout(fallbackTimer);
+        if (startWatchdog !== null) window.clearTimeout(startWatchdog);
+        if (cancelActiveAudio === abort) cancelActiveAudio = null;
+        resolve(ok);
       };
 
-      utterance.onend = done;
-      utterance.onerror = done;
+      const abort = () => {
+        window.speechSynthesis.cancel();
+        done(true);
+      };
 
-      // Safety fallback timeout in case browser speechSynthesis drops onend event
-      const maxWaitMs = Math.max(3500, speakText.length * 420 + 2500);
-      const fallbackTimer = window.setTimeout(done, maxWaitMs);
+      cancelActiveAudio = abort;
+
+      const fallbackTimer = window.setTimeout(() => done(started), maxWaitMs);
+
+      utterance.onstart = () => {
+        started = true;
+        if (startWatchdog !== null) {
+          window.clearTimeout(startWatchdog);
+          startWatchdog = null;
+        }
+      };
 
       utterance.onend = () => {
-        window.clearTimeout(fallbackTimer);
-        done();
+        done(started || !allowFallbackOnSilence);
       };
+
       utterance.onerror = () => {
-        window.clearTimeout(fallbackTimer);
-        done();
+        done(false);
       };
 
       // Tiny micro-delay after cancel() prevents Chrome from occasionally swallowing speech
       window.setTimeout(() => {
         if (token !== activePlayToken) {
-          window.clearTimeout(fallbackTimer);
-          done();
+          done(true);
           return;
         }
+        if (typeof window.speechSynthesis.resume === 'function') {
+          window.speechSynthesis.resume();
+        }
         window.speechSynthesis.speak(utterance);
+
+        if (allowFallbackOnSilence) {
+          startWatchdog = window.setTimeout(() => {
+            if (!started && !settled) {
+              window.speechSynthesis.cancel();
+              done(false);
+            }
+          }, 750);
+        }
       }, 25);
     } catch {
-      resolve();
+      resolve(false);
     }
   });
+}
+
+export function speakJapanese(text: string, opts: SpeakOptions = {}): void {
+  void speakJapaneseAsync(text, opts);
+}
+
+/**
+ * Promise-based Japanese speech synthesis for reliable Stage 7 listening & turn-by-turn roleplay.
+ * Prefers edge-cached native Japanese MP3 (/api/tts) on deployed origins for universal reliability,
+ * while honoring explicit OS voices and dedicated native neural male voices with silence watchdog.
+ */
+export async function speakJapaneseAsync(text: string, opts: SpeakOptions = {}): Promise<void> {
+  const {
+    gender = 'female',
+    preferredVoiceName,
+    rate = 1.0,
+    force = false,
+    soundEnabled = true,
+    isSingleKana = false,
+  } = opts;
+
+  if (!force && !soundEnabled) return;
+  if (typeof window === 'undefined') return;
+  if (!text.trim()) return;
+
+  const token = ++activePlayToken;
+  if (cancelActiveAudio) {
+    const prevCancel = cancelActiveAudio;
+    cancelActiveAudio = null;
+    prevCancel();
+  }
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+    } catch {
+      // ignore
+    }
+    activeHtmlAudio = null;
+  }
+
+  const speakText = prepareJapaneseForTts(text, isSingleKana);
+  const picked = pickBestJapaneseVoice(gender, preferredVoiceName);
+  const proxyAvailable = canUseCachedTtsProxy(speakText);
+
+  const hasExplicitVoice = Boolean(
+    preferredVoiceName || (gender === 'male' ? defaultMaleVoiceName : defaultFemaleVoiceName)
+  );
+  const hasDedicatedNativeMale = gender === 'male' && picked.isDistinctGenderMatch && picked.voice !== null;
+
+  // Prefer edge-cached /api/tts MP3 on deployed origins unless user explicitly chose a custom OS voice
+  // or a dedicated native neural male voice (Keita/Otoya) is available.
+  const preferProxyFirst = proxyAvailable && !hasExplicitVoice && !hasDedicatedNativeMale;
+
+  if (preferProxyFirst) {
+    const played = await tryPlayCachedJapaneseAudio(speakText, gender, rate, token);
+    if (played || token !== activePlayToken) return;
+    await speakWithSpeechSynthesis(speakText, gender, rate, picked, token, false);
+    return;
+  }
+
+  const spoke = await speakWithSpeechSynthesis(speakText, gender, rate, picked, token, proxyAvailable);
+  if (spoke || token !== activePlayToken) return;
+
+  if (proxyAvailable) {
+    await tryPlayCachedJapaneseAudio(speakText, gender, rate, token);
+  }
 }
 
 function getAudioContext(): AudioContext | null {
