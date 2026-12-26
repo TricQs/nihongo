@@ -6,6 +6,8 @@ import {
   Eye,
   EyeOff,
   MessageCircle,
+  Mic,
+  MicOff,
   Play,
   Puzzle,
   RotateCcw,
@@ -38,6 +40,46 @@ function deterministicShuffle(arr: string[], seed: number): string[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+function computeJapaneseSimilarity(spoken: string, target: string): number {
+  const clean = (s: string) => s.replace(/[\s。、？！.,!?・「」]/g, '').trim();
+  const a = Array.from(clean(spoken));
+  const b = Array.from(clean(target));
+  if (a.length === 0 || b.length === 0) return 0;
+  const counts = new Map<string, number>();
+  for (const ch of b) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let matched = 0;
+  for (const ch of a) {
+    const c = counts.get(ch) ?? 0;
+    if (c > 0) {
+      matched++;
+      counts.set(ch, c - 1);
+    }
+  }
+  return Math.min(100, Math.round((matched / Math.max(a.length, b.length)) * 100));
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
 export const PracticePage: React.FC = () => {
@@ -99,6 +141,46 @@ export const PracticePage: React.FC = () => {
   const dialogRunRef = useRef(0);
   const voiceCaps = getVoiceCapabilities();
 
+  // Optional Roleplay Microphone Pronunciation Check (Web Speech Recognition ja-JP)
+  const speechRecognitionSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [micListeningIdx, setMicListeningIdx] = useState<number | null>(null);
+  const [micResult, setMicResult] = useState<Record<number, { transcript: string; score: number }>>({});
+
+  const startMicCheck = useCallback(
+    (line: KaiwaLine, idx: number) => {
+      const Ctor = getSpeechRecognitionCtor();
+      if (!Ctor) return;
+      if (micListeningIdx === idx) {
+        recognitionRef.current?.stop();
+        setMicListeningIdx(null);
+        return;
+      }
+      stopSpeaking();
+      recognitionRef.current?.stop();
+      const rec = new Ctor();
+      rec.lang = 'ja-JP';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (e) => {
+        const transcript = e.results?.[0]?.[0]?.transcript ?? '';
+        const score = computeJapaneseSimilarity(transcript, line.jp);
+        setMicResult((prev) => ({ ...prev, [idx]: { transcript, score } }));
+        playSfx(score >= 55 ? 'correct' : 'wrong', settings.sfxEnabled);
+      };
+      rec.onerror = () => setMicListeningIdx(null);
+      rec.onend = () => setMicListeningIdx(null);
+      recognitionRef.current = rec;
+      setMicListeningIdx(idx);
+      try {
+        rec.start();
+      } catch {
+        setMicListeningIdx(null);
+      }
+    },
+    [micListeningIdx, settings.sfxEnabled]
+  );
+
   const activeKaiwa = useMemo(
     () => KAIWA_SCENARIOS.find((k) => k.id === kaiwaId) ?? KAIWA_SCENARIOS[0],
     [kaiwaId]
@@ -109,6 +191,7 @@ export const PracticePage: React.FC = () => {
     return () => {
       dialogRunRef.current++;
       stopSpeaking();
+      recognitionRef.current?.stop();
     };
   }, []);
 
@@ -706,10 +789,50 @@ export const PracticePage: React.FC = () => {
                           <div className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
                             “{line.id}”
                           </div>
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent)] text-white text-xs font-bold">
-                            <Eye className="w-3.5 h-3.5" />
-                            Lihat Jawaban &amp; Putar Suara ({gender === 'male' ? 'Pria' : 'Wanita'})
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent)] text-white text-xs font-bold">
+                              <Eye className="w-3.5 h-3.5" />
+                              Lihat Jawaban &amp; Putar Suara ({gender === 'male' ? 'Pria' : 'Wanita'})
+                            </div>
+                            {speechRecognitionSupported ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  startMicCheck(line, idx);
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                                  micListeningIdx === idx
+                                    ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                    : 'border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+                                }`}
+                              >
+                                {micListeningIdx === idx ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[var(--accent)]" />}
+                                {micListeningIdx === idx ? 'Mendengarkan...' : 'Uji Ucap (Mic)'}
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-[var(--text-muted)]">
+                                Mic tidak didukung browser ini
+                              </span>
+                            )}
                           </div>
+                          {micResult[idx] && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className={`p-2.5 rounded-xl border text-xs space-y-0.5 ${
+                                micResult[idx].score >= 55
+                                  ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-800 dark:text-emerald-300'
+                                  : 'bg-amber-500/12 border-amber-500/35 text-amber-900 dark:text-amber-300'
+                              }`}
+                            >
+                              <div className="font-bold tabular-nums">
+                                Kemiripan ucapan: {micResult[idx].score}% {micResult[idx].score >= 55 ? '· Bagus' : '· Coba ulangi lebih jelas'}
+                              </div>
+                              <div lang="ja" className="font-jp opacity-90">
+                                Terdengar: {micResult[idx].transcript || '—'}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <>

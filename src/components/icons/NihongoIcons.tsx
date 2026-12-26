@@ -139,6 +139,29 @@ export const PengaturanIcon: React.FC<NihongoIconProps> = ({ size = 18, classNam
   </svg>
 );
 
+/** 11. Konjugasi N5 — Morphing verb-stem cycle arrows */
+export const KonjugasiIcon: React.FC<NihongoIconProps> = ({ size = 18, className, ...rest }) => (
+  <svg {...baseProps(size, className)} {...rest}>
+    <rect x="4" y="4.5" width="7" height="6" rx="1.8" fill="currentColor" fillOpacity="0.16" />
+    <rect x="13" y="13.5" width="7" height="6" rx="1.8" fill="currentColor" fillOpacity="0.16" />
+    <path d="M13.5 7.5h3a2 2 0 0 1 2 2v1.5" />
+    <path d="m16.75 9.5 1.75 1.75 1.75-1.75" />
+    <path d="M10.5 16.5h-3a2 2 0 0 1-2-2V13" />
+    <path d="m7.25 14.5-1.75-1.75-1.75 1.75" />
+  </svg>
+);
+
+/** 12. Simulasi Ujian JLPT N5 — Timed exam sheet with precision seal */
+export const SimulasiN5Icon: React.FC<NihongoIconProps> = ({ size = 18, className, ...rest }) => (
+  <svg {...baseProps(size, className)} {...rest}>
+    <rect x="4.5" y="3.5" width="15" height="17" rx="2.75" fill="currentColor" fillOpacity="0.12" />
+    <path d="M8.5 8.5h7" />
+    <path d="M8.5 12h4.5" />
+    <circle cx="15" cy="15.25" r="2.25" fill="currentColor" fillOpacity="0.22" />
+    <path d="M8.5 15.5h2.5" />
+  </svg>
+);
+
 /** Celebration crest replacing raw party-popper emoji on Vocab & Kanji completion cards */
 export const CompletionCrestIcon: React.FC<NihongoIconProps> = ({ size = 40, className, ...rest }) => (
   <svg {...baseProps(size, className)} {...rest}>

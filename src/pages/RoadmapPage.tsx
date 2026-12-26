@@ -9,17 +9,20 @@ import {
   JalurBelajarIcon,
   KaiwaIcon,
   KanjiIcon,
+  KonjugasiIcon,
   KosakataIcon,
   LatihanKanaIcon,
   PolaKalimatIcon,
+  SimulasiN5Icon,
   TabelKanaIcon,
   TerjemahanIcon,
 } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
+import { CONJUGATION_DRILLS } from '../data/conjugationData';
 import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KATAKANA_ITEMS } from '../data/kanaData';
 import { KANJI_N5_LIST } from '../data/kanjiData';
 import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS } from '../data/curriculumData';
-import { countMastered, selectAutoCharacters } from '../utils/storage';
+import { countMastered, getDueSrsIds, selectAutoCharacters } from '../utils/storage';
 
 export const RoadmapPage: React.FC = () => {
   const { progress, navigate, startQuiz, settings, openOnboarding } = useApp();
@@ -51,7 +54,13 @@ export const RoadmapPage: React.FC = () => {
     const kanjiDone = (progress.curriculum.kanjiMastered ?? []).length;
     const kanjiPct = Math.round((kanjiDone / KANJI_N5_LIST.length) * 100);
 
-    const overall = Math.round((hiraPct + kataPct + vocabPct + grammarPct + practicePct + kanjiPct) / 6);
+    const conjDone = (progress.curriculum.conjugationSolved ?? []).length;
+    const conjPct = Math.round((conjDone / CONJUGATION_DRILLS.length) * 100);
+
+    const dueVocabCount = getDueSrsIds(progress.curriculum.vocabSrs).length;
+    const dueKanjiCount = getDueSrsIds(progress.curriculum.kanjiSrs).length;
+
+    const overall = Math.round((hiraPct + kataPct + vocabPct + grammarPct + conjPct + practicePct + kanjiPct) / 7);
 
     return {
       hiraBasicDone,
@@ -63,6 +72,10 @@ export const RoadmapPage: React.FC = () => {
       vocabPct,
       grammarDone,
       grammarPct,
+      conjDone,
+      conjPct,
+      dueVocabCount,
+      dueKanjiCount,
       practiceDone,
       practiceTotal,
       practicePct,
@@ -170,13 +183,16 @@ export const RoadmapPage: React.FC = () => {
     },
     {
       num: 4,
-      title: 'Pahami Pola Kalimat & Partikel Dasar N5',
-      tag: 'Tata Bahasa Inti',
-      desc: 'Pahami cara kerja partikel (は, が, を, に, で, へ, と, の, から, まで), perubahan kata kerja sopan (ます), dan kata sifat い/な dengan latihan langsung.',
-      stat: `${metrics.grammarDone} / ${GRAMMAR_CHAPTERS.length} bab tata bahasa selesai`,
-      pct: metrics.grammarPct,
+      title: 'Pahami Pola Kalimat, Partikel & Konjugasi N5',
+      tag: 'Tata Bahasa & Perubahan Kata',
+      desc: 'Pahami cara kerja partikel (は, が, を, に, で, へ, と, の, から, まで), perubahan kata kerja sopan (ます, て, ない), dan kata sifat い/な dengan latihan refleks.',
+      stat: `${metrics.grammarDone}/${GRAMMAR_CHAPTERS.length} bab pola · ${metrics.conjDone}/${CONJUGATION_DRILLS.length} konjugasi`,
+      pct: Math.round((metrics.grammarPct + metrics.conjPct) / 2),
       icon: <PolaKalimatIcon size={20} />,
-      actions: [{ label: 'Pelajari Pola Kalimat', onClick: () => navigate('grammar'), primary: true }],
+      actions: [
+        { label: 'Latihan Konjugasi', onClick: () => navigate('conjugation'), primary: false },
+        { label: 'Pelajari Pola Kalimat', onClick: () => navigate('grammar'), primary: true },
+      ],
     },
     {
       num: 5,
@@ -193,13 +209,16 @@ export const RoadmapPage: React.FC = () => {
     },
     {
       num: 6,
-      title: 'Kuasai 50 Kanji Dasar N5',
-      tag: 'Membaca Teks Jepang Nyata',
-      desc: 'Pelajari 50 Kanji paling sering dipakai (angka, hari, waktu, arah, alam, kata kerja inti) lengkap animasi urutan goresan, cara ingat, & kuis Kanji.',
-      stat: `${metrics.kanjiDone} / ${KANJI_N5_LIST.length} Kanji dasar hafal`,
+      title: 'Kuasai 50 Kanji Dasar & Simulasi JLPT N5',
+      tag: 'Membaca Teks Nyata & Uji Coba',
+      desc: 'Pelajari 50 Kanji inti lengkap animasi urutan goresan, cara ingat, & review SRS, lalu uji kesiapanmu di Simulasi Ujian JLPT N5 berwaktu.',
+      stat: `${metrics.kanjiDone}/${KANJI_N5_LIST.length} Kanji · Skor terbaik N5: ${progress.curriculum.mockTestBestPct}%`,
       pct: metrics.kanjiPct,
       icon: <KanjiIcon size={20} />,
-      actions: [{ label: 'Pelajari 50 Kanji Dasar', onClick: () => navigate('kanji'), primary: true }],
+      actions: [
+        { label: 'Simulasi JLPT N5', onClick: () => navigate('mock-test'), primary: false },
+        { label: 'Pelajari 50 Kanji Dasar', onClick: () => navigate('kanji'), primary: true },
+      ],
     },
   ];
 
@@ -245,6 +264,41 @@ export const RoadmapPage: React.FC = () => {
           />
         </div>
       </div>
+
+      {/* SRS Due Review Queue Banner (Kosakata & Kanji) */}
+      {(metrics.dueVocabCount > 0 || metrics.dueKanjiCount > 0) && (
+        <div className="nd-card rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
+              Review SRS Jatuh Tempo Hari Ini
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Ada <strong className="tabular-nums text-[var(--text-primary)]">{metrics.dueVocabCount}</strong> kosakata dan{' '}
+              <strong className="tabular-nums text-[var(--text-primary)]">{metrics.dueKanjiCount}</strong> Kanji yang waktunya diulang sebelum terlupa.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {metrics.dueVocabCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('vocab')}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-white cursor-pointer"
+              >
+                Review Kosakata ({metrics.dueVocabCount})
+              </button>
+            )}
+            {metrics.dueKanjiCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('kanji')}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] cursor-pointer"
+              >
+                Review Kanji ({metrics.dueKanjiCount})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Smart Next-Step Recommendation Card */}
       <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/55 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -347,13 +401,29 @@ export const RoadmapPage: React.FC = () => {
             <Sparkles className="w-4 h-4 text-[var(--accent)]" />
             Pola Latihan Santai 20–30 Menit / Hari (Anti Bosan)
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('translate')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
-          >
-            <TerjemahanIcon size={15} /> Buka Terjemahan ID ⇄ JP
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('conjugation')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              <KonjugasiIcon size={15} /> Konjugasi N5
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('mock-test')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              <SimulasiN5Icon size={15} /> Simulasi JLPT N5
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('translate')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              <TerjemahanIcon size={15} /> Terjemahan ID ⇄ JP
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[var(--text-secondary)]">
           <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/65 border border-[var(--border-subtle)]">

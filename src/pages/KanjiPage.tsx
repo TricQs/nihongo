@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Lightbulb,
   PenTool,
   Play,
@@ -15,6 +16,7 @@ import { StrokeCanvas } from '../components/StrokeCanvas';
 import { useApp } from '../context/AppContext';
 import { KANJI_CATEGORY_LABELS, KANJI_N5_LIST, KanjiEntry } from '../data/kanjiData';
 import { playSfx, speakJapanese } from '../utils/audio';
+import { getDueSrsIds } from '../utils/storage';
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -26,7 +28,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export const KanjiPage: React.FC = () => {
-  const { progress, toggleKanjiMastered, settings } = useApp();
+  const { progress, toggleKanjiMastered, reviewKanjiSrs, settings } = useApp();
   const [category, setCategory] = useState<'all' | KanjiEntry['category']>('all');
   const [selectedKanji, setSelectedKanji] = useState<KanjiEntry | null>(null);
   const [playKey, setPlayKey] = useState(0);
@@ -44,13 +46,20 @@ export const KanjiPage: React.FC = () => {
     [progress.curriculum.kanjiMastered]
   );
 
+  const dueKanjiEntries = useMemo(() => {
+    const dueIds = getDueSrsIds(progress.curriculum.kanjiSrs);
+    return dueIds
+      .map((k) => KANJI_N5_LIST.find((entry) => entry.kanji === k))
+      .filter((entry): entry is KanjiEntry => Boolean(entry));
+  }, [progress.curriculum.kanjiSrs]);
+
   const visibleKanji = useMemo(() => {
     if (category === 'all') return KANJI_N5_LIST;
     return KANJI_N5_LIST.filter((k) => k.category === category);
   }, [category]);
 
-  const startQuiz = () => {
-    const pool = visibleKanji.length >= 4 ? visibleKanji : KANJI_N5_LIST;
+  const startQuiz = (customPool?: KanjiEntry[]) => {
+    const pool = customPool && customPool.length > 0 ? customPool : visibleKanji.length >= 4 ? visibleKanji : KANJI_N5_LIST;
     setQuizList(shuffle(pool).slice(0, 12));
     setQuizIdx(0);
     setQuizScore(0);
@@ -65,29 +74,52 @@ export const KanjiPage: React.FC = () => {
     return shuffle([currentQuiz, ...others]);
   }, [currentQuiz]);
 
-  const answerQuiz = (opt: KanjiEntry) => {
-    if (!currentQuiz || quizFeedback) return;
-    const right = opt.kanji === currentQuiz.kanji;
-    if (right) {
-      setQuizScore((s) => s + 1);
-      if (!masteredSet.has(currentQuiz.kanji)) {
-        toggleKanjiMastered(currentQuiz.kanji);
-      }
-      playSfx('correct', settings.sfxEnabled);
-      setQuizFeedback({ ok: true, text: `✓ Benar · ${currentQuiz.kanji} = ${currentQuiz.meaning} (${currentQuiz.kunyomi})` });
-    } else {
-      playSfx('wrong', settings.sfxEnabled);
-      setQuizFeedback({ ok: false, text: `× Jawaban benar: ${currentQuiz.kanji} = ${currentQuiz.meaning}` });
-    }
-    window.setTimeout(() => {
-      setQuizFeedback(null);
-      setQuizIdx((i) => i + 1);
-    }, 1050);
-  };
+  const speak = useCallback(
+    (text: string) => {
+      speakJapanese(text, { gender: settings.voiceGender, rate: settings.voiceRate, force: true });
+    },
+    [settings.voiceGender, settings.voiceRate]
+  );
 
-  const speak = (text: string) => {
-    speakJapanese(text, { gender: settings.voiceGender, rate: settings.voiceRate, force: true });
-  };
+  const answerQuiz = useCallback(
+    (opt: KanjiEntry) => {
+      if (!currentQuiz || quizFeedback) return;
+      const right = opt.kanji === currentQuiz.kanji;
+      if (right) {
+        setQuizScore((s) => s + 1);
+        reviewKanjiSrs(currentQuiz.kanji, true);
+        playSfx('correct', settings.sfxEnabled);
+        setQuizFeedback({ ok: true, text: `✓ Benar · ${currentQuiz.kanji} = ${currentQuiz.meaning} (${currentQuiz.kunyomi})` });
+      } else {
+        reviewKanjiSrs(currentQuiz.kanji, false);
+        playSfx('wrong', settings.sfxEnabled);
+        setQuizFeedback({ ok: false, text: `× Jawaban benar: ${currentQuiz.kanji} = ${currentQuiz.meaning}` });
+      }
+      window.setTimeout(() => {
+        setQuizFeedback(null);
+        setQuizIdx((i) => i + 1);
+      }, 1050);
+    },
+    [currentQuiz, quizFeedback, reviewKanjiSrs, settings.sfxEnabled]
+  );
+
+  // Keyboard shortcuts for Kanji Quiz: 1-4 answer, R audio
+  useEffect(() => {
+    if (!quizActive || !currentQuiz) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= quizOptions.length && !quizFeedback) {
+        e.preventDefault();
+        answerQuiz(quizOptions[n - 1]);
+      } else if (e.key.toLowerCase() === 'r' && currentQuiz.examples[0]) {
+        e.preventDefault();
+        speak(currentQuiz.examples[0].word);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [answerQuiz, currentQuiz, quizActive, quizFeedback, quizOptions, speak]);
 
   return (
     <div translate="no" className="notranslate max-w-4xl mx-auto space-y-5">
@@ -102,15 +134,27 @@ export const KanjiPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => (quizActive ? setQuizActive(false) : startQuiz())}
-          className="tactile-tile inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          <Sparkles className="w-4 h-4" />
-          {quizActive ? 'Kembali ke Daftar Kanji' : 'Mulai Kuis Kanji'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {dueKanjiEntries.length > 0 && !quizActive && (
+            <button
+              type="button"
+              onClick={() => startQuiz(dueKanjiEntries)}
+              className="tactile-tile inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-amber-500/45 bg-amber-500/14 text-amber-800 dark:text-amber-300 cursor-pointer"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              Review SRS ({dueKanjiEntries.length})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (quizActive ? setQuizActive(false) : startQuiz())}
+            className="tactile-tile inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Sparkles className="w-4 h-4" />
+            {quizActive ? 'Kembali ke Daftar Kanji' : 'Mulai Kuis Kanji'}
+          </button>
+        </div>
       </div>
 
       {/* Mastery Summary Bar */}
@@ -188,17 +232,22 @@ export const KanjiPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {quizOptions.map((opt) => (
+                {quizOptions.map((opt, idx) => (
                   <button
                     key={opt.kanji}
                     type="button"
                     onClick={() => answerQuiz(opt)}
-                    className="tactile-tile p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 hover:border-[var(--accent)] text-base font-bold text-[var(--text-primary)] cursor-pointer"
+                    className="tactile-tile relative p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 hover:border-[var(--accent)] text-base font-bold text-[var(--text-primary)] cursor-pointer"
                   >
+                    <span className="nd-keycap absolute top-2.5 left-2.5">{idx + 1}</span>
                     {opt.meaning}
                   </button>
                 ))}
               </div>
+              <p className="text-center text-[11px] text-[var(--text-muted)]">
+                Shortcut: tombol <kbd className="nd-keycap">1</kbd>–<kbd className="nd-keycap">4</kbd> jawab ·{' '}
+                <kbd className="nd-keycap">R</kbd> dengar contoh kata
+              </p>
             </>
           ) : (
             <div className="p-8 text-center space-y-3">
@@ -211,7 +260,7 @@ export const KanjiPage: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={startQuiz}
+                onClick={() => startQuiz()}
                 className="px-5 py-2.5 rounded-xl text-sm font-bold text-white cursor-pointer"
                 style={{ backgroundColor: 'var(--accent)' }}
               >

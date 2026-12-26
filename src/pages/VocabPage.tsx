@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Layers,
@@ -12,8 +13,9 @@ import {
 } from 'lucide-react';
 import { CompletionCrestIcon } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
-import { VOCAB_CHAPTERS, VocabItem } from '../data/curriculumData';
+import { ALL_VOCAB_ITEMS, VOCAB_CHAPTERS, VocabItem } from '../data/curriculumData';
 import { playSfx, speakJapanese } from '../utils/audio';
+import { getDueSrsIds } from '../utils/storage';
 
 type VocabTab = 'list' | 'flashcard' | 'quiz';
 
@@ -27,9 +29,10 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export const VocabPage: React.FC = () => {
-  const { progress, setVocabStatus, settings, updateSettings } = useApp();
+  const { progress, setVocabStatus, reviewVocabSrs, settings, updateSettings } = useApp();
   const [chapterId, setChapterId] = useState(VOCAB_CHAPTERS[0].id);
   const [tab, setTab] = useState<VocabTab>('list');
+  const [srsReviewMode, setSrsReviewMode] = useState(false);
 
   // Flashcard state
   const [cardIdx, setCardIdx] = useState(0);
@@ -42,6 +45,13 @@ export const VocabPage: React.FC = () => {
   const [quizFeedback, setQuizFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [quizScore, setQuizScore] = useState(0);
 
+  const dueVocabItems = useMemo(() => {
+    const dueIds = getDueSrsIds(progress.curriculum.vocabSrs);
+    return dueIds
+      .map((id) => ALL_VOCAB_ITEMS.find((w) => w.id === id))
+      .filter((w): w is VocabItem => Boolean(w));
+  }, [progress.curriculum.vocabSrs]);
+
   const chapter = useMemo(
     () => VOCAB_CHAPTERS.find((c) => c.id === chapterId) ?? VOCAB_CHAPTERS[0],
     [chapterId]
@@ -51,16 +61,20 @@ export const VocabPage: React.FC = () => {
     (w) => progress.curriculum.vocabStatus[w.id] === 'mastered'
   ).length;
 
-  const speakWord = (text: string) => {
-    speakJapanese(text, {
-      gender: settings.voiceGender,
-      rate: settings.voiceRate,
-      force: true,
-    });
-  };
+  const speakWord = useCallback(
+    (text: string) => {
+      speakJapanese(text, {
+        gender: settings.voiceGender,
+        rate: settings.voiceRate,
+        force: true,
+      });
+    },
+    [settings.voiceGender, settings.voiceRate]
+  );
 
   const selectChapter = (id: string) => {
     setChapterId(id);
+    setSrsReviewMode(false);
     setCardIdx(0);
     setFlipped(false);
     setQuizOrder([]);
@@ -69,9 +83,11 @@ export const VocabPage: React.FC = () => {
     setQuizScore(0);
   };
 
-  const startVocabQuiz = (mode: 'jp-to-id' | 'id-to-jp' | 'audio') => {
+  const startVocabQuiz = (mode: 'jp-to-id' | 'id-to-jp' | 'audio', customPool?: VocabItem[]) => {
     setQuizMode(mode);
-    const shuffled = shuffle(chapter.words);
+    const pool = customPool && customPool.length > 0 ? customPool : chapter.words;
+    setSrsReviewMode(Boolean(customPool));
+    const shuffled = shuffle(pool);
     setQuizOrder(shuffled);
     setQuizIdx(0);
     setQuizScore(0);
@@ -85,35 +101,92 @@ export const VocabPage: React.FC = () => {
   const currentQuizWord = quizOrder[quizIdx] ?? null;
   const quizOptions = useMemo(() => {
     if (!currentQuizWord) return [];
-    const others = shuffle(chapter.words.filter((w) => w.id !== currentQuizWord.id)).slice(0, 3);
+    const pool = srsReviewMode ? ALL_VOCAB_ITEMS : chapter.words;
+    const others = shuffle(pool.filter((w) => w.id !== currentQuizWord.id)).slice(0, 3);
     return shuffle([currentQuizWord, ...others]);
-  }, [chapter.words, currentQuizWord]);
+  }, [chapter.words, currentQuizWord, srsReviewMode]);
 
-  const handleQuizAnswer = (chosen: VocabItem) => {
-    if (!currentQuizWord || quizFeedback) return;
-    const isRight = chosen.id === currentQuizWord.id;
-    if (isRight) {
-      setQuizScore((s) => s + 1);
-      setVocabStatus(currentQuizWord.id, 'mastered');
-      playSfx('correct', settings.sfxEnabled);
-      setQuizFeedback({ ok: true, text: `✓ Benar · ${currentQuizWord.kana} = ${currentQuizWord.meaning}` });
-    } else {
-      setVocabStatus(currentQuizWord.id, 'learning');
-      playSfx('wrong', settings.sfxEnabled);
-      setQuizFeedback({ ok: false, text: `× Jawaban tepat: ${currentQuizWord.kana} (${currentQuizWord.meaning})` });
-    }
-
-    window.setTimeout(() => {
-      const next = quizIdx + 1;
-      setQuizFeedback(null);
-      setQuizIdx(next);
-      if (quizMode === 'audio' && quizOrder[next]) {
-        speakWord(quizOrder[next].kana);
+  const handleQuizAnswer = useCallback(
+    (chosen: VocabItem) => {
+      if (!currentQuizWord || quizFeedback) return;
+      const isRight = chosen.id === currentQuizWord.id;
+      if (isRight) {
+        setQuizScore((s) => s + 1);
+        reviewVocabSrs(currentQuizWord.id, true);
+        playSfx('correct', settings.sfxEnabled);
+        setQuizFeedback({ ok: true, text: `✓ Benar · ${currentQuizWord.kana} = ${currentQuizWord.meaning}` });
+      } else {
+        reviewVocabSrs(currentQuizWord.id, false);
+        playSfx('wrong', settings.sfxEnabled);
+        setQuizFeedback({ ok: false, text: `× Jawaban tepat: ${currentQuizWord.kana} (${currentQuizWord.meaning})` });
       }
-    }, 950);
-  };
+
+      window.setTimeout(() => {
+        const next = quizIdx + 1;
+        setQuizFeedback(null);
+        setQuizIdx(next);
+        if (quizMode === 'audio' && quizOrder[next]) {
+          speakWord(quizOrder[next].kana);
+        }
+      }, 950);
+    },
+    [currentQuizWord, quizFeedback, quizIdx, quizMode, quizOrder, reviewVocabSrs, settings.sfxEnabled, speakWord]
+  );
 
   const activeCard = chapter.words[cardIdx] ?? chapter.words[0];
+
+  // Full keyboard shortcuts for 3D Flashcard (Space flip, Left/Right rate, R audio) & Vocab Quiz (1-4 answer, R audio)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (tab === 'flashcard' && activeCard) {
+        if (e.key === ' ') {
+          e.preventDefault();
+          setFlipped((f) => {
+            if (!f && settings.soundEnabled) speakWord(activeCard.kana);
+            return !f;
+          });
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          reviewVocabSrs(activeCard.id, false);
+          setFlipped(false);
+          setCardIdx((i) => (i + 1) % chapter.words.length);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          reviewVocabSrs(activeCard.id, true);
+          playSfx('correct', settings.sfxEnabled);
+          setFlipped(false);
+          setCardIdx((i) => (i + 1) % chapter.words.length);
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          speakWord(activeCard.kana);
+        }
+      } else if (tab === 'quiz' && currentQuizWord) {
+        const n = Number(e.key);
+        if (n >= 1 && n <= quizOptions.length && !quizFeedback) {
+          e.preventDefault();
+          handleQuizAnswer(quizOptions[n - 1]);
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          speakWord(currentQuizWord.kana);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeCard,
+    chapter.words.length,
+    currentQuizWord,
+    handleQuizAnswer,
+    quizFeedback,
+    quizOptions,
+    reviewVocabSrs,
+    settings.sfxEnabled,
+    settings.soundEnabled,
+    speakWord,
+    tab,
+  ]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-5">
@@ -135,6 +208,25 @@ export const VocabPage: React.FC = () => {
           Romaji: {settings.showRomajiInCurriculum ? 'Tampil' : 'Sembunyi (Latih Kana)'}
         </button>
       </div>
+
+      {/* SRS Due Review Banner */}
+      {dueVocabItems.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs min-w-0">
+            <Clock className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+            <span className="text-[var(--text-primary)]">
+              <strong className="tabular-nums">{dueVocabItems.length}</strong> kosakata jatuh tempo review SRS hari ini.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => startVocabQuiz('jp-to-id', dueVocabItems)}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shrink-0 cursor-pointer"
+          >
+            Review Jatuh Tempo ({dueVocabItems.length})
+          </button>
+        </div>
+      )}
 
       {/* Chapter selector horizontal pills */}
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -362,7 +454,7 @@ export const VocabPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setVocabStatus(activeCard.id, 'learning');
+                  reviewVocabSrs(activeCard.id, false);
                   setFlipped(false);
                   setCardIdx((i) => (i + 1) % chapter.words.length);
                 }}
@@ -373,7 +465,7 @@ export const VocabPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setVocabStatus(activeCard.id, 'mastered');
+                  reviewVocabSrs(activeCard.id, true);
                   playSfx('correct', settings.sfxEnabled);
                   setFlipped(false);
                   setCardIdx((i) => (i + 1) % chapter.words.length);
@@ -383,6 +475,10 @@ export const VocabPage: React.FC = () => {
                 ✓ Sudah Hafal
               </button>
             </div>
+            <p className="text-[11px] text-[var(--text-muted)] text-center">
+              Shortcut: <kbd className="nd-keycap">Spasi</kbd> balik · <kbd className="nd-keycap">←</kbd> ulangi ·{' '}
+              <kbd className="nd-keycap">→</kbd> hafal · <kbd className="nd-keycap">R</kbd> audio
+            </p>
           </div>
         )}
 
@@ -458,16 +554,17 @@ export const VocabPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {quizOptions.map((opt) => (
+                  {quizOptions.map((opt, idx) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => handleQuizAnswer(opt)}
-                      className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 hover:border-[var(--accent)] hover:bg-[var(--bg-hover)] text-center transition cursor-pointer"
+                      className="relative p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 hover:border-[var(--accent)] hover:bg-[var(--bg-hover)] text-center transition-colors cursor-pointer"
                     >
+                      <span className="nd-keycap absolute top-2.5 left-2.5">{idx + 1}</span>
                       {quizMode === 'id-to-jp' ? (
                         <div>
-                          <div className="font-jp text-xl font-bold text-[var(--text-primary)]">{opt.kana}</div>
+                          <div lang="ja" className="font-jp text-xl font-bold text-[var(--text-primary)]">{opt.kana}</div>
                           {settings.showRomajiInCurriculum && (
                             <div className="text-xs text-[var(--text-muted)]">{opt.romaji}</div>
                           )}

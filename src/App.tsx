@@ -13,10 +13,12 @@ import {
   JalurBelajarIcon,
   KaiwaIcon,
   KanjiIcon,
+  KonjugasiIcon,
   KosakataIcon,
   LatihanKanaIcon,
   PengaturanIcon,
   PolaKalimatIcon,
+  SimulasiN5Icon,
   StatistikIcon,
   TabelKanaIcon,
   TerjemahanIcon,
@@ -57,6 +59,12 @@ const GrammarPage = lazy(() =>
 );
 const KanjiPage = lazy(() =>
   import('./pages/KanjiPage').then((m) => ({ default: m.KanjiPage }))
+);
+const ConjugationPage = lazy(() =>
+  import('./pages/ConjugationPage').then((m) => ({ default: m.ConjugationPage }))
+);
+const MockTestPage = lazy(() =>
+  import('./pages/MockTestPage').then((m) => ({ default: m.MockTestPage }))
 );
 const PracticePage = lazy(() =>
   import('./pages/PracticePage').then((m) => ({ default: m.PracticePage }))
@@ -181,6 +189,10 @@ const AppShell: React.FC = () => {
         return <GrammarPage />;
       case 'kanji':
         return <KanjiPage />;
+      case 'conjugation':
+        return <ConjugationPage />;
+      case 'mock-test':
+        return <MockTestPage />;
       case 'practice':
         return <PracticePage />;
       case 'translate':
@@ -394,8 +406,10 @@ const AppShell: React.FC = () => {
             {([
               ['vocab', 'Kosakata Bab', KosakataIcon],
               ['grammar', 'Pola Kalimat', PolaKalimatIcon],
+              ['conjugation', 'Konjugasi N5', KonjugasiIcon],
               ['kanji', 'Kanji Dasar (50)', KanjiIcon],
               ['practice', 'Kalimat, Kaiwa & Nikki', KaiwaIcon],
+              ['mock-test', 'Simulasi JLPT N5', SimulasiN5Icon],
               ['translate', 'Terjemahan ID ⇄ JP', TerjemahanIcon],
               ['settings', 'Pengaturan', PengaturanIcon],
             ] as const).map(([id, label, Icon]) => {
