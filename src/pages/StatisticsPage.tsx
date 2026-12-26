@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Award, Flame, Play, Target, TrendingUp } from 'lucide-react';
+import { Award, Flame, Play, ShieldCheck, Target, TrendingUp } from 'lucide-react';
 import { BadgeEmblem } from '../components/icons/NihongoIcons';
 import { useApp } from '../context/AppContext';
 import { BADGE_CATEGORY_LABELS, BADGES } from '../data/badgesData';
+import { CONJUGATION_DRILLS } from '../data/conjugationData';
+import { ALL_VOCAB_ITEMS, GRAMMAR_CHAPTERS, KAIWA_SCENARIOS, SENTENCE_BUILDERS } from '../data/curriculumData';
 import { ALL_KANA_ITEMS, HIRAGANA_ITEMS, KANA_BY_ID, KATAKANA_ITEMS } from '../data/kanaData';
+import { KANJI_N5_LIST } from '../data/kanjiData';
 import { BadgeDef } from '../types';
 import {
-  computeStreaks,
+  computeStreaksWithFreeze,
   countMastered,
   getBadgeProgress,
   getDateKey,
@@ -21,9 +24,33 @@ export const StatisticsPage: React.FC = () => {
   const [chartTab, setChartTab] = useState<'graph' | 'bars'>('graph');
   const [koleksiTab, setKoleksiTab] = useState<'hiragana' | 'katakana'>('hiragana');
   const [expandedBadgeId, setExpandedBadgeId] = useState<string | null>(null);
+  const [activeGraphPointIdx, setActiveGraphPointIdx] = useState<number | null>(null);
 
-  const openStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
-  const targetStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
+  const openStreak = useMemo(() => computeStreaksWithFreeze(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
+  const targetStreak = useMemo(() => computeStreaksWithFreeze(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
+
+  const n5Overview = useMemo(() => {
+    const vocabDone = Object.values(progress.curriculum.vocabStatus).filter((v) => v === 'mastered').length;
+    const grammarDone = progress.curriculum.grammarCompleted.length;
+    const conjDone = (progress.curriculum.conjugationSolved ?? []).length;
+    const kanjiDone = (progress.curriculum.kanjiMastered ?? []).length;
+    const kaiwaDone = progress.curriculum.kaiwaCompleted.length + progress.curriculum.sentenceSolved.length;
+    const kaiwaTotal = KAIWA_SCENARIOS.length + SENTENCE_BUILDERS.length;
+    return [
+      { label: 'Kosakata N5', done: vocabDone, total: ALL_VOCAB_ITEMS.length, pct: Math.round((vocabDone / ALL_VOCAB_ITEMS.length) * 100) },
+      { label: 'Pola Kalimat', done: grammarDone, total: GRAMMAR_CHAPTERS.length, pct: Math.round((grammarDone / GRAMMAR_CHAPTERS.length) * 100) },
+      { label: 'Konjugasi N5', done: conjDone, total: CONJUGATION_DRILLS.length, pct: Math.round((conjDone / CONJUGATION_DRILLS.length) * 100) },
+      { label: '50 Kanji Dasar', done: kanjiDone, total: KANJI_N5_LIST.length, pct: Math.round((kanjiDone / KANJI_N5_LIST.length) * 100) },
+      { label: 'Kalimat & Kaiwa', done: kaiwaDone, total: kaiwaTotal, pct: Math.round((kaiwaDone / kaiwaTotal) * 100) },
+      {
+        label: 'Simulasi JLPT N5',
+        done: progress.curriculum.mockTestBestPct,
+        total: 100,
+        pct: progress.curriculum.mockTestBestPct,
+        suffix: '%',
+      },
+    ];
+  }, [progress.curriculum]);
 
   const heatmap = useMemo(() => {
     const today = new Date();
@@ -43,7 +70,13 @@ export const StatisticsPage: React.FC = () => {
         d.setDate(start.getDate() + c * 7 + r);
         const key = getDateKey(d);
         if (r === 0 && d.getMonth() !== lastMonth) {
-          monthLabels.push({ col: c, label: MONTHS_ID[d.getMonth()] });
+          const prevLabel = monthLabels[monthLabels.length - 1];
+          if (!prevLabel || c - prevLabel.col >= 3) {
+            monthLabels.push({ col: c, label: MONTHS_ID[d.getMonth()] });
+          } else if (prevLabel.col === 0) {
+            // Replace 1-week stub at col 0 with the full incoming month so labels never overlap
+            monthLabels[monthLabels.length - 1] = { col: c, label: MONTHS_ID[d.getMonth()] };
+          }
           lastMonth = d.getMonth();
         }
         const act = progress.dailyActivity[key];
@@ -116,7 +149,18 @@ export const StatisticsPage: React.FC = () => {
     <div className="max-w-4xl mx-auto space-y-5">
       {/* 1. Aktivitas */}
       <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
-        <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">Aktivitas</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">Aktivitas</h1>
+          <span
+            title="Otomatis melindungi streak jika bolong 1 hari dalam seminggu"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--text-secondary)]"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+            <span>
+              Pelindung Streak: {openStreak.freezesUsedThisWeek === 0 ? '1/1 siap minggu ini' : 'Terpakai minggu ini'}
+            </span>
+          </span>
+        </div>
 
         <div className="flex flex-col lg:flex-row gap-5">
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-3.5 shrink-0 lg:w-44">
@@ -253,7 +297,7 @@ export const StatisticsPage: React.FC = () => {
         </div>
 
         {chartTab === 'graph' ? (
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-4 min-h-[150px] flex items-center justify-center">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-4 min-h-[168px] flex flex-col items-center justify-center gap-2">
             {progress.progressHistory.length < 2 ? (
               <div className="text-center text-xs text-[var(--text-muted)]">
                 Data tren harian muncul otomatis setelah kamu berlatih di beberapa hari.
@@ -262,29 +306,60 @@ export const StatisticsPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <svg viewBox="0 0 600 140" className="w-full h-36">
+              <>
                 {(() => {
                   const pts = progress.progressHistory;
                   const maxVal = Math.max(10, ...pts.map((p) => p.masteredCount));
-                  const poly = pts
-                    .map((p, idx) => {
-                      const x = 16 + (idx / Math.max(1, pts.length - 1)) * 568;
-                      const y = 124 - (p.masteredCount / maxVal) * 106;
-                      return `${x.toFixed(1)},${y.toFixed(1)}`;
-                    })
-                    .join(' ');
+                  const coords = pts.map((p, idx) => ({
+                    ...p,
+                    x: 18 + (idx / Math.max(1, pts.length - 1)) * 564,
+                    y: 120 - (p.masteredCount / maxVal) * 98,
+                  }));
+                  const poly = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+                  const activePt = activeGraphPointIdx !== null ? coords[activeGraphPointIdx] : coords[coords.length - 1];
                   return (
-                    <polyline
-                      points={poly}
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
+                    <>
+                      <div className="w-full flex items-center justify-between text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <span>{activePt.date}</span>
+                        <span className="font-bold text-[var(--accent)]">
+                          {activePt.masteredCount} karakter dikuasai
+                        </span>
+                      </div>
+                      <svg viewBox="0 0 600 140" className="w-full h-36 overflow-visible">
+                        <polyline
+                          points={poly}
+                          fill="none"
+                          stroke="var(--accent)"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {coords.map((c, idx) => {
+                          const isActive = (activeGraphPointIdx ?? coords.length - 1) === idx;
+                          return (
+                            <g
+                              key={`${c.date}-${idx}`}
+                              className="cursor-pointer"
+                              onMouseEnter={() => setActiveGraphPointIdx(idx)}
+                              onClick={() => setActiveGraphPointIdx(idx)}
+                            >
+                              <circle cx={c.x} cy={c.y} r="12" fill="transparent" />
+                              <circle
+                                cx={c.x}
+                                cy={c.y}
+                                r={isActive ? '5.5' : '3.5'}
+                                fill="var(--bg-card)"
+                                stroke="var(--accent)"
+                                strokeWidth={isActive ? '3' : '2'}
+                              />
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </>
                   );
                 })()}
-              </svg>
+              </>
             )}
           </div>
         ) : (
@@ -324,6 +399,32 @@ export const StatisticsPage: React.FC = () => {
           <span>
             Combo terbaik <strong className="text-[var(--text-primary)]">{progress.bestCombo.toLocaleString('id-ID')}x</strong>
           </span>
+        </div>
+      </section>
+
+      {/* 2B. Ringkasan Progres Kurikulum N5 Terpadu */}
+      <section className="nd-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4">
+        <h2 className="text-lg font-bold text-[var(--text-primary)]">Ringkasan Progres N5</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {n5Overview.map((item) => (
+            <div
+              key={item.label}
+              className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[var(--text-primary)]">{item.label}</span>
+                <span className="font-bold tabular-nums text-[var(--accent)]">
+                  {item.suffix ? `${item.done}${item.suffix}` : `${item.done}/${item.total}`}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-[width] duration-400"
+                  style={{ width: `${item.pct}%`, backgroundColor: 'var(--accent)' }}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

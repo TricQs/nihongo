@@ -15,6 +15,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { CompletionCrestIcon } from '../components/icons/NihongoIcons';
 import { StrokeCanvas } from '../components/StrokeCanvas';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { useApp } from '../context/AppContext';
@@ -78,6 +79,7 @@ interface WordQuestion {
 export const QuizPage: React.FC = () => {
   const {
     activeQuiz,
+    startQuiz,
     exitQuiz,
     settings,
     updateSettings,
@@ -103,6 +105,19 @@ export const QuizPage: React.FC = () => {
   const [stageHadMistake, setStageHadMistake] = useState(false);
   const [stageLocked, setStageLocked] = useState(false);
   const [combo, setCombo] = useState(0);
+  const [sessionCorrect, setSessionCorrect] = useState(0);
+  const [sessionWrong, setSessionWrong] = useState(0);
+  const [sessionBestCombo, setSessionBestCombo] = useState(0);
+  const [sessionMistakeIds, setSessionMistakeIds] = useState<string[]>([]);
+  const [sessionSummary, setSessionSummary] = useState<{
+    completedStage: QuizStageId;
+    accuracy: number;
+    correct: number;
+    wrong: number;
+    bestCombo: number;
+    mistakeIds: string[];
+    nextStage: QuizStageId | null;
+  } | null>(null);
   const [quickOpen, setQuickOpen] = useState(true);
   const [questionSeq, setQuestionSeq] = useState(0);
   const [lastAnsweredChar, setLastAnsweredChar] = useState<{
@@ -454,6 +469,11 @@ export const QuizPage: React.FC = () => {
     const def = QUIZ_STAGES.find((s) => s.id === stageId);
     setStageDoneCount(0);
     setStageHadMistake(false);
+    setSessionCorrect(0);
+    setSessionWrong(0);
+    setSessionBestCombo(0);
+    setSessionMistakeIds([]);
+    setSessionSummary(null);
     setLastAnsweredChar(null);
     setMistakeCard(null);
     setRuleTipOpen(false);
@@ -491,28 +511,42 @@ export const QuizPage: React.FC = () => {
       const nextCount = stageDoneCount + 1;
       if (nextCount >= stageLength) {
         recordStageComplete(stageId, !stageHadMistake);
-        if (stageLocked || enabledStages.length <= 1) {
-          setStageDoneCount(0);
-          setStageHadMistake(false);
-          setBanner({ tone: 'success', text: `Tahap ${stageId} selesai! Melanjutkan ronde baru.` });
-          pulseBanner('success');
-          loadNextQuestion(stageId);
-        } else {
-          const curIdx = enabledStages.indexOf(stageId);
-          const nextStage = enabledStages[(curIdx + 1) % enabledStages.length];
-          setBanner({ tone: 'success', text: `Tahap ${stageId} selesai 100%! Lanjut ke Tahap ${nextStage}.` });
-          pulseBanner('success');
-          setStageId(nextStage);
-        }
+        const totalTries = Math.max(1, sessionCorrect + 1 + sessionWrong);
+        const accuracy = Math.round(((sessionCorrect + 1) / totalTries) * 100);
+        const curIdx = enabledStages.indexOf(stageId);
+        const nextStage =
+          stageLocked || enabledStages.length <= 1
+            ? null
+            : enabledStages[(curIdx + 1) % enabledStages.length];
+        setSessionSummary({
+          completedStage: stageId,
+          accuracy,
+          correct: sessionCorrect + 1,
+          wrong: sessionWrong,
+          bestCombo: Math.max(sessionBestCombo, combo + 1),
+          mistakeIds: sessionMistakeIds,
+          nextStage,
+        });
+        setBanner({
+          tone: 'success',
+          text: `Tahap ${stageId} selesai · Akurasi ${accuracy}%`,
+        });
+        pulseBanner('success');
       } else {
         setStageDoneCount(nextCount);
         loadNextQuestion(stageId);
       }
     },
     [
+      combo,
       enabledStages,
       loadNextQuestion,
+      pulseBanner,
       recordStageComplete,
+      sessionBestCombo,
+      sessionCorrect,
+      sessionMistakeIds,
+      sessionWrong,
       stageDoneCount,
       stageHadMistake,
       stageId,
@@ -521,10 +555,29 @@ export const QuizPage: React.FC = () => {
     ]
   );
 
+  const handleContinueFromSummary = () => {
+    if (!sessionSummary) return;
+    const nextStage = sessionSummary.nextStage;
+    setSessionSummary(null);
+    setStageDoneCount(0);
+    setStageHadMistake(false);
+    setSessionCorrect(0);
+    setSessionWrong(0);
+    setSessionBestCombo(0);
+    setSessionMistakeIds([]);
+    if (nextStage && nextStage !== stageId) {
+      setStageId(nextStage);
+    } else {
+      loadNextQuestion(stageId);
+    }
+  };
+
   const handleCorrectAnswer = useCallback(
     (kanaId: string, displayLabel: string, audioText?: string, kanaSequence?: string[]) => {
       const nextCombo = combo + 1;
       setCombo(nextCombo);
+      setSessionCorrect((c) => c + 1);
+      setSessionBestCombo((b) => Math.max(b, nextCombo));
       recordKanaAttempt(kanaId, true, nextCombo);
       playSfx(nextCombo > 0 && nextCombo % 5 === 0 ? 'combo' : 'correct', settings.sfxEnabled);
 
@@ -573,6 +626,8 @@ export const QuizPage: React.FC = () => {
     ) => {
       setCombo(0);
       setStageHadMistake(true);
+      setSessionWrong((w) => w + 1);
+      setSessionMistakeIds((prev) => (prev.includes(kanaId) ? prev : [...prev, kanaId]));
       pulseBanner('error');
       playSfx('wrong', settings.sfxEnabled);
       recordKanaAttempt(kanaId, false, 0);
@@ -702,6 +757,8 @@ export const QuizPage: React.FC = () => {
     } else {
       setCombo(0);
       setStageHadMistake(true);
+      setSessionWrong((w) => w + 1);
+      setSessionMistakeIds((prev) => (prev.includes(botItem.id) ? prev : [...prev, botItem.id]));
       pulseBanner('error');
       recordKanaAttempt(botItem.id, false, 0);
       playSfx('wrong', settings.sfxEnabled);
@@ -939,6 +996,100 @@ export const QuizPage: React.FC = () => {
         )}
 
         <div ref={questionBoxRef}>
+        {/* Session Summary Card shown after completing 100% of a stage */}
+        {sessionSummary ? (
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--accent-border)] bg-[var(--bg-elevated)]/65 space-y-5 text-center animate-pop-in">
+            <div className="flex flex-col items-center gap-2">
+              <div className="text-[var(--accent)]">
+                <CompletionCrestIcon size={48} />
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">
+                Tahap {sessionSummary.completedStage} Selesai
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Ringkasan performa sesi latihanmu sebelum lanjut.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+                <div className="text-[11px] text-[var(--text-muted)]">Akurasi</div>
+                <div className="text-xl font-bold tabular-nums text-[var(--accent)] mt-0.5">
+                  {sessionSummary.accuracy}%
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+                <div className="text-[11px] text-[var(--text-muted)]">Benar / Salah</div>
+                <div className="text-xl font-bold tabular-nums text-[var(--text-primary)] mt-0.5">
+                  {sessionSummary.correct}/{sessionSummary.wrong}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+                <div className="text-[11px] text-[var(--text-muted)]">Combo Terbaik</div>
+                <div className="text-xl font-bold tabular-nums text-amber-700 dark:text-amber-400 mt-0.5">
+                  {sessionSummary.bestCombo}x
+                </div>
+              </div>
+            </div>
+
+            {sessionSummary.mistakeIds.length > 0 && (
+              <div className="p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-left space-y-2">
+                <div className="text-xs font-semibold text-[var(--text-secondary)]">
+                  Huruf yang sempat salah ({sessionSummary.mistakeIds.length}) — ketuk untuk lihat goresan:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {sessionSummary.mistakeIds.map((id) => {
+                    const item = KANA_BY_ID[id];
+                    if (!item) return null;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => openKanaModal(id)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300 text-xs font-semibold cursor-pointer"
+                      >
+                        <span lang="ja" className="font-jp font-bold">{item.kana}</span>
+                        <span>({item.romaji})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              {sessionSummary.mistakeIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const mistakeChars = sessionSummary.mistakeIds;
+                    setSessionSummary(null);
+                    startQuiz({
+                      chars: mistakeChars,
+                      stages: enabledStages,
+                      startStage: stageId,
+                      label: 'Latih Ulang Huruf Salah',
+                      focusMistakes: true,
+                    });
+                  }}
+                  className="tactile-tile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer"
+                >
+                  Latih Ulang Huruf Salah
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleContinueFromSummary}
+                className="tactile-tile px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white cursor-pointer"
+              >
+                {sessionSummary.nextStage && sessionSummary.nextStage !== stageId
+                  ? `Lanjut ke Tahap ${sessionSummary.nextStage}`
+                  : 'Mulai Ronde Baru'}
+              </button>
+            </div>
+          </div>
+        ) : (
+        <>
         {/* STAGE 1, 2, 7: Multiple Choice & Listening */}
         {(stageId === 1 || stageId === 2 || stageId === 7) && mcQ && (
           <div className="space-y-6">
@@ -1400,6 +1551,8 @@ export const QuizPage: React.FC = () => {
               }}
             />
           </div>
+        )}
+        </>
         )}
         </div>
 

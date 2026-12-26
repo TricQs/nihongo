@@ -21,7 +21,7 @@ import {
 } from '../data/kanaData';
 import { KanaGroupDef, QuizStageId } from '../types';
 import {
-  computeStreaks,
+  computeStreaksWithFreeze,
   countMastered,
   getAutoStudySummary,
   getCurrentWeekDateKeys,
@@ -61,8 +61,8 @@ export const HomePage: React.FC = () => {
   const todayCorrect = progress.dailyActivity[todayKey]?.correct ?? 0;
   const targetPct = Math.min(100, Math.round((todayCorrect / settings.dailyTarget) * 100));
 
-  const openStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
-  const targetStreak = useMemo(() => computeStreaks(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
+  const openStreak = useMemo(() => computeStreaksWithFreeze(progress.dailyActivity, 'opened'), [progress.dailyActivity]);
+  const targetStreak = useMemo(() => computeStreaksWithFreeze(progress.dailyActivity, 'targetMet'), [progress.dailyActivity]);
   const currentWeek = useMemo(() => getCurrentWeekDateKeys(), []);
   const autoSummary = useMemo(() => getAutoStudySummary(progress.kanaStats), [progress.kanaStats]);
 
