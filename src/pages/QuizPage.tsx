@@ -76,10 +76,35 @@ interface WordQuestion {
   primaryCharId: string;
 }
 
+interface SessionMistakeItem {
+  key: string;
+  stageId: QuizStageId;
+  kanaId: string;
+  wordQuestion?: WordQuestion;
+}
+
+interface ReviewQueueItem {
+  key: string;
+  stageId: QuizStageId;
+  kanaId: string;
+  stage3KanaIds?: string[];
+  wordQuestion?: WordQuestion;
+}
+
+interface SessionSummaryState {
+  completedStage: QuizStageId;
+  completedStagesCount: number;
+  accuracy: number;
+  correct: number;
+  wrong: number;
+  bestCombo: number;
+  mistakes: SessionMistakeItem[];
+  isReviewComplete: boolean;
+}
+
 export const QuizPage: React.FC = () => {
   const {
     activeQuiz,
-    startQuiz,
     exitQuiz,
     settings,
     updateSettings,
@@ -105,19 +130,17 @@ export const QuizPage: React.FC = () => {
   const [stageHadMistake, setStageHadMistake] = useState(false);
   const [stageLocked, setStageLocked] = useState(false);
   const [combo, setCombo] = useState(0);
-  const [sessionCorrect, setSessionCorrect] = useState(0);
-  const [sessionWrong, setSessionWrong] = useState(0);
-  const [sessionBestCombo, setSessionBestCombo] = useState(0);
-  const [sessionMistakeIds, setSessionMistakeIds] = useState<string[]>([]);
-  const [sessionSummary, setSessionSummary] = useState<{
-    completedStage: QuizStageId;
-    accuracy: number;
-    correct: number;
-    wrong: number;
-    bestCombo: number;
-    mistakeIds: string[];
-    nextStage: QuizStageId | null;
-  } | null>(null);
+  const [runCorrect, setRunCorrect] = useState(0);
+  const [runWrong, setRunWrong] = useState(0);
+  const [runBestCombo, setRunBestCombo] = useState(0);
+  const [runMistakes, setRunMistakes] = useState<SessionMistakeItem[]>([]);
+  const [sessionSummary, setSessionSummary] = useState<SessionSummaryState | null>(null);
+  const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[] | null>(null);
+  const [reviewIndex, setReviewIndex] = useState(0);
+  const [reviewReloadTick, setReviewReloadTick] = useState(0);
+  const reviewQueueRef = useRef<ReviewQueueItem[] | null>(null);
+  reviewQueueRef.current = reviewQueue;
+  const preserveStageBannerRef = useRef(false);
   const [quickOpen, setQuickOpen] = useState(true);
   const [questionSeq, setQuestionSeq] = useState(0);
   const [lastAnsweredChar, setLastAnsweredChar] = useState<{
@@ -167,11 +190,11 @@ export const QuizPage: React.FC = () => {
       const weights = candidates.map((item) => {
         const stat = progress.kanaStats[item.id];
         const status = getMasteryStatus(stat);
-        if (status === 'unseen') return 4.5;
-        if (status === 'fading') return 5;
+        if (status === 'unseen') return 3.2;
+        if (status === 'fading') return 3.0;
         if (status === 'learning') {
           const wrongs = stat?.history.filter((x) => !x).length ?? 0;
-          return 3 + wrongs * 1.4;
+          return Math.min(3.2, 1.8 + wrongs * 0.35);
         }
         return 1.2;
       });
@@ -465,35 +488,164 @@ export const QuizPage: React.FC = () => {
     ]
   );
 
+  const getStageDefaultBanner = useCallback((forStage: QuizStageId) => {
+    const def = QUIZ_STAGES.find((s) => s.id === forStage);
+    return forStage === 8
+      ? 'Gambar mengikuti panah merah'
+      : forStage === 9
+      ? 'Gambar kana dari ingatanmu'
+      : forStage === 7
+      ? 'Dengarkan pelafalan lalu pilih karakter'
+      : def?.description ?? 'Karakter apa ini?';
+  }, []);
+
+  const loadReviewItem = useCallback(
+    (item: ReviewQueueItem) => {
+      setRetriesLeft(settings.retryEnabled ? settings.retryCount : 0);
+      setHintRevealed(false);
+      setWrongOptionId(null);
+      setTypedAnswer('');
+      setRuleTipOpen(false);
+      setMistakeCard((prev) => (prev?.isRetryHint ? null : prev));
+      setTimerLeft(settings.timerSeconds);
+      setQuestionSeq((s) => s + 1);
+      setStageId(item.stageId);
+
+      const forStage = item.stageId;
+      if (forStage === 1 || forStage === 2 || forStage === 7) {
+        const target = KANA_BY_ID[item.kanaId] ?? poolItems[0];
+        lastTargetRef.current = target.id;
+        const optCount = settings.threeOptionMc ? 3 : 4;
+        const options = buildOptions(target, optCount);
+        setMcQ({ target, options });
+
+        if (forStage === 7) {
+          speakJapanese(target.kana, {
+            gender: settings.voiceGender,
+            rate: settings.voiceRate,
+            force: true,
+            isSingleKana: target.kana.length === 1,
+          });
+        } else if (forStage === 1 && settings.soundEnabled) {
+          speakJapanese(target.kana, {
+            gender: settings.voiceGender,
+            rate: settings.voiceRate,
+            soundEnabled: true,
+            isSingleKana: target.kana.length === 1,
+          });
+        }
+      } else if (forStage === 3) {
+        const targetCount = Math.min(5, poolItems.length);
+        const unique: KanaItem[] = [];
+        const usedRomaji = new Set<string>();
+        const priorityIds = item.stage3KanaIds ?? [item.kanaId];
+        for (const id of priorityIds) {
+          const found = KANA_BY_ID[id];
+          if (!found || unique.length >= targetCount || usedRomaji.has(found.romaji)) continue;
+          unique.push(found);
+          usedRomaji.add(found.romaji);
+        }
+        for (const candidate of shuffle(poolItems)) {
+          if (unique.length >= targetCount) break;
+          if (usedRomaji.has(candidate.romaji)) continue;
+          unique.push(candidate);
+          usedRomaji.add(candidate.romaji);
+        }
+        setPairRound({
+          items: unique,
+          topRomaji: shuffle(unique),
+          bottomKana: shuffle(unique),
+        });
+        setSelectedTopId(null);
+        setSelectedBottomId(null);
+        setMatchedIds([]);
+      } else if (forStage === 4) {
+        const target = KANA_BY_ID[item.kanaId] ?? poolItems[0];
+        lastTargetRef.current = target.id;
+        setMcQ({ target, options: [] });
+        if (settings.soundEnabled) {
+          speakJapanese(target.kana, {
+            gender: settings.voiceGender,
+            rate: settings.voiceRate,
+            soundEnabled: true,
+            isSingleKana: target.kana.length === 1,
+          });
+        }
+        window.setTimeout(() => inputRef.current?.focus(), 40);
+      } else if (forStage === 5 || forStage === 6) {
+        const wq = item.wordQuestion ?? buildWordQuestion(forStage === 6);
+        setWordQ(wq);
+        if (settings.soundEnabled) {
+          speakJapanese(wq.kana, {
+            gender: settings.voiceGender,
+            rate: settings.voiceRate,
+            soundEnabled: true,
+          });
+        }
+        window.setTimeout(() => inputRef.current?.focus(), 40);
+      } else if (forStage === 8 || forStage === 9) {
+        const target = KANA_BY_ID[item.kanaId] ?? poolItems[0];
+        lastTargetRef.current = target.id;
+        setDrawTarget(target);
+        setDrawKey((k) => k + 1);
+        if (settings.soundEnabled) {
+          speakJapanese(target.kana, {
+            gender: settings.voiceGender,
+            rate: settings.voiceRate,
+            soundEnabled: true,
+            isSingleKana: target.kana.length === 1,
+          });
+        }
+      }
+    },
+    [
+      buildOptions,
+      buildWordQuestion,
+      poolItems,
+      settings.retryCount,
+      settings.retryEnabled,
+      settings.soundEnabled,
+      settings.threeOptionMc,
+      settings.timerSeconds,
+      settings.voiceGender,
+      settings.voiceRate,
+    ]
+  );
+
   useEffect(() => {
-    const def = QUIZ_STAGES.find((s) => s.id === stageId);
+    if (!reviewQueue || reviewQueue.length === 0) return;
+    const item = reviewQueue[reviewIndex];
+    if (!item) return;
+    loadReviewItem(item);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewQueue, reviewIndex, reviewReloadTick]);
+
+  useEffect(() => {
+    if (reviewQueueRef.current !== null) return;
     setStageDoneCount(0);
     setStageHadMistake(false);
-    setSessionCorrect(0);
-    setSessionWrong(0);
-    setSessionBestCombo(0);
-    setSessionMistakeIds([]);
     setSessionSummary(null);
     setLastAnsweredChar(null);
     setMistakeCard(null);
     setRuleTipOpen(false);
-    setBanner({
-      tone: 'neutral',
-      text:
-        stageId === 8
-          ? 'Gambar mengikuti panah merah'
-          : stageId === 9
-          ? 'Gambar kana dari ingatanmu'
-          : stageId === 7
-          ? 'Dengarkan pelafalan lalu pilih karakter'
-          : def?.description ?? 'Karakter apa ini?',
-    });
+    if (preserveStageBannerRef.current) {
+      preserveStageBannerRef.current = false;
+    } else {
+      setBanner({
+        tone: 'neutral',
+        text: getStageDefaultBanner(stageId),
+      });
+    }
     loadNextQuestion(stageId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageId]);
 
   const jumpStage = useCallback(
     (delta: number) => {
+      reviewQueueRef.current = null;
+      setReviewQueue(null);
+      setReviewIndex(0);
+      setSessionSummary(null);
       const idx = enabledStages.indexOf(stageId);
       const nextIdx = (idx + delta + enabledStages.length) % enabledStages.length;
       setStageId(enabledStages[nextIdx]);
@@ -501,8 +653,53 @@ export const QuizPage: React.FC = () => {
     [enabledStages, stageId]
   );
 
+  const recordRunMistake = useCallback((entry: SessionMistakeItem) => {
+    if (reviewQueueRef.current !== null) return;
+    setRunMistakes((prev) => (prev.some((m) => m.key === entry.key) ? prev : [...prev, entry]));
+  }, []);
+
   const advanceProgress = useCallback(
     (credited: boolean) => {
+      // Scoped finite Mistake Review mode: never mutates activeQuiz / original pool
+      if (reviewQueueRef.current !== null) {
+        const queue = reviewQueueRef.current;
+        if (!credited) {
+          if (queue.length > 1) {
+            const current = queue[reviewIndex];
+            const reordered = [...queue.slice(0, reviewIndex), ...queue.slice(reviewIndex + 1), current];
+            reviewQueueRef.current = reordered;
+            setReviewQueue(reordered);
+          }
+          setReviewReloadTick((t) => t + 1);
+          return;
+        }
+
+        if (reviewIndex + 1 < queue.length) {
+          setReviewIndex((idx) => idx + 1);
+        } else {
+          const totalReviewed = queue.length;
+          reviewQueueRef.current = null;
+          setReviewQueue(null);
+          setReviewIndex(0);
+          setSessionSummary({
+            completedStage: stageId,
+            completedStagesCount: enabledStages.length,
+            accuracy: 100,
+            correct: totalReviewed,
+            wrong: 0,
+            bestCombo: Math.max(runBestCombo, combo + 1),
+            mistakes: [],
+            isReviewComplete: true,
+          });
+          setBanner({
+            tone: 'success',
+            text: `Semua ${totalReviewed} huruf salah berhasil diperbaiki!`,
+          });
+          pulseBanner('success');
+        }
+        return;
+      }
+
       if (!credited) {
         loadNextQuestion(stageId);
         return;
@@ -511,27 +708,50 @@ export const QuizPage: React.FC = () => {
       const nextCount = stageDoneCount + 1;
       if (nextCount >= stageLength) {
         recordStageComplete(stageId, !stageHadMistake);
-        const totalTries = Math.max(1, sessionCorrect + 1 + sessionWrong);
-        const accuracy = Math.round(((sessionCorrect + 1) / totalTries) * 100);
+        if (stageLocked) {
+          setStageDoneCount(0);
+          setStageHadMistake(false);
+          setBanner({ tone: 'success', text: `Tahap ${stageId} selesai! Melanjutkan ronde baru.` });
+          pulseBanner('success');
+          loadNextQuestion(stageId);
+          return;
+        }
+
         const curIdx = enabledStages.indexOf(stageId);
-        const nextStage =
-          stageLocked || enabledStages.length <= 1
-            ? null
-            : enabledStages[(curIdx + 1) % enabledStages.length];
-        setSessionSummary({
-          completedStage: stageId,
-          accuracy,
-          correct: sessionCorrect + 1,
-          wrong: sessionWrong,
-          bestCombo: Math.max(sessionBestCombo, combo + 1),
-          mistakeIds: sessionMistakeIds,
-          nextStage,
-        });
-        setBanner({
-          tone: 'success',
-          text: `Tahap ${stageId} selesai · Akurasi ${accuracy}%`,
-        });
-        pulseBanner('success');
+        const hasNextStage = curIdx >= 0 && curIdx < enabledStages.length - 1;
+        if (hasNextStage) {
+          const nextStage = enabledStages[curIdx + 1];
+          preserveStageBannerRef.current = true;
+          setBanner({
+            tone: 'success',
+            text: `Tahap ${stageId} selesai! Lanjut ke Tahap ${nextStage}.`,
+          });
+          pulseBanner('success');
+          setStageId(nextStage);
+        } else {
+          // All selected stages completed — show end-of-run summary once
+          const totalCorrect = stageId === 3 ? runCorrect : runCorrect + 1;
+          const totalTries = Math.max(1, totalCorrect + runWrong);
+          const accuracy = Math.round((totalCorrect / totalTries) * 100);
+          setSessionSummary({
+            completedStage: stageId,
+            completedStagesCount: enabledStages.length,
+            accuracy,
+            correct: totalCorrect,
+            wrong: runWrong,
+            bestCombo: Math.max(runBestCombo, stageId === 3 ? combo : combo + 1),
+            mistakes: runMistakes,
+            isReviewComplete: false,
+          });
+          setBanner({
+            tone: 'success',
+            text:
+              enabledStages.length > 1
+                ? `Semua ${enabledStages.length} tahap selesai · Akurasi ${accuracy}%`
+                : `Tahap ${stageId} selesai · Akurasi ${accuracy}%`,
+          });
+          pulseBanner('success');
+        }
       } else {
         setStageDoneCount(nextCount);
         loadNextQuestion(stageId);
@@ -543,10 +763,11 @@ export const QuizPage: React.FC = () => {
       loadNextQuestion,
       pulseBanner,
       recordStageComplete,
-      sessionBestCombo,
-      sessionCorrect,
-      sessionMistakeIds,
-      sessionWrong,
+      reviewIndex,
+      runBestCombo,
+      runCorrect,
+      runMistakes,
+      runWrong,
       stageDoneCount,
       stageHadMistake,
       stageId,
@@ -555,29 +776,81 @@ export const QuizPage: React.FC = () => {
     ]
   );
 
-  const handleContinueFromSummary = () => {
-    if (!sessionSummary) return;
-    const nextStage = sessionSummary.nextStage;
+  const handleRestartFullRun = () => {
+    reviewQueueRef.current = null;
+    setReviewQueue(null);
+    setReviewIndex(0);
     setSessionSummary(null);
     setStageDoneCount(0);
     setStageHadMistake(false);
-    setSessionCorrect(0);
-    setSessionWrong(0);
-    setSessionBestCombo(0);
-    setSessionMistakeIds([]);
-    if (nextStage && nextStage !== stageId) {
-      setStageId(nextStage);
+    setRunCorrect(0);
+    setRunWrong(0);
+    setRunBestCombo(0);
+    setRunMistakes([]);
+    setLastAnsweredChar(null);
+    setMistakeCard(null);
+    setRuleTipOpen(false);
+    const firstStage = enabledStages[0];
+    if (firstStage !== stageId) {
+      setStageId(firstStage);
     } else {
-      loadNextQuestion(stageId);
+      setBanner({ tone: 'neutral', text: getStageDefaultBanner(firstStage) });
+      loadNextQuestion(firstStage);
     }
+  };
+
+  const handleStartMistakeReview = () => {
+    if (!sessionSummary || sessionSummary.mistakes.length === 0) return;
+    const queue: ReviewQueueItem[] = [];
+    let stage3Entry: ReviewQueueItem | null = null;
+    for (const m of sessionSummary.mistakes) {
+      if (m.stageId === 3) {
+        if (!stage3Entry) {
+          stage3Entry = {
+            key: '3:group',
+            stageId: 3,
+            kanaId: m.kanaId,
+            stage3KanaIds: [m.kanaId],
+          };
+          queue.push(stage3Entry);
+        } else if (stage3Entry.stage3KanaIds && !stage3Entry.stage3KanaIds.includes(m.kanaId)) {
+          stage3Entry.stage3KanaIds.push(m.kanaId);
+        }
+      } else {
+        if (m.stageId !== 5 && m.stageId !== 6 && !KANA_BY_ID[m.kanaId]) continue;
+        queue.push({
+          key: m.key,
+          stageId: m.stageId,
+          kanaId: m.kanaId,
+          wordQuestion: m.wordQuestion,
+        });
+      }
+    }
+    if (queue.length === 0) return;
+
+    reviewQueueRef.current = queue;
+    setSessionSummary(null);
+    setLastAnsweredChar(null);
+    setMistakeCard(null);
+    setRuleTipOpen(false);
+    setBanner({
+      tone: 'info',
+      text: `Ulangi ${queue.length} soal yang sempat salah di tahap asalnya.`,
+    });
+    pulseBanner('info');
+    setReviewQueue(queue);
+    setReviewIndex(0);
+    setReviewReloadTick((t) => t + 1);
   };
 
   const handleCorrectAnswer = useCallback(
     (kanaId: string, displayLabel: string, audioText?: string, kanaSequence?: string[]) => {
       const nextCombo = combo + 1;
       setCombo(nextCombo);
-      setSessionCorrect((c) => c + 1);
-      setSessionBestCombo((b) => Math.max(b, nextCombo));
+      if (reviewQueueRef.current === null) {
+        setRunCorrect((c) => c + 1);
+      }
+      setRunBestCombo((b) => Math.max(b, nextCombo));
       recordKanaAttempt(kanaId, true, nextCombo);
       playSfx(nextCombo > 0 && nextCombo % 5 === 0 ? 'combo' : 'correct', settings.sfxEnabled);
 
@@ -622,12 +895,20 @@ export const QuizPage: React.FC = () => {
       correctDisplay: string,
       optionId?: string,
       explanation?: MistakeFeedbackCard | null,
-      kanaSequence?: string[]
+      kanaSequence?: string[],
+      failedWord?: WordQuestion
     ) => {
       setCombo(0);
       setStageHadMistake(true);
-      setSessionWrong((w) => w + 1);
-      setSessionMistakeIds((prev) => (prev.includes(kanaId) ? prev : [...prev, kanaId]));
+      if (reviewQueueRef.current === null) {
+        setRunWrong((w) => w + 1);
+        recordRunMistake({
+          key: failedWord ? `${stageId}:${failedWord.kana}` : `${stageId}:${kanaId}`,
+          stageId,
+          kanaId,
+          wordQuestion: failedWord,
+        });
+      }
       pulseBanner('error');
       playSfx('wrong', settings.sfxEnabled);
       recordKanaAttempt(kanaId, false, 0);
@@ -649,7 +930,7 @@ export const QuizPage: React.FC = () => {
         advanceProgress(false);
       }
     },
-    [advanceProgress, pulseBanner, recordKanaAttempt, retriesLeft, settings.sfxEnabled]
+    [advanceProgress, pulseBanner, recordKanaAttempt, recordRunMistake, retriesLeft, settings.sfxEnabled, stageId]
   );
 
   const handleSelectOption = useCallback(
@@ -669,6 +950,7 @@ export const QuizPage: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (sessionSummary) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if ((stageId === 1 || stageId === 2 || stageId === 7) && mcQ) {
         const num = Number(e.key);
@@ -687,33 +969,46 @@ export const QuizPage: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSelectOption, mcQ, settings.voiceGender, settings.voiceRate, stageId]);
+  }, [handleSelectOption, mcQ, sessionSummary, settings.voiceGender, settings.voiceRate, stageId]);
 
   useEffect(() => {
-    if (!settings.timerEnabled) return;
+    if (!settings.timerEnabled || sessionSummary) return;
     if (stageId === 3 || stageId === 8 || stageId === 9) return;
     const interval = window.setInterval(() => {
       setTimerLeft((prev) => {
         if (prev <= 1) {
           if (mcQ && (stageId === 1 || stageId === 2 || stageId === 4 || stageId === 7)) {
             recordKanaAttempt(mcQ.target.id, false, 0);
+            if (reviewQueueRef.current === null) {
+              setRunWrong((w) => w + 1);
+              recordRunMistake({ key: `${stageId}:${mcQ.target.id}`, stageId, kanaId: mcQ.target.id });
+            }
             setLastAnsweredChar({ id: mcQ.target.id, kana: mcQ.target.kana });
             setBanner({ tone: 'error', text: `Waktu habis · ${mcQ.target.kana} = ${mcQ.target.romaji}` });
             pulseBanner('error');
             setStageHadMistake(true);
             setCombo(0);
-            loadNextQuestion(stageId);
+            advanceProgress(false);
           } else if (wordQ && (stageId === 5 || stageId === 6)) {
             const seq = extractKanaSequence(wordQ.kana);
             if (seq.length > 0) {
               setLastAnsweredChar({ id: seq[0], kana: seq.join(''), sequence: seq });
+            }
+            if (reviewQueueRef.current === null) {
+              setRunWrong((w) => w + 1);
+              recordRunMistake({
+                key: `${stageId}:${wordQ.kana}`,
+                stageId,
+                kanaId: wordQ.primaryCharId,
+                wordQuestion: wordQ,
+              });
             }
             setMistakeCard(explainWordMistake(wordQ.kana, wordQ.romaji, '', false));
             setBanner({ tone: 'error', text: `Waktu habis · ${wordQ.kana} = ${wordQ.romaji}` });
             pulseBanner('error');
             setStageHadMistake(true);
             setCombo(0);
-            loadNextQuestion(stageId);
+            advanceProgress(false);
           }
           return settings.timerSeconds;
         }
@@ -721,7 +1016,18 @@ export const QuizPage: React.FC = () => {
       });
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [loadNextQuestion, mcQ, recordKanaAttempt, settings.timerEnabled, settings.timerSeconds, stageId, wordQ]);
+  }, [
+    advanceProgress,
+    mcQ,
+    pulseBanner,
+    recordKanaAttempt,
+    recordRunMistake,
+    sessionSummary,
+    settings.timerEnabled,
+    settings.timerSeconds,
+    stageId,
+    wordQ,
+  ]);
 
   const tryMatchPair = (topId: string | null, bottomId: string | null) => {
     if (!topId || !bottomId || !pairRound) return;
@@ -736,6 +1042,10 @@ export const QuizPage: React.FC = () => {
       setSelectedBottomId(null);
       const nextCombo = combo + 1;
       setCombo(nextCombo);
+      if (reviewQueueRef.current === null) {
+        setRunCorrect((c) => c + 1);
+      }
+      setRunBestCombo((b) => Math.max(b, nextCombo));
       recordKanaAttempt(topItem.id, true, nextCombo);
       playSfx('correct', settings.sfxEnabled);
       if (settings.soundEnabled) {
@@ -757,8 +1067,10 @@ export const QuizPage: React.FC = () => {
     } else {
       setCombo(0);
       setStageHadMistake(true);
-      setSessionWrong((w) => w + 1);
-      setSessionMistakeIds((prev) => (prev.includes(botItem.id) ? prev : [...prev, botItem.id]));
+      if (reviewQueueRef.current === null) {
+        setRunWrong((w) => w + 1);
+        recordRunMistake({ key: `3:${botItem.id}`, stageId: 3, kanaId: botItem.id });
+      }
       pulseBanner('error');
       recordKanaAttempt(botItem.id, false, 0);
       playSfx('wrong', settings.sfxEnabled);
@@ -792,7 +1104,15 @@ export const QuizPage: React.FC = () => {
           handleCorrectAnswer(wordQ.primaryCharId, `${wordQ.kana} = ${wordQ.romaji}`, undefined, seq);
         } else if (!isAutoCheck) {
           const explanation = explainWordMistake(wordQ.kana, wordQ.romaji, norm, retriesLeft > 0);
-          handleWrongAnswer(wordQ.primaryCharId, norm, `${wordQ.kana} = ${wordQ.romaji}`, undefined, explanation, seq);
+          handleWrongAnswer(
+            wordQ.primaryCharId,
+            norm,
+            `${wordQ.kana} = ${wordQ.romaji}`,
+            undefined,
+            explanation,
+            seq,
+            wordQ
+          );
           setTypedAnswer('');
         }
       }
@@ -811,7 +1131,10 @@ export const QuizPage: React.FC = () => {
     mcQ !== null &&
     (progress.kanaStats[mcQ.target.id]?.history.length ?? 0) === 0;
 
-  const progressPct = Math.min(100, Math.round((stageDoneCount / stageLength) * 100));
+  const isReviewMode = reviewQueue !== null && reviewQueue.length > 0;
+  const progressPct = isReviewMode
+    ? Math.min(100, Math.round((reviewIndex / Math.max(1, reviewQueue.length)) * 100))
+    : Math.min(100, Math.round((stageDoneCount / stageLength) * 100));
   const currentStageDef = QUIZ_STAGES.find((s) => s.id === stageId);
 
   return (
@@ -996,7 +1319,7 @@ export const QuizPage: React.FC = () => {
         )}
 
         <div ref={questionBoxRef}>
-        {/* Session Summary Card shown after completing 100% of a stage */}
+        {/* End-of-Run Summary Card (shown once after all selected stages finish) */}
         {sessionSummary ? (
           <div className="p-5 sm:p-6 rounded-2xl border border-[var(--accent-border)] bg-[var(--bg-elevated)]/65 space-y-5 text-center animate-pop-in">
             <div className="flex flex-col items-center gap-2">
@@ -1004,10 +1327,16 @@ export const QuizPage: React.FC = () => {
                 <CompletionCrestIcon size={48} />
               </div>
               <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">
-                Tahap {sessionSummary.completedStage} Selesai
+                {sessionSummary.isReviewComplete
+                  ? 'Review Huruf Salah Selesai'
+                  : sessionSummary.completedStagesCount > 1
+                  ? `Semua ${sessionSummary.completedStagesCount} Tahap Selesai`
+                  : `Tahap ${sessionSummary.completedStage} Selesai`}
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
-                Ringkasan performa sesi latihanmu sebelum lanjut.
+                {sessionSummary.isReviewComplete
+                  ? 'Semua soal yang sempat keliru sudah kamu jawab dengan benar.'
+                  : 'Ringkasan performa latihanmu dari awal sampai akhir.'}
               </p>
             </div>
 
@@ -1032,24 +1361,34 @@ export const QuizPage: React.FC = () => {
               </div>
             </div>
 
-            {sessionSummary.mistakeIds.length > 0 && (
+            {sessionSummary.mistakes.length > 0 && (
               <div className="p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-left space-y-2">
                 <div className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Huruf yang sempat salah ({sessionSummary.mistakeIds.length}) — ketuk untuk lihat goresan:
+                  Sempat keliru ({sessionSummary.mistakes.length} soal) — ketuk untuk lihat goresan:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {sessionSummary.mistakeIds.map((id) => {
-                    const item = KANA_BY_ID[id];
-                    if (!item) return null;
+                  {sessionSummary.mistakes.map((m) => {
+                    const item = KANA_BY_ID[m.kanaId];
+                    const labelKana = m.wordQuestion ? m.wordQuestion.kana : item?.kana;
+                    const labelRomaji = m.wordQuestion ? m.wordQuestion.romaji : item?.romaji;
+                    if (!labelKana || !labelRomaji) return null;
                     return (
                       <button
-                        key={id}
+                        key={m.key}
                         type="button"
-                        onClick={() => openKanaModal(id)}
+                        onClick={() => {
+                          if (m.wordQuestion) {
+                            const seq = extractKanaSequence(m.wordQuestion.kana);
+                            if (seq.length > 0) openKanaModal(seq[0], seq, 0);
+                          } else {
+                            openKanaModal(m.kanaId);
+                          }
+                        }}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300 text-xs font-semibold cursor-pointer"
                       >
-                        <span lang="ja" className="font-jp font-bold">{item.kana}</span>
-                        <span>({item.romaji})</span>
+                        <span lang="ja" className="font-jp font-bold">{labelKana}</span>
+                        <span>({labelRomaji})</span>
+                        <span className="text-[10px] opacity-75">· T{m.stageId}</span>
                       </button>
                     );
                   })}
@@ -1058,33 +1397,28 @@ export const QuizPage: React.FC = () => {
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              {sessionSummary.mistakeIds.length > 0 && (
+              {sessionSummary.mistakes.length > 0 && !sessionSummary.isReviewComplete && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const mistakeChars = sessionSummary.mistakeIds;
-                    setSessionSummary(null);
-                    startQuiz({
-                      chars: mistakeChars,
-                      stages: enabledStages,
-                      startStage: stageId,
-                      label: 'Latih Ulang Huruf Salah',
-                      focusMistakes: true,
-                    });
-                  }}
+                  onClick={handleStartMistakeReview}
                   className="tactile-tile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer"
                 >
-                  Latih Ulang Huruf Salah
+                  Ulangi yang Salah Saja
                 </button>
               )}
               <button
                 type="button"
-                onClick={handleContinueFromSummary}
+                onClick={handleRestartFullRun}
                 className="tactile-tile px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white cursor-pointer"
               >
-                {sessionSummary.nextStage && sessionSummary.nextStage !== stageId
-                  ? `Lanjut ke Tahap ${sessionSummary.nextStage}`
-                  : 'Mulai Ronde Baru'}
+                Mulai Ronde Baru
+              </button>
+              <button
+                type="button"
+                onClick={exitQuiz}
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+              >
+                Selesai
               </button>
             </div>
           </div>
@@ -1546,7 +1880,12 @@ export const QuizPage: React.FC = () => {
               mode={stageId === 8 ? 'guided' : 'freehand'}
               sfxEnabled={settings.sfxEnabled}
               onComplete={(hadStrokeMistake) => {
-                if (hadStrokeMistake) setStageHadMistake(true);
+                if (hadStrokeMistake) {
+                  setStageHadMistake(true);
+                  if (reviewQueueRef.current === null) {
+                    recordRunMistake({ key: `${stageId}:${drawTarget.id}`, stageId, kanaId: drawTarget.id });
+                  }
+                }
                 handleCorrectAnswer(drawTarget.id, `${drawTarget.kana} = ${drawTarget.romaji}`, drawTarget.kana);
               }}
             />
@@ -1561,7 +1900,7 @@ export const QuizPage: React.FC = () => {
           <button
             type="button"
             onClick={() => jumpStage(-1)}
-            disabled={enabledStages.length <= 1}
+            disabled={isReviewMode || enabledStages.length <= 1}
             aria-label="Tahap sebelumnya"
             className="tactile-tile px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-35 cursor-pointer"
           >
@@ -1574,19 +1913,32 @@ export const QuizPage: React.FC = () => {
               style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)', opacity: 0.28 }}
             />
             <span className="relative z-10 text-xs sm:text-sm font-bold tabular-nums text-[var(--text-primary)] truncate">
-              Tahap {stageId} · {currentStageDef?.shortName} ({stageDoneCount}/{stageLength})
+              {isReviewMode
+                ? `Ulangi Salah · Tahap ${stageId} (${reviewIndex + 1}/${reviewQueue.length})`
+                : `Tahap ${stageId} · ${currentStageDef?.shortName} (${stageDoneCount}/${stageLength})`}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => jumpStage(1)}
-            disabled={enabledStages.length <= 1}
-            aria-label="Tahap berikutnya"
-            className="tactile-tile px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-35 cursor-pointer"
-          >
-            <ChevronsRight className="w-4 h-4" />
-          </button>
+          {isReviewMode ? (
+            <button
+              type="button"
+              onClick={handleRestartFullRun}
+              title="Keluar review dan mulai ronde penuh"
+              className="tactile-tile px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
+            >
+              Ronde Baru
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => jumpStage(1)}
+              disabled={enabledStages.length <= 1}
+              aria-label="Tahap berikutnya"
+              className="tactile-tile px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-35 cursor-pointer"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -1625,10 +1977,14 @@ export const QuizPage: React.FC = () => {
 
                 <button
                   type="button"
-                  disabled={enabledStages.length <= 1}
+                  disabled={enabledStages.length <= 1 || isReviewMode}
                   onClick={() => {
                     const remaining = enabledStages.filter((s) => s !== stageId);
                     if (remaining.length === 0) return;
+                    reviewQueueRef.current = null;
+                    setReviewQueue(null);
+                    setReviewIndex(0);
+                    setSessionSummary(null);
                     updateSettings({ enabledStages: remaining });
                     setStageId(remaining[0]);
                   }}
