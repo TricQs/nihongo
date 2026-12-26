@@ -730,6 +730,7 @@ export const QuizPage: React.FC = () => {
           setStageId(nextStage);
         } else {
           // All selected stages completed — show end-of-run summary once
+          setStageDoneCount(stageLength);
           const totalCorrect = stageId === 3 ? runCorrect : runCorrect + 1;
           const totalTries = Math.max(1, totalCorrect + runWrong);
           const accuracy = Math.round((totalCorrect / totalTries) * 100);
@@ -1132,7 +1133,9 @@ export const QuizPage: React.FC = () => {
     (progress.kanaStats[mcQ.target.id]?.history.length ?? 0) === 0;
 
   const isReviewMode = reviewQueue !== null && reviewQueue.length > 0;
-  const progressPct = isReviewMode
+  const progressPct = sessionSummary
+    ? 100
+    : isReviewMode
     ? Math.min(100, Math.round((reviewIndex / Math.max(1, reviewQueue.length)) * 100))
     : Math.min(100, Math.round((stageDoneCount / stageLength) * 100));
   const currentStageDef = QUIZ_STAGES.find((s) => s.id === stageId);
@@ -1913,7 +1916,11 @@ export const QuizPage: React.FC = () => {
               style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)', opacity: 0.28 }}
             />
             <span className="relative z-10 text-xs sm:text-sm font-bold tabular-nums text-[var(--text-primary)] truncate">
-              {isReviewMode
+              {sessionSummary
+                ? sessionSummary.isReviewComplete
+                  ? `Review Selesai (${sessionSummary.correct}/${sessionSummary.correct})`
+                  : `Tahap ${sessionSummary.completedStage} · ${currentStageDef?.shortName} (${stageLength}/${stageLength})`
+                : isReviewMode
                 ? `Ulangi Salah · Tahap ${stageId} (${reviewIndex + 1}/${reviewQueue.length})`
                 : `Tahap ${stageId} · ${currentStageDef?.shortName} (${stageDoneCount}/${stageLength})`}
             </span>
