@@ -130,10 +130,12 @@ export const QuizPage: React.FC = () => {
   const [stageHadMistake, setStageHadMistake] = useState(false);
   const [stageLocked, setStageLocked] = useState(false);
   const [combo, setCombo] = useState(0);
-  const [runCorrect, setRunCorrect] = useState(0);
-  const [runWrong, setRunWrong] = useState(0);
-  const [runBestCombo, setRunBestCombo] = useState(0);
-  const [runMistakes, setRunMistakes] = useState<SessionMistakeItem[]>([]);
+  const runCorrectRef = useRef(0);
+  const runWrongRef = useRef(0);
+  const runBestComboRef = useRef(0);
+  const runMistakesRef = useRef<SessionMistakeItem[]>([]);
+  const reviewWrongRef = useRef(0);
+  const reviewBestComboRef = useRef(0);
   const [sessionSummary, setSessionSummary] = useState<SessionSummaryState | null>(null);
   const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[] | null>(null);
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -655,7 +657,9 @@ export const QuizPage: React.FC = () => {
 
   const recordRunMistake = useCallback((entry: SessionMistakeItem) => {
     if (reviewQueueRef.current !== null) return;
-    setRunMistakes((prev) => (prev.some((m) => m.key === entry.key) ? prev : [...prev, entry]));
+    if (!runMistakesRef.current.some((m) => m.key === entry.key)) {
+      runMistakesRef.current = [...runMistakesRef.current, entry];
+    }
   }, []);
 
   const advanceProgress = useCallback(
@@ -678,16 +682,20 @@ export const QuizPage: React.FC = () => {
           setReviewIndex((idx) => idx + 1);
         } else {
           const totalReviewed = queue.length;
+          const totalReviewWrong = reviewWrongRef.current;
+          const reviewAccuracy = Math.round(
+            (totalReviewed / Math.max(1, totalReviewed + totalReviewWrong)) * 100
+          );
           reviewQueueRef.current = null;
           setReviewQueue(null);
           setReviewIndex(0);
           setSessionSummary({
             completedStage: stageId,
             completedStagesCount: enabledStages.length,
-            accuracy: 100,
+            accuracy: reviewAccuracy,
             correct: totalReviewed,
-            wrong: 0,
-            bestCombo: Math.max(runBestCombo, combo + 1),
+            wrong: totalReviewWrong,
+            bestCombo: reviewBestComboRef.current,
             mistakes: [],
             isReviewComplete: true,
           });
@@ -731,17 +739,18 @@ export const QuizPage: React.FC = () => {
         } else {
           // All selected stages completed — show end-of-run summary once
           setStageDoneCount(stageLength);
-          const totalCorrect = stageId === 3 ? runCorrect : runCorrect + 1;
-          const totalTries = Math.max(1, totalCorrect + runWrong);
+          const totalCorrect = runCorrectRef.current;
+          const totalWrong = runWrongRef.current;
+          const totalTries = Math.max(1, totalCorrect + totalWrong);
           const accuracy = Math.round((totalCorrect / totalTries) * 100);
           setSessionSummary({
             completedStage: stageId,
             completedStagesCount: enabledStages.length,
             accuracy,
             correct: totalCorrect,
-            wrong: runWrong,
-            bestCombo: Math.max(runBestCombo, stageId === 3 ? combo : combo + 1),
-            mistakes: runMistakes,
+            wrong: totalWrong,
+            bestCombo: runBestComboRef.current,
+            mistakes: [...runMistakesRef.current],
             isReviewComplete: false,
           });
           setBanner({
@@ -759,16 +768,11 @@ export const QuizPage: React.FC = () => {
       }
     },
     [
-      combo,
       enabledStages,
       loadNextQuestion,
       pulseBanner,
       recordStageComplete,
       reviewIndex,
-      runBestCombo,
-      runCorrect,
-      runMistakes,
-      runWrong,
       stageDoneCount,
       stageHadMistake,
       stageId,
@@ -784,10 +788,13 @@ export const QuizPage: React.FC = () => {
     setSessionSummary(null);
     setStageDoneCount(0);
     setStageHadMistake(false);
-    setRunCorrect(0);
-    setRunWrong(0);
-    setRunBestCombo(0);
-    setRunMistakes([]);
+    setCombo(0);
+    runCorrectRef.current = 0;
+    runWrongRef.current = 0;
+    runBestComboRef.current = 0;
+    runMistakesRef.current = [];
+    reviewWrongRef.current = 0;
+    reviewBestComboRef.current = 0;
     setLastAnsweredChar(null);
     setMistakeCard(null);
     setRuleTipOpen(false);
@@ -830,6 +837,9 @@ export const QuizPage: React.FC = () => {
     if (queue.length === 0) return;
 
     reviewQueueRef.current = queue;
+    reviewWrongRef.current = 0;
+    reviewBestComboRef.current = 0;
+    setCombo(0);
     setSessionSummary(null);
     setLastAnsweredChar(null);
     setMistakeCard(null);
@@ -845,13 +855,24 @@ export const QuizPage: React.FC = () => {
   };
 
   const handleCorrectAnswer = useCallback(
-    (kanaId: string, displayLabel: string, audioText?: string, kanaSequence?: string[]) => {
-      const nextCombo = combo + 1;
+    (
+      kanaId: string,
+      displayLabel: string,
+      audioText?: string,
+      kanaSequence?: string[],
+      hadPriorMistake = false
+    ) => {
+      const countsAsCleanCombo = !hintRevealed && !hadPriorMistake;
+      const nextCombo = countsAsCleanCombo ? combo + 1 : 0;
       setCombo(nextCombo);
       if (reviewQueueRef.current === null) {
-        setRunCorrect((c) => c + 1);
+        if (!hintRevealed) {
+          runCorrectRef.current += 1;
+          runBestComboRef.current = Math.max(runBestComboRef.current, nextCombo);
+        }
+      } else if (!hintRevealed) {
+        reviewBestComboRef.current = Math.max(reviewBestComboRef.current, nextCombo);
       }
-      setRunBestCombo((b) => Math.max(b, nextCombo));
       recordKanaAttempt(kanaId, true, nextCombo);
       playSfx(nextCombo > 0 && nextCombo % 5 === 0 ? 'combo' : 'correct', settings.sfxEnabled);
 
@@ -902,13 +923,15 @@ export const QuizPage: React.FC = () => {
       setCombo(0);
       setStageHadMistake(true);
       if (reviewQueueRef.current === null) {
-        setRunWrong((w) => w + 1);
+        runWrongRef.current += 1;
         recordRunMistake({
           key: failedWord ? `${stageId}:${failedWord.kana}` : `${stageId}:${kanaId}`,
           stageId,
           kanaId,
           wordQuestion: failedWord,
         });
+      } else {
+        reviewWrongRef.current += 1;
       }
       pulseBanner('error');
       playSfx('wrong', settings.sfxEnabled);
@@ -981,8 +1004,10 @@ export const QuizPage: React.FC = () => {
           if (mcQ && (stageId === 1 || stageId === 2 || stageId === 4 || stageId === 7)) {
             recordKanaAttempt(mcQ.target.id, false, 0);
             if (reviewQueueRef.current === null) {
-              setRunWrong((w) => w + 1);
+              runWrongRef.current += 1;
               recordRunMistake({ key: `${stageId}:${mcQ.target.id}`, stageId, kanaId: mcQ.target.id });
+            } else {
+              reviewWrongRef.current += 1;
             }
             setLastAnsweredChar({ id: mcQ.target.id, kana: mcQ.target.kana });
             setBanner({ tone: 'error', text: `Waktu habis · ${mcQ.target.kana} = ${mcQ.target.romaji}` });
@@ -996,13 +1021,15 @@ export const QuizPage: React.FC = () => {
               setLastAnsweredChar({ id: seq[0], kana: seq.join(''), sequence: seq });
             }
             if (reviewQueueRef.current === null) {
-              setRunWrong((w) => w + 1);
+              runWrongRef.current += 1;
               recordRunMistake({
                 key: `${stageId}:${wordQ.kana}`,
                 stageId,
                 kanaId: wordQ.primaryCharId,
                 wordQuestion: wordQ,
               });
+            } else {
+              reviewWrongRef.current += 1;
             }
             setMistakeCard(explainWordMistake(wordQ.kana, wordQ.romaji, '', false));
             setBanner({ tone: 'error', text: `Waktu habis · ${wordQ.kana} = ${wordQ.romaji}` });
@@ -1044,9 +1071,11 @@ export const QuizPage: React.FC = () => {
       const nextCombo = combo + 1;
       setCombo(nextCombo);
       if (reviewQueueRef.current === null) {
-        setRunCorrect((c) => c + 1);
+        runCorrectRef.current += 1;
+        runBestComboRef.current = Math.max(runBestComboRef.current, nextCombo);
+      } else {
+        reviewBestComboRef.current = Math.max(reviewBestComboRef.current, nextCombo);
       }
-      setRunBestCombo((b) => Math.max(b, nextCombo));
       recordKanaAttempt(topItem.id, true, nextCombo);
       playSfx('correct', settings.sfxEnabled);
       if (settings.soundEnabled) {
@@ -1069,8 +1098,10 @@ export const QuizPage: React.FC = () => {
       setCombo(0);
       setStageHadMistake(true);
       if (reviewQueueRef.current === null) {
-        setRunWrong((w) => w + 1);
+        runWrongRef.current += 1;
         recordRunMistake({ key: `3:${botItem.id}`, stageId: 3, kanaId: botItem.id });
+      } else {
+        reviewWrongRef.current += 1;
       }
       pulseBanner('error');
       recordKanaAttempt(botItem.id, false, 0);
@@ -1882,14 +1913,28 @@ export const QuizPage: React.FC = () => {
               kana={drawTarget.kana}
               mode={stageId === 8 ? 'guided' : 'freehand'}
               sfxEnabled={settings.sfxEnabled}
+              onMistake={() => {
+                setCombo(0);
+                setStageHadMistake(true);
+              }}
               onComplete={(hadStrokeMistake) => {
                 if (hadStrokeMistake) {
                   setStageHadMistake(true);
                   if (reviewQueueRef.current === null) {
+                    runWrongRef.current += 1;
                     recordRunMistake({ key: `${stageId}:${drawTarget.id}`, stageId, kanaId: drawTarget.id });
+                  } else {
+                    reviewWrongRef.current += 1;
                   }
+                  recordKanaAttempt(drawTarget.id, false, 0);
                 }
-                handleCorrectAnswer(drawTarget.id, `${drawTarget.kana} = ${drawTarget.romaji}`, drawTarget.kana);
+                handleCorrectAnswer(
+                  drawTarget.id,
+                  `${drawTarget.kana} = ${drawTarget.romaji}`,
+                  drawTarget.kana,
+                  undefined,
+                  hadStrokeMistake
+                );
               }}
             />
           </div>

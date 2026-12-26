@@ -277,6 +277,7 @@ export const StrokeCanvas: React.FC<StrokeCanvasProps> = ({
             onClick={() => {
               setPeeking(true);
               setHadMistake(true);
+              onMistake?.('Mengintip bantuan goresan');
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
           >
